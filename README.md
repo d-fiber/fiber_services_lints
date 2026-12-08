@@ -16,7 +16,7 @@ The package is nested in `fiber_services`, at `fiber/services/lints`, and ships 
 
 ## Rules
 
-The plugin checks the rules shared by both sides, from [fiber_lint_foundation](../../../packages/lint_foundation/README.md), such as `prefer_arrow_body`. Its own rules, those of the services side only, will be listed here with what they report and how to fix them.
+The plugin checks the rules shared by both sides, from [fiber_lint_foundation](../../../packages/lint/README.md), such as `prefer_arrow_body`. Its own rules, those of the services side only, will be listed here with what they report and how to fix them.
 
 ## Add a rule
 
