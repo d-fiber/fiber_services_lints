@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_common_lints/common_lints.dart';
+import 'package:fiber_lint_foundation/lint_foundation.dart';
 
 /// The rules of the services side of a Fiber project only: its services, tables, preferences and jobs.
 ///
 /// Add each rule here as a [Lint] with its fixes. The rules of both sides
-/// belong to `commonLints` of common_lints.
+/// belong to `commonLints` of fiber_lint_foundation.
 final List<Lint> servicesLints = <Lint>[];
