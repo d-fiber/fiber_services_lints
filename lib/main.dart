@@ -46,6 +46,5 @@ final class ServicesPlugin extends Plugin {
   String get name => 'fiber_services_lints';
 
   @override
-  void register(PluginRegistry registry) =>
-      registry.registerLints(<Lint>[...commonLints, ...servicesLints]);
+  void register(PluginRegistry registry) => registry.registerLints(<Lint>[...commonLints, ...servicesLints]);
 }
