@@ -1,0 +1,115 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+// `ExpectedDiagnostic` is not exported by the public library.
+// ignore: implementation_imports
+import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' show ExpectedDiagnostic;
+
+/// `@Service` and `ServiceImpl`, at the paths fiber_services declares them,
+/// and the annotations of the log messages it exports.
+const String _service = '''
+final class Service {
+  const Service({bool internal = false, bool lazy = false});
+}
+''';
+
+const String _logMessages = '''
+final class LogMessages {
+  const LogMessages({required String tag});
+}
+
+final class InfoLog {
+  const InfoLog(String template);
+}
+''';
+
+const String _serviceImpl = '''
+abstract class ServiceImpl {
+  const ServiceImpl();
+
+  Future<void> init() async {}
+}
+''';
+
+/// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
+/// reduced to `@Service`, `ServiceImpl`, `@LogMessages` and `@InfoLog`, and `package:clock/clock.dart`,
+/// a package that declares the contract `ClockService`. Each file is
+/// written in the package under test, `package:test`, from its path in
+/// `lib/`.
+abstract base class ServicesRuleTest extends AnalysisRuleTest {
+  /// The import every snippet of a service starts with.
+  static const String import = "import 'package:fiber_services/fiber_services.dart';\n\n";
+
+  @override
+  void setUp() {
+    newPackage('fiber_services')
+      ..addFile('lib/src/service/service.dart', _service)
+      ..addFile('lib/src/service/service_impl.dart', _serviceImpl)
+      ..addFile('lib/src/log/log_messages.dart', _logMessages)
+      ..addFile(
+        'lib/fiber_services.dart',
+        "export 'src/log/log_messages.dart';\n"
+            "export 'src/service/service.dart';\n"
+            "export 'src/service/service_impl.dart';\n",
+      );
+    newPackage('clock').addFile('lib/clock.dart', 'abstract interface class ClockService {\n  DateTime now();\n}\n');
+    super.setUp();
+  }
+
+  /// Writes [code] at `lib/[file]`, without checking it.
+  void write({required String file, required String code}) => newFile('$testPackageLibPath/$file', code);
+
+  /// Writes [code] at `lib/[file]`, then resolves it.
+  Future<ResolvedUnitResult> resolve({required String file, required String code}) =>
+      resolveFile(newFile('$testPackageLibPath/$file', code).path);
+
+  /// Asserts the diagnostics of [code], written in `lib/[file]`, on the
+  /// first occurrence of each of [at].
+  ///
+  /// A `^` in a snippet of [at] starts the diagnostic inside it, and a
+  /// second `^` ends it: `'final TaskService ^tasks^;'` expects it on the
+  /// `tasks` of the first `final TaskService tasks;`.
+  Future<void> assertInFile({required String file, required String code, List<String> at = const <String>[]}) {
+    final written = newFile('$testPackageLibPath/$file', code);
+    return assertDiagnosticsInFile(written.path, <ExpectedDiagnostic>[
+      for (final snippet in at) _inside(code: code, snippet: snippet),
+    ]);
+  }
+
+  ExpectedDiagnostic _inside({required String code, required String snippet}) {
+    final start = snippet.indexOf('^');
+    final text = snippet.replaceAll('^', '');
+    final offset = code.indexOf(text);
+    if (start < 0) return lint(offset, text.length);
+    final end = snippet.indexOf('^', start + 1) - 1;
+    return lint(offset + start, end - start);
+  }
+}

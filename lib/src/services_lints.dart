@@ -28,9 +28,35 @@
 // in legal action.
 
 import 'package:fiber_lint_foundation/lint_foundation.dart';
+import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
+import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
+import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
+import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/shape/use_observable_in_contract.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_file_order.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.dart';
+import 'package:fiber_services_lints/src/rules/logs/log_messages_in_service.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_file_name.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
+import 'package:fiber_services_lints/src/rules/shape/observable_in_contract.dart';
+import 'package:fiber_services_lints/src/rules/shape/private_service_dependencies.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_annotation.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
 
 /// The rules of the services side of a Fiber project only: its services, tables, preferences and jobs.
 ///
 /// Add each rule here as a [Lint] with its fixes. The rules of both sides
 /// belong to `commonLints` of fiber_lint_foundation.
-final List<Lint> servicesLints = <Lint>[];
+final List<Lint> servicesLints = <Lint>[
+  Lint(rule: ServiceInContractFile()),
+  Lint(rule: ServiceFileOrder(), fixes: <FixFactory>[MoveUpInServiceFile.new]),
+  Lint(rule: ServiceNameSuffix(), fixes: <FixFactory>[AddServiceSuffix.new]),
+  Lint(rule: ServiceFileName()),
+  Lint(rule: ServiceImplName(), fixes: <FixFactory>[RenameServiceImpl.new]),
+  Lint(rule: ServiceImplContract()),
+  Lint(rule: ServiceAnnotation(), fixes: <FixFactory>[AddServiceAnnotation.new]),
+  Lint(rule: PrivateServiceDependencies()),
+  Lint(rule: LogMessagesInService()),
+  Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
+];
