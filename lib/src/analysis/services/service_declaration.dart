@@ -76,7 +76,7 @@ final class ServiceDeclaration {
   static ServiceDeclaration? of(ClassDeclaration node) {
     final element = node.declaredFragment?.element;
     if (element == null || !_isService(node: node, element: element)) return null;
-    return ServiceDeclaration._(node: node, element: element, contract: _contractOf(element));
+    return ServiceDeclaration._(node: node, element: element, contract: contractOf(element));
   }
 
   /// The name of the service class, where a diagnostic about it goes.
@@ -103,6 +103,37 @@ final class ServiceDeclaration {
   /// looks for.
   bool get isAnnotated => _isAnnotated(node);
 
+  /// Whether [element] is a service, read from its element alone: it is
+  /// annotated with `@Service()`, or a concrete class that extends or
+  /// implements `ServiceImpl`.
+  static bool isServiceElement(ClassElement element) =>
+      _annotationOf(element) != null || (!element.isAbstract && element.allSupertypes.any(_isServiceImpl));
+
+  /// Whether the service [element] is annotated with
+  /// `@Service(internal: true)`, which keeps it out of `Services`.
+  static bool isInternal(ClassElement element) =>
+      _annotationOf(element)?.computeConstantValue()?.getField('internal')?.toBoolValue() ?? false;
+
+  /// Whether [element] is the contract of a service declared in its
+  /// library.
+  static bool isContract(InterfaceElement element) =>
+      element.library.classes.any((service) => isServiceElement(service) && contractOf(service) == element);
+
+  /// The services of the library of [contract] read as [contract].
+  static List<ClassElement> implementationsOf(InterfaceElement contract) => <ClassElement>[
+    for (final service in contract.library.classes)
+      if (isServiceElement(service) && contractOf(service) == contract) service,
+  ];
+
+  static ElementAnnotation? _annotationOf(ClassElement element) {
+    for (final annotation in element.metadata.annotations) {
+      final annotated = annotation.element;
+      final type = annotated is ConstructorElement ? annotated.enclosingElement : annotated;
+      if (type?.name == 'Service' && isFromFiberServices(type)) return annotation;
+    }
+    return null;
+  }
+
   static bool _isService({required ClassDeclaration node, required ClassElement element}) =>
       _isAnnotated(node) || (!element.isAbstract && element.allSupertypes.any(_isServiceImpl));
 
@@ -115,7 +146,9 @@ final class ServiceDeclaration {
     return false;
   }
 
-  static InterfaceElement? _contractOf(ClassElement element) {
+  /// The type the service [element] is read as, or null when it is read
+  /// as itself.
+  static InterfaceElement? contractOf(ClassElement element) {
     final superclass = element.supertype;
     final superElement = superclass?.element;
     if (superclass != null && superElement is ClassElement && superElement.isAbstract && !_isServiceImpl(superclass)) {

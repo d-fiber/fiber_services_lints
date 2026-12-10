@@ -37,7 +37,9 @@ import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' 
 /// and the annotations of the log messages it exports.
 const String _service = '''
 final class Service {
-  const Service({bool internal = false, bool lazy = false});
+  final bool internal;
+
+  const Service({this.internal = false, bool lazy = false});
 }
 ''';
 
@@ -57,6 +59,16 @@ abstract class JobTask {
 }
 ''';
 
+const String _analytikaEvent = '''
+extension type const AnalytikaEventName(String value) implements Object {}
+
+abstract base class AnalytikaEvent {
+  const AnalytikaEvent();
+
+  AnalytikaEventName get name;
+}
+''';
+
 const String _serviceImpl = '''
 import 'dart:async';
 
@@ -69,8 +81,61 @@ abstract class ServiceImpl {
 }
 ''';
 
+const String _observable = '''
+abstract interface class Observable<T> {
+  T get value;
+
+  Stream<T> get stream;
+}
+
+abstract base class MutableObservable<T> implements Observable<T> {
+  Observable<T> toObservable() => throw UnimplementedError();
+
+  Future<void> close() async {}
+}
+
+final class ObservableBoolean extends MutableObservable<bool> {
+  @override
+  bool value = false;
+
+  @override
+  Stream<bool> get stream => const Stream<bool>.empty();
+}
+
+final class ObservableObject<T extends Object> extends MutableObservable<T> {
+  @override
+  T get value => throw UnimplementedError();
+
+  @override
+  Stream<T> get stream => const Stream.empty();
+}
+''';
+
+const String _preference = '''
+import 'package:fiber_observable/observable.dart';
+
+abstract base class Preference<T> implements Observable<T> {
+  Future<bool> set(T value) async => true;
+
+  Observable<T> toObservable() => this;
+}
+
+final class PreferenceBoolean extends Preference<bool> {
+  final String key;
+
+  PreferenceBoolean({required this.key});
+
+  @override
+  bool get value => false;
+
+  @override
+  Stream<bool> get stream => const Stream<bool>.empty();
+}
+''';
+
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
-/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@LogMessages` and `@InfoLog`, and `package:clock/clock.dart`,
+/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@LogMessages`, `@InfoLog`, `AnalytikaEvent` and
+/// `AnalytikaEventName`, and `package:clock/clock.dart`,
 /// a package that declares the contract `ClockService`. Each file is
 /// written in the package under test, `package:test`, from its path in
 /// `lib/`.
@@ -85,13 +150,24 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/service/service_impl.dart', _serviceImpl)
       ..addFile('lib/src/log/log_messages.dart', _logMessages)
       ..addFile('lib/src/jobs/job_task.dart', _jobTask)
+      ..addFile('lib/src/preferences/preference.dart', _preference)
+      ..addFile('lib/src/analytics/analytika_event.dart', _analytikaEvent)
       ..addFile(
         'lib/fiber_services.dart',
-        "export 'src/jobs/job_task.dart';\n"
+        "export 'package:fiber_database/database.dart';\n"
+            "export 'package:fiber_observable/observable.dart';\n"
+            "export 'src/analytics/analytika_event.dart';\n"
+            "export 'src/jobs/job_task.dart';\n"
+            "export 'src/preferences/preference.dart';\n"
             "export 'src/log/log_messages.dart';\n"
             "export 'src/service/service.dart';\n"
             "export 'src/service/service_impl.dart';\n",
       );
+    newPackage('fiber_observable').addFile('lib/observable.dart', _observable);
+    newPackage('fiber_database').addFile(
+      'lib/database.dart',
+      'final class Table {\n  final String name;\n\n  const Table({required this.name});\n}\n',
+    );
     newPackage('clock').addFile('lib/clock.dart', 'abstract interface class ClockService {\n  DateTime now();\n}\n');
     super.setUp();
   }

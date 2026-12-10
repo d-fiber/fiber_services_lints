@@ -28,26 +28,48 @@
 // in legal action.
 
 import 'package:fiber_lint_foundation/lint_foundation.dart';
+import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
+import 'package:fiber_services_lints/src/fixes/logs/rename_log_group.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/shape/export_contract.dart';
+import 'package:fiber_services_lints/src/fixes/shape/export_only_contracts.dart';
+import 'package:fiber_services_lints/src/fixes/shape/make_service_internal.dart';
 import 'package:fiber_services_lints/src/fixes/shape/move_to_service_extension.dart';
+import 'package:fiber_services_lints/src/fixes/shape/return_read_only_view.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_observable_in_contract.dart';
+import 'package:fiber_services_lints/src/fixes/shape/use_read_only_observable.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
 import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_extension_layout.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_file_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_impl_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_closes_resources.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/time_from_clock_service.dart';
+import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_messages_in_service.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_file_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
+import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.dart';
+import 'package:fiber_services_lints/src/rules/shape/contract_exported.dart';
+import 'package:fiber_services_lints/src/rules/shape/documented_contract.dart';
+import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dart';
 import 'package:fiber_services_lints/src/rules/shape/observable_in_contract.dart';
+import 'package:fiber_services_lints/src/rules/shape/preference_from_another_service.dart';
+import 'package:fiber_services_lints/src/rules/shape/preference_in_service_file.dart';
 import 'package:fiber_services_lints/src/rules/shape/private_service_dependencies.dart';
+import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_service.dart';
+import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_annotation.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_contract_types.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
 
@@ -71,4 +93,18 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceHelpersInExtension(), fixes: <FixFactory>[MoveToServiceExtension.new]),
   Lint(rule: ServiceExtensionLayout()),
   Lint(rule: ServiceImplMemberOrder(), fixes: <FixFactory>[OrderServiceImplMembers.new]),
+  Lint(rule: ServiceContractTypes()),
+  Lint(rule: ReadOnlyObservableInContract(), fixes: <FixFactory>[UseReadOnlyObservable.new]),
+  Lint(rule: ReadOnlyObservableFromService(), fixes: <FixFactory>[ReturnReadOnlyView.new]),
+  Lint(rule: DocumentedContract()),
+  Lint(rule: PreferenceInServiceFile()),
+  Lint(rule: PreferenceFromAnotherService()),
+  Lint(rule: BarrelExportsContracts(), fixes: <FixFactory>[ExportOnlyContracts.new]),
+  Lint(rule: ContractExported(), fixes: <FixFactory>[ExportContract.new]),
+  Lint(rule: EmptyContractInternal(), fixes: <FixFactory>[MakeServiceInternal.new]),
+  Lint(rule: ServiceClosesResources(), fixes: <FixFactory>[CloseInDispose.new]),
+  Lint(rule: LateFieldSetInInit()),
+  Lint(rule: TimeFromClockService()),
+  Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),
+  Lint(rule: AnalyticsEventName(), fixes: <FixFactory>[WriteAnalyticsEventName.new]),
 ];
