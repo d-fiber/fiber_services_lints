@@ -51,16 +51,26 @@ final class InfoLog {
 }
 ''';
 
+const String _jobTask = '''
+abstract class JobTask {
+  const JobTask();
+}
+''';
+
 const String _serviceImpl = '''
+import 'dart:async';
+
 abstract class ServiceImpl {
   const ServiceImpl();
 
   Future<void> init() async {}
+
+  FutureOr<void> dispose() {}
 }
 ''';
 
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
-/// reduced to `@Service`, `ServiceImpl`, `@LogMessages` and `@InfoLog`, and `package:clock/clock.dart`,
+/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@LogMessages` and `@InfoLog`, and `package:clock/clock.dart`,
 /// a package that declares the contract `ClockService`. Each file is
 /// written in the package under test, `package:test`, from its path in
 /// `lib/`.
@@ -74,9 +84,11 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/service/service.dart', _service)
       ..addFile('lib/src/service/service_impl.dart', _serviceImpl)
       ..addFile('lib/src/log/log_messages.dart', _logMessages)
+      ..addFile('lib/src/jobs/job_task.dart', _jobTask)
       ..addFile(
         'lib/fiber_services.dart',
-        "export 'src/log/log_messages.dart';\n"
+        "export 'src/jobs/job_task.dart';\n"
+            "export 'src/log/log_messages.dart';\n"
             "export 'src/service/service.dart';\n"
             "export 'src/service/service_impl.dart';\n",
       );

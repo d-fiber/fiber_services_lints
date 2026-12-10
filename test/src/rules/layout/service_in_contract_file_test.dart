@@ -95,6 +95,9 @@ abstract interface class ClockService {
         '\n'
         '  @override\n'
         '  Future<void> init() async {}\n'
+        '\n'
+        '  @override\n'
+        '  void dispose() {}\n'
         '}\n';
 
     // Assert

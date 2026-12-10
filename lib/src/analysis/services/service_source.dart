@@ -42,6 +42,7 @@ import 'package:analyzer/dart/element/element.dart';
 /// final source = ServiceSource.of(unit);
 /// source?.fileName; // 'clock_service.dart'
 /// source?.isInSrc; // true
+/// source?.isInModels; // false
 /// ```
 final class ServiceSource {
   /// The `package:` URI of the file.
@@ -61,7 +62,11 @@ final class ServiceSource {
   String get fileName => uri.pathSegments.last;
 
   /// Whether the file is in `lib/src/`.
-  bool get isInSrc => uri.pathSegments.length > 2 && uri.pathSegments[1] == 'src';
+  bool get isInSrc => _isIn('src');
+
+  /// Whether the file is in `lib/models/`, where a services package keeps
+  /// what is not a service: its models, enums, ids, errors and events.
+  bool get isInModels => _isIn('models');
 
   /// Whether [element] is declared in a hand-written file of the same
   /// package, so a rule can ask to move it: a type of another package, or
@@ -73,6 +78,8 @@ final class ServiceSource {
 
   /// Whether [element] is declared in this file.
   bool declares(Element element) => element.firstFragment.libraryFragment?.source.uri == uri;
+
+  bool _isIn(String folder) => uri.pathSegments.length > 2 && uri.pathSegments[1] == folder;
 
   static bool _isHandWritten(Uri uri) {
     if (!uri.isScheme('package') || uri.pathSegments.length < 2) return false;

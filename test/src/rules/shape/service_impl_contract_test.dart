@@ -99,6 +99,9 @@ final class ServiceImplContractTest extends ServicesRuleTest {
         'final class ClockServiceImpl extends ClockService implements ServiceImpl {\n'
         '  @override\n'
         '  Future<void> init() async {}\n'
+        '\n'
+        '  @override\n'
+        '  void dispose() {}\n'
         '}\n';
 
     // Assert

@@ -29,12 +29,18 @@
 
 import 'package:fiber_lint_foundation/lint_foundation.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
+import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/shape/move_to_service_extension.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_observable_in_contract.dart';
+import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_extension_layout.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_file_order.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_impl_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_messages_in_service.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_file_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
@@ -42,6 +48,7 @@ import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
 import 'package:fiber_services_lints/src/rules/shape/observable_in_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/private_service_dependencies.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_annotation.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
 
 /// The rules of the services side of a Fiber project only: its services, tables, preferences and jobs.
@@ -59,4 +66,9 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
+  Lint(rule: ModelInModelsFolder()),
+  Lint(rule: ServiceInSrcFolder()),
+  Lint(rule: ServiceHelpersInExtension(), fixes: <FixFactory>[MoveToServiceExtension.new]),
+  Lint(rule: ServiceExtensionLayout()),
+  Lint(rule: ServiceImplMemberOrder(), fixes: <FixFactory>[OrderServiceImplMembers.new]),
 ];
