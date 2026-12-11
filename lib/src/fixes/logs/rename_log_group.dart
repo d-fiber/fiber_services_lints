@@ -70,18 +70,18 @@ final class RenameLogGroup extends ResolvedCorrectionProducer {
   Future<void> compute(ChangeBuilder builder) async {
     final unit = unitResult.unit;
     final group = ServiceLogGroup.of(unit);
-    if (group == null || (group.hasName && group.hasTag)) return;
+    if (group == null || (group.isNamed && group.isTagged)) return;
     final isNameTaken =
-        !group.hasName && unit.declarations.any((member) => member.declaredFragment?.element.name == group.name);
+        !group.isNamed && unit.declarations.any((member) => member.declaredFragment?.element.name == group.name);
     if (isNameTaken) return;
     final literal = group.tagLiteral;
     await builder.addDartFileEdit(file, (builder) {
-      if (!group.hasName) {
+      if (!group.isNamed) {
         for (final range in ClassNamesInFile.of(unit: unit, declaration: group.group)) {
           builder.addSimpleReplacement(range, group.name);
         }
       }
-      if (!group.hasTag && literal != null) {
+      if (!group.isTagged && literal != null) {
         builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), "'${group.tag}'");
       }
     });

@@ -105,9 +105,9 @@ final class OwnedResource {
   String get name => variable.name.lexeme;
 
   /// The statement that releases it in `dispose()`, such as
-  /// `await _isSyncing.close();`, awaited when [canAwait].
-  String statement({required bool canAwait}) =>
-      '${isAsync && canAwait ? 'await ' : ''}$name${isNullable ? '?.' : '.'}$release();';
+  /// `await _isSyncing.close();`, awaited when [isAwaitable].
+  String statement({required bool isAwaitable}) =>
+      '${isAsync && isAwaitable ? 'await ' : ''}$name${isNullable ? '?.' : '.'}$release();';
 
   static OwnedResource? _of(VariableDeclaration variable) {
     final type = variable.declaredFragment?.element.type;

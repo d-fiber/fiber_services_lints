@@ -46,7 +46,7 @@ final class ServiceFileNameTest extends ServicesRuleTest {
       '${ServicesRuleTest.import}'
       'abstract interface class ClockService {}\n'
       '\n'
-      '@Service(internal: true)\n'
+      '@Service(isInternal: true)\n'
       'final class SystemClockService extends ServiceImpl implements ClockService {}\n';
 
   @override

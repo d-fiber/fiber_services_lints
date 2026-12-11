@@ -56,7 +56,7 @@ abstract interface class ClockService {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_contract\n'
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class SystemClockService extends ServiceImpl implements ClockService {\n'
         '  @override\n'
         '  DateTime now() => DateTime.now();\n'
@@ -72,7 +72,7 @@ abstract interface class ClockService {
     const code =
         '${ServicesRuleTest.import}'
         "import 'clock_service.dart';\n\n"
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class SystemClockService extends ServiceImpl implements ClockService {\n'
         '  @override\n'
         '  DateTime now() => DateTime.now();\n'

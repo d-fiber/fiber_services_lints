@@ -57,7 +57,7 @@ final class ServiceImplNameTest extends ServicesRuleTest {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_contract'
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class ClockServiceImpl extends ServiceImpl implements ClockService {\n'
         '  const ClockServiceImpl();\n'
         '}\n';
@@ -70,7 +70,7 @@ final class ServiceImplNameTest extends ServicesRuleTest {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_contract'
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class SystemClockService extends ServiceImpl implements ClockService {}\n';
 
     // Assert
@@ -121,7 +121,7 @@ final class ServiceImplNameTest extends ServicesRuleTest {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_contract'
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class SystemClockService extends ServiceImpl implements ClockService {\n'
         '  const SystemClockService();\n'
         '\n'

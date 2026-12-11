@@ -65,10 +65,10 @@ final class RenameServiceImpl extends ResolvedCorrectionProducer {
     final contract = service?.contract?.name;
     if (declaration == null || contract == null) return;
     final name = ServiceDeclaration.implementationNameOf(contract);
-    final taken = unitResult.unit.declarations.any(
+    final isTaken = unitResult.unit.declarations.any(
       (member) => member is ClassDeclaration && member.namePart.typeName.lexeme == name,
     );
-    if (taken) return;
+    if (isTaken) return;
     final ranges = ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration);
     await builder.addDartFileEdit(file, (builder) {
       for (final range in ranges) {

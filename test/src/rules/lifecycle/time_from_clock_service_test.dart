@@ -54,7 +54,7 @@ final class TimeFromClockServiceTest extends ServicesRuleTest {
       '  DateTime now();\n'
       '}\n'
       '\n'
-      '@Service(internal: true)\n'
+      '@Service(isInternal: true)\n'
       'final class ClockServiceImpl extends ServiceImpl implements ClockService {\n'
       '  const ClockServiceImpl();\n'
       '\n'

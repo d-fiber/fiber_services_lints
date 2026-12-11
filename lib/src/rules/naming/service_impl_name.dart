@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// abstract interface class ClockService {}
 ///
-/// @Service(internal: true)
+/// @Service(isInternal: true)
 /// final class SystemClockService extends ServiceImpl implements ClockService {}
 /// ```
 ///
@@ -54,7 +54,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// abstract interface class ClockService {}
 ///
-/// @Service(internal: true)
+/// @Service(isInternal: true)
 /// final class ClockServiceImpl extends ServiceImpl implements ClockService {}
 /// ```
 ///

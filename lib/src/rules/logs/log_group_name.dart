@@ -108,11 +108,11 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     final group = ServiceLogGroup.of(node);
-    if (group == null || (group.hasName && group.hasTag)) return;
+    if (group == null || (group.isNamed && group.isTagged)) return;
     final name = group.group.namePart.typeName;
     final arguments = <Object>[name.lexeme, group.owner, group.name, group.tag, LogGroupName.getterOf(group.tag)];
     final literal = group.tagLiteral;
-    if (group.hasName && literal != null) {
+    if (group.isNamed && literal != null) {
       rule.reportAtNode(literal, arguments: arguments);
       return;
     }

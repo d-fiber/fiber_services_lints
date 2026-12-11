@@ -46,7 +46,7 @@ import 'package:analyzer/dart/element/type.dart';
 ///   DateTime now();
 /// }
 ///
-/// @Service(internal: true)
+/// @Service(isInternal: true)
 /// final class ClockServiceImpl extends ServiceImpl implements ClockService {
 ///   // contract: ClockService
 /// }
@@ -84,7 +84,7 @@ final class ServiceDeclaration {
 
   /// Whether the service is written `extends ServiceImpl`, not
   /// `implements ServiceImpl` nor through another superclass.
-  bool get extendsServiceImpl {
+  bool get isExtendingServiceImpl {
     final superclass = element.supertype;
     return superclass != null && _isServiceImpl(superclass);
   }
@@ -110,9 +110,9 @@ final class ServiceDeclaration {
       _annotationOf(element) != null || (!element.isAbstract && element.allSupertypes.any(_isServiceImpl));
 
   /// Whether the service [element] is annotated with
-  /// `@Service(internal: true)`, which keeps it out of `Services`.
+  /// `@Service(isInternal: true)`, which keeps it out of `Services`.
   static bool isInternal(ClassElement element) =>
-      _annotationOf(element)?.computeConstantValue()?.getField('internal')?.toBoolValue() ?? false;
+      _annotationOf(element)?.computeConstantValue()?.getField('isInternal')?.toBoolValue() ?? false;
 
   /// Whether [element] is the contract of a service declared in its
   /// library.

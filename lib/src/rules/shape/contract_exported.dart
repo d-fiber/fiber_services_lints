@@ -41,7 +41,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A warning on the contract of a service the app reads that the library
 /// of the package does not export.
 ///
-/// A service that is not `internal` gets a getter in `Services`, which
+/// A service that is not `isInternal` gets a getter in `Services`, which
 /// returns its contract: without the export, the app reads the getter but
 /// cannot name what it returns.
 ///

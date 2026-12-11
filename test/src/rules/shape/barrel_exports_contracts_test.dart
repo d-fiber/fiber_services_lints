@@ -63,7 +63,7 @@ final class BarrelExportsContractsTest extends ServicesRuleTest {
       file: 'src/clock/clock_service.dart',
       code:
           '${ServicesRuleTest.import}abstract interface class LocalClockService {}\n\n'
-          '@Service(internal: true)\n'
+          '@Service(isInternal: true)\n'
           'final class LocalClockServiceImpl extends ServiceImpl implements LocalClockService {}\n',
     );
     write(file: 'src/tasks/task_draft.dart', code: 'final class TaskDraft {}\n');

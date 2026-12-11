@@ -35,11 +35,11 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dart';
 
-/// The quick fix of `empty_contract_internal`: writes `internal: true` in
+/// The quick fix of `empty_contract_internal`: writes `isInternal: true` in
 /// the `@Service` annotation.
 ///
 /// ```dart
-/// @Service() // becomes @Service(internal: true)
+/// @Service() // becomes @Service(isInternal: true)
 /// ```
 final class MakeServiceInternal extends ResolvedCorrectionProducer {
   /// The fix kind.
@@ -67,20 +67,20 @@ final class MakeServiceInternal extends ResolvedCorrectionProducer {
     final arguments = annotation.arguments;
     final internal = arguments?.arguments
         .whereType<NamedArgument>()
-        .where((argument) => argument.name.lexeme == 'internal')
+        .where((argument) => argument.name.lexeme == 'isInternal')
         .firstOrNull;
     await builder.addDartFileEdit(file, (builder) {
       if (arguments == null) {
-        builder.addSimpleInsertion(annotation.end, '(internal: true)');
+        builder.addSimpleInsertion(annotation.end, '(isInternal: true)');
       } else if (internal != null) {
         builder.addSimpleReplacement(
           SourceRange(internal.argumentExpression.offset, internal.argumentExpression.length),
           'true',
         );
       } else if (arguments.arguments.isEmpty) {
-        builder.addSimpleInsertion(arguments.rightParenthesis.offset, 'internal: true');
+        builder.addSimpleInsertion(arguments.rightParenthesis.offset, 'isInternal: true');
       } else {
-        builder.addSimpleInsertion(arguments.arguments.last.end, ', internal: true');
+        builder.addSimpleInsertion(arguments.arguments.last.end, ', isInternal: true');
       }
     });
   }

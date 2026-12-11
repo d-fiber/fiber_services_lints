@@ -56,7 +56,7 @@ abstract final class SnakeCase {
     final previous = text[index - 1];
     final isPreviousUpper = previous != previous.toLowerCase();
     if (!isPreviousUpper) return previous != '_';
-    final hasNext = index + 1 < text.length;
-    return hasNext && text[index + 1] != text[index + 1].toUpperCase();
+    final isNextPresent = index + 1 < text.length;
+    return isNextPresent && text[index + 1] != text[index + 1].toUpperCase();
   }
 }

@@ -108,7 +108,7 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     final method =
         '  @override\n'
         '  Future<void> dispose() async {\n'
-        '    ${resource.statement(canAwait: true)}\n'
+        '    ${resource.statement(isAwaitable: true)}\n'
         '  }\n';
     final bracket = body.rightBracket.offset;
     if (body.members.isEmpty) {
@@ -126,9 +126,9 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     required BlockFunctionBody body,
     required OwnedResource resource,
   }) {
-    final canAwait = body.isAsynchronous || !_returnsValue(body);
-    final statement = resource.statement(canAwait: canAwait);
-    if (resource.isAsync && canAwait && !body.isAsynchronous) {
+    final isAwaitable = body.isAsynchronous || !_returnsValue(body);
+    final statement = resource.statement(isAwaitable: isAwaitable);
+    if (resource.isAsync && isAwaitable && !body.isAsynchronous) {
       builder.addSimpleInsertion(body.offset, 'async ');
     }
     final statements = body.block.statements;
@@ -152,7 +152,7 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     final isAsync = isAwaited || resource.isAsync;
     builder.addSimpleReplacement(
       SourceRange(body.offset, body.length),
-      '${isAsync ? 'async ' : ''}{\n    $first\n    ${resource.statement(canAwait: true)}\n  }',
+      '${isAsync ? 'async ' : ''}{\n    $first\n    ${resource.statement(isAwaitable: true)}\n  }',
     );
   }
 

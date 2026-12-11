@@ -38,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a service whose contract has no member and that is not
-/// `@Service(internal: true)`.
+/// `@Service(isInternal: true)`.
 ///
 /// A contract with no member gives the app nothing to read: such a service
 /// only works in its `init()` or for the other services, so it stays out of
@@ -57,17 +57,17 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// @Service(internal: true)
+/// @Service(isInternal: true)
 /// final class AnalyticsServiceImpl extends ServiceImpl implements AnalyticsService { ... }
 /// ```
 ///
-/// The quick fix writes `internal: true`.
+/// The quick fix writes `isInternal: true`.
 final class EmptyContractInternal extends AnalysisRule {
   /// The diagnostic: `{0}` is the service, `{1}` its contract.
   static const LintCode code = LintCode(
     'empty_contract_internal',
     "'{1}' has no member, so the app has nothing to read from '{0}': a service with an empty contract is internal.",
-    correctionMessage: "Write '@Service(internal: true)', or give '{1}' the members the app reads.",
+    correctionMessage: "Write '@Service(isInternal: true)', or give '{1}' the members the app reads.",
     severity: DiagnosticSeverity.WARNING,
   );
 

@@ -97,11 +97,11 @@ final class ServiceLogGroup {
   }
 
   /// Whether the group is named [name].
-  bool get hasName => group.namePart.typeName.lexeme == name;
+  bool get isNamed => group.namePart.typeName.lexeme == name;
 
   /// Whether the group has the tag [tag], or a tag that is not a plain
   /// string, which is left alone.
-  bool get hasTag {
+  bool get isTagged {
     final literal = tagLiteral;
     return literal == null || literal.value == tag;
   }

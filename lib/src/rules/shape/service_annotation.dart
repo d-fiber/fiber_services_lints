@@ -54,7 +54,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// Every argument of `@Service()` has a default, so the quick fix writes
-/// `@Service()`; add `internal: true`, `lazy: true` or an `order` after. A
+/// `@Service()`; add `isInternal: true`, `isLazy: true` or an `order` after. A
 /// class annotated with `@Service()` that does not extend `ServiceImpl` is
 /// reported by `service_impl_contract`.
 final class ServiceAnnotation extends AnalysisRule {

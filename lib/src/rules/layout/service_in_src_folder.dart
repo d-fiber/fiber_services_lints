@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///   DateTime now();
 /// }
 ///
-/// @Service(internal: true)
+/// @Service(isInternal: true)
 /// final class ClockServiceImpl extends ServiceImpl implements ClockService { ... }
 /// ```
 ///

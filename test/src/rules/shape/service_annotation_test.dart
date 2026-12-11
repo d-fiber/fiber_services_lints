@@ -57,7 +57,7 @@ final class ServiceAnnotationTest extends ServicesRuleTest {
     // Arrange
     const code =
         '$_contract'
-        '@Service(internal: true)\n'
+        '@Service(isInternal: true)\n'
         'final class ClockServiceImpl extends ServiceImpl implements ClockService {}\n';
 
     // Assert

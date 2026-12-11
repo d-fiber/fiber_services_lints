@@ -93,7 +93,7 @@ final class ContractExportedTest extends ServicesRuleTest {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf(annotation: '@Service(internal: true)'),
+      code: _fileOf(annotation: '@Service(isInternal: true)'),
     );
   }
 

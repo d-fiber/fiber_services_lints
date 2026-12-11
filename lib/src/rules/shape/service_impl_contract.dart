@@ -95,7 +95,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     for (final service in ServiceDeclaration.inUnit(node)) {
-      final lacks = !service.extendsServiceImpl
+      final lacks = !service.isExtendingServiceImpl
           ? "it does not extend 'ServiceImpl'"
           : service.contract == null
           ? 'it implements no contract'

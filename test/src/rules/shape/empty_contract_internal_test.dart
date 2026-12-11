@@ -62,7 +62,7 @@ final class EmptyContractInternalTest extends ServicesRuleTest {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf(annotation: '@Service(internal: true)'),
+      code: _fileOf(annotation: '@Service(isInternal: true)'),
     );
   }
 
@@ -97,34 +97,34 @@ final class EmptyContractInternalTest extends ServicesRuleTest {
     final fixed = await FixRunner(unit).fix(MakeServiceInternal.new);
 
     // Assert
-    expect(fixed, _fileOf(annotation: '@Service(internal: true)'));
+    expect(fixed, _fileOf(annotation: '@Service(isInternal: true)'));
   }
 
   Future<void> test_fixReplacesInternalFalse() async {
     // Arrange
     final unit = await resolve(
       file: _file,
-      code: _fileOf(annotation: '@Service(lazy: true, internal: false)'),
+      code: _fileOf(annotation: '@Service(isLazy: true, isInternal: false)'),
     );
 
     // Act
     final fixed = await FixRunner(unit).fix(MakeServiceInternal.new);
 
     // Assert
-    expect(fixed, _fileOf(annotation: '@Service(lazy: true, internal: true)'));
+    expect(fixed, _fileOf(annotation: '@Service(isLazy: true, isInternal: true)'));
   }
 
   Future<void> test_fixAppendsInternal() async {
     // Arrange
     final unit = await resolve(
       file: _file,
-      code: _fileOf(annotation: '@Service(lazy: true)'),
+      code: _fileOf(annotation: '@Service(isLazy: true)'),
     );
 
     // Act
     final fixed = await FixRunner(unit).fix(MakeServiceInternal.new);
 
     // Assert
-    expect(fixed, _fileOf(annotation: '@Service(lazy: true, internal: true)'));
+    expect(fixed, _fileOf(annotation: '@Service(isLazy: true, isInternal: true)'));
   }
 }

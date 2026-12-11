@@ -104,10 +104,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     final groups = LogGroups.of(node);
-    final hasService = LogGroups.anchorOf(node) != null;
-    for (final group in hasService ? groups.skip(1) : groups) {
+    final isInService = LogGroups.anchorOf(node) != null;
+    for (final group in isInService ? groups.skip(1) : groups) {
       final name = group.namePart.typeName;
-      final where = hasService
+      final where = isInService
           ? "after '${groups.first.namePart.typeName.lexeme}', the group of this file"
           : 'in a file that declares no service';
       rule.reportAtToken(name, arguments: <Object>[name.lexeme, where]);
