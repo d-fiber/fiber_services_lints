@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_lint_foundation/lint_foundation.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
@@ -76,7 +76,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart'
 /// The rules of the services side of a Fiber project only: its services, tables, preferences and jobs.
 ///
 /// Add each rule here as a [Lint] with its fixes. The rules of both sides
-/// belong to `commonLints` of fiber_lint_foundation.
+/// belong to `commonLints` of fiber_lint.
 final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceInContractFile()),
   Lint(rule: ServiceFileOrder(), fixes: <FixFactory>[MoveUpInServiceFile.new]),

@@ -29,7 +29,7 @@
 
 import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
-import 'package:fiber_lint_foundation/lint_foundation.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/services_lints.dart';
 
 /// The plugin the analysis server loads when `analysis_options.yaml` enables

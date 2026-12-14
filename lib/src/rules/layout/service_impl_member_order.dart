@@ -103,7 +103,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// members of the contract. The helpers are left to
 /// `service_helpers_in_extension`. The quick fix writes the members of the
 /// class again in that order, each group keeping the order it was written
-/// in. `fields_first` of fiber_lint_foundation leaves the services to this
+/// in. `fields_first` of fiber_lint leaves the services to this
 /// rule.
 final class ServiceImplMemberOrder extends AnalysisRule {
   /// The diagnostic: `{0}` is the member, `{1}` what it is, `{2}` the member it goes above.

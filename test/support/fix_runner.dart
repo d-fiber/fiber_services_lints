@@ -31,7 +31,7 @@ import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer_plugin/protocol/protocol_common.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
-import 'package:fiber_lint_foundation/lint_foundation.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// Runs a quick fix on the first lint of a file, as `fiber fix` does, so a
 /// test reads the code it writes:
