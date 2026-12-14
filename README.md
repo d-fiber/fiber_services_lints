@@ -16,6 +16,6 @@ After the first `pub get`, restart the analysis server once so it loads the plug
 
 ## Documentation
 
-The [fiber_services_lints documentation](https://docs.page/d-fiber/fiber_flutter/tooling/services-lints) covers the rules and how to fix a whole package, and [the rules of fiber_lint](https://docs.page/d-fiber/fiber_flutter/tooling/lint#the-rules) documents each rule.
+The [fiber_services_lints documentation](https://docs.page/d-fiber/fiber_flutter/tooling/services-lints) covers the rules and how to fix a whole package, and [the rules of fiber_lint](https://pub.dev/packages/fiber_lint) documents each rule.
 
 For maintainers, [fiber_services_lints internals](https://docs.page/d-fiber/fiber_flutter/contributing/tooling/services-lints) describes how the plugin is built. The changes are in [CHANGELOG.md](CHANGELOG.md).

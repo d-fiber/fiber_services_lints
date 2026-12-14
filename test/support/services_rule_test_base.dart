@@ -112,7 +112,7 @@ final class ObservableObject<T extends Object> extends MutableObservable<T> {
 ''';
 
 const String _preference = '''
-import 'package:fiber_observable/observable.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 abstract base class Preference<T> implements Observable<T> {
   Future<bool> set(T value) async => true;
@@ -154,8 +154,8 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/analytics/analytika_event.dart', _analytikaEvent)
       ..addFile(
         'lib/fiber_services.dart',
-        "export 'package:fiber_database/database.dart';\n"
-            "export 'package:fiber_observable/observable.dart';\n"
+        "export 'package:fiber_database/fiber_database.dart';\n"
+            "export 'package:fiber_observable/fiber_observable.dart';\n"
             "export 'src/analytics/analytika_event.dart';\n"
             "export 'src/jobs/job_task.dart';\n"
             "export 'src/preferences/preference.dart';\n"
@@ -163,9 +163,9 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
             "export 'src/service/service.dart';\n"
             "export 'src/service/service_impl.dart';\n",
       );
-    newPackage('fiber_observable').addFile('lib/observable.dart', _observable);
+    newPackage('fiber_observable').addFile('lib/fiber_observable.dart', _observable);
     newPackage('fiber_database').addFile(
-      'lib/database.dart',
+      'lib/fiber_database.dart',
       'final class Table {\n  final String name;\n\n  const Table({required this.name});\n}\n',
     );
     newPackage('clock').addFile('lib/clock.dart', 'abstract interface class ClockService {\n  DateTime now();\n}\n');
