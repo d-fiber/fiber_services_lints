@@ -148,4 +148,17 @@ final class AnalyticsEventNameTest extends ServicesRuleTest {
     // Assert
     expect(fixed, _getterOf('tasks_sync_skipped'));
   }
+
+  Future<void> test_fixRunsWithFiberFix() async {
+    // Arrange
+    final unit = await resolve(file: _file, code: _constantOf('sync_skipped'));
+
+    // Act
+    final producer = await FixRunner(unit).producerOf(WriteAnalyticsEventName.new);
+
+    // Assert
+    expect(producer.canBeAppliedAutomatically, isTrue);
+    expect(producer.fixKind, WriteAnalyticsEventName.kind);
+    expect(producer.multiFixKind, WriteAnalyticsEventName.kind);
+  }
 }

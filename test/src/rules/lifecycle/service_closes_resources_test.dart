@@ -241,4 +241,63 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
       ),
     );
   }
+
+  Future<void> test_fixFillsEmptyDispose() async {
+    // Arrange
+    final code = _fileOf(
+      '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> dispose() async {}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(
+      fixed,
+      _fileOf(
+        '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+        '\n'
+        '  @override\n'
+        '  Future<void> dispose() async {\n'
+        '    await _isSyncing.close();\n'
+        '  }\n',
+      ),
+    );
+  }
+
+  Future<void> test_fixMakesDisposeAsync() async {
+    // Arrange
+    final code = _fileOf(
+      '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+      '  Ticker? _timer;\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> dispose() {\n'
+      '    _timer?.cancel();\n'
+      '  }\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(
+      fixed,
+      _fileOf(
+        '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+        '  Ticker? _timer;\n'
+        '\n'
+        '  @override\n'
+        '  Future<void> dispose() async {\n'
+        '    _timer?.cancel();\n'
+        '    await _isSyncing.close();\n'
+        '  }\n',
+      ),
+    );
+  }
 }

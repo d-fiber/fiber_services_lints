@@ -257,4 +257,35 @@ abstract interface class TaskService {
     // Assert
     expect(fixed, code);
   }
+
+  Future<void> test_fixMovesAFirstHelperIntoAnEmptyExtension() async {
+    // Arrange
+    final code = _fileOf(
+      '  void _reload() {}\n'
+      '\n'
+      '  @override\n'
+      '  int get count => 0;\n'
+      '\n'
+      '  @override\n'
+      '  void add() => _reload();\n',
+      below: '\nextension on TaskServiceImpl {}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(MoveToServiceExtension.new);
+
+    // Assert
+    expect(
+      fixed,
+      _fileOf(
+        '  @override\n'
+        '  int get count => 0;\n'
+        '\n'
+        '  @override\n'
+        '  void add() => reload();\n',
+        below: '\nextension on TaskServiceImpl {\n  void reload() {}\n}\n',
+      ),
+    );
+  }
 }
