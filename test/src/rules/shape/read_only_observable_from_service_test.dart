@@ -127,4 +127,29 @@ final class ReadOnlyObservableFromServiceTest extends ServicesRuleTest {
       ),
     );
   }
+
+  Future<void> test_fixWrapsAnExpressionInParentheses() async {
+    // Arrange
+    final code = _fileOf(
+      members:
+          '  final ObservableBoolean _isSyncing = ObservableBoolean();\n\n'
+          '  @override\n'
+          '  Observable<bool> get isSyncing => _isSyncing as ObservableBoolean;\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ReturnReadOnlyView.new);
+
+    // Assert
+    expect(
+      fixed,
+      _fileOf(
+        members:
+            '  final ObservableBoolean _isSyncing = ObservableBoolean();\n\n'
+            '  @override\n'
+            '  Observable<bool> get isSyncing => (_isSyncing as ObservableBoolean).toObservable();\n',
+      ),
+    );
+  }
 }

@@ -158,4 +158,21 @@ final class ServiceNameSuffixTest extends ServicesRuleTest {
     // Assert
     expect(fixed, code.replaceAll('Analytics', 'AnalyticsService'));
   }
+
+  Future<void> test_fixRunsWithFiberFix() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        '@Service()\n'
+        'final class Analytics extends ServiceImpl {}\n';
+    final unit = await resolve(file: 'src/analytics/analytics_service.dart', code: code);
+
+    // Act
+    final producer = await FixRunner(unit).producerOf(AddServiceSuffix.new);
+
+    // Assert
+    expect(producer.canBeAppliedAutomatically, isTrue);
+    expect(producer.fixKind, AddServiceSuffix.kind);
+    expect(producer.multiFixKind, AddServiceSuffix.kind);
+  }
 }

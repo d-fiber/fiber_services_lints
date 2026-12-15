@@ -187,4 +187,20 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
     // Assert
     expect(getter, 'launchCounter');
   }
+
+  Future<void> test_fixRunsWithFiberFix() async {
+    // Arrange
+    final unit = await resolve(
+      file: _file,
+      code: _fileOf(name: 'TodoLogs', tag: 'todo'),
+    );
+
+    // Act
+    final producer = await FixRunner(unit).producerOf(RenameLogGroup.new);
+
+    // Assert
+    expect(producer.canBeAppliedAutomatically, isTrue);
+    expect(producer.fixKind, RenameLogGroup.kind);
+    expect(producer.multiFixKind, RenameLogGroup.kind);
+  }
 }

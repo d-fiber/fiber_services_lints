@@ -121,4 +121,34 @@ final class ContractExportedTest extends ServicesRuleTest {
       "export 'package:test/src/zones/zone_service.dart' show ZoneService;\n",
     );
   }
+
+  Future<void> test_fixAddsToTheShownNames() async {
+    // Arrange
+    const barrel = "export 'package:test/src/tasks/task_service.dart' show TaskFilter;\n";
+    final written = newFile('$testPackageLibPath/test.dart', barrel);
+    final unit = await resolve(file: _file, code: '${_fileOf()}\nenum TaskFilter { all }\n');
+
+    // Act
+    final fixed = await FixRunner(unit).fixIn(factory: ExportContract.new, path: written.path, content: barrel);
+
+    // Assert
+    expect(fixed, "export 'package:test/src/tasks/task_service.dart' show TaskFilter, TaskService;\n");
+  }
+
+  Future<void> test_fixWritesTheExportLast() async {
+    // Arrange
+    const barrel = "export 'package:test/gen/services.g.dart';\n";
+    final written = newFile('$testPackageLibPath/test.dart', barrel);
+    final unit = await resolve(file: _file, code: _fileOf());
+
+    // Act
+    final fixed = await FixRunner(unit).fixIn(factory: ExportContract.new, path: written.path, content: barrel);
+
+    // Assert
+    expect(
+      fixed,
+      "export 'package:test/gen/services.g.dart';\n"
+      "export 'package:test/src/tasks/task_service.dart' show TaskService;\n",
+    );
+  }
 }

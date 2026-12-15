@@ -54,9 +54,22 @@ final class FixRunner {
   /// The text [content] of the file at [path] once [factory] fixed the first
   /// lint of [unit], for a fix that writes in another file.
   Future<String> fixIn({required FixFactory factory, required String path, required String content}) async {
+    final producer = await producerOf(factory);
+    final builder = ChangeBuilder(session: unit.session);
+    await producer.compute(builder);
+    final edits = <SourceEdit>[
+      for (final fileEdit in builder.sourceChange.edits)
+        if (fileEdit.file == path) ...fileEdit.edits,
+    ];
+    return SourceEdit.applySequence(content, edits);
+  }
+
+  /// The fix [factory] makes for the first lint of [unit], to read how the
+  /// editor and `fiber fix` offer it.
+  Future<CorrectionProducer> producerOf(FixFactory factory) async {
     final library = await unit.session.getResolvedLibraryContaining(unit.path);
     final diagnostic = unit.diagnostics.firstWhere((diagnostic) => diagnostic.diagnosticCode.type.name == 'LINT');
-    final producer = factory(
+    return factory(
       context: CorrectionProducerContext.createResolved(
         libraryResult: library as ResolvedLibraryResult,
         unitResult: unit,
@@ -65,12 +78,5 @@ final class FixRunner {
         selectionLength: diagnostic.length,
       ),
     );
-    final builder = ChangeBuilder(session: unit.session);
-    await producer.compute(builder);
-    final edits = <SourceEdit>[
-      for (final fileEdit in builder.sourceChange.edits)
-        if (fileEdit.file == path) ...fileEdit.edits,
-    ];
-    return SourceEdit.applySequence(content, edits);
   }
 }
