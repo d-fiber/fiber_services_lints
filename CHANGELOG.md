@@ -1,3 +1,7 @@
+## 1.0.1
+
+* Requires `fiber_lint` 1.0.2, `analysis_server_plugin` 0.3.27, `analyzer` 14.8.0 and `analyzer_plugin` 0.14.21 or later, their latest versions.
+
 ## 1.0.0
 
 * Provides the `fiber_services_lints` analyzer plugin, which `package:fiber_services/lints.yaml` turns on in a services package.
