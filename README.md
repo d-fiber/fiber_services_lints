@@ -1,29 +1,72 @@
-# fiber_services_lints
+<h1 align="center">fiber_services_lints</h1>
 
-[![pub package](https://img.shields.io/pub/v/fiber_services_lints.svg)](https://pub.dev/packages/fiber_services_lints)
-[![CI](https://github.com/d-fiber/fiber_services_lints/actions/workflows/ci.yml/badge.svg)](https://github.com/d-fiber/fiber_services_lints/actions/workflows/ci.yml)
+<p align="center">
+  <strong>The analyzer plugin of the services side of a Fiber project, with a quick fix for most of its rules.</strong>
+</p>
 
-The analyzer plugin of the services side of a Fiber project: it reports, in `dart analyze` and in your editor, code of a services package that breaks the rules of Fiber, with a quick fix for most of them.
+<p align="center">
+  <a href="https://pub.dev/packages/fiber_services_lints"><img src="https://img.shields.io/pub/v/fiber_services_lints.svg" alt="pub version"></a>
+  <a href="https://github.com/d-fiber/fiber_services_lints/actions/workflows/ci.yml"><img src="https://github.com/d-fiber/fiber_services_lints/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://pub.dev/packages/fiber_services_lints/score"><img src="https://img.shields.io/pub/points/fiber_services_lints" alt="pub points"></a>
+  <a href="https://github.com/d-fiber/fiber_services_lints/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey.svg" alt="License"></a>
+</p>
 
-You never declare this package: it comes with `fiber_services`, and its rules run only in a package whose `analysis_options.yaml` includes `package:fiber_services/lints.yaml`. The rules cannot be silenced: `no_fiber_ignore` reports an `// ignore:` of a rule of the plugin. The rules shared with the app side come from [fiber_lint](https://pub.dev/packages/fiber_lint).
+<p align="center">
+  <a href="https://pub.dev/documentation/fiber_services_lints/latest/">API reference</a> |
+  <a href="https://github.com/d-fiber/fiber_services_lints/blob/main/example/example.md">Example</a> |
+  <a href="https://github.com/d-fiber/fiber_services_lints/blob/main/CHANGELOG.md">Changelog</a>
+</p>
 
-## Usage
+It reports, in `dart analyze` and in your editor, code of a services package that breaks the rules of Fiber. The rules shared with the app side come from [fiber_lint](https://pub.dev/packages/fiber_lint).
 
-The `analysis_options.yaml` of your services package starts with one line:
+## Features
+
+- **One file per service.** A service lives in a file named after its contract, `clock_service.dart` for `ClockService`, with its implementation and its helpers right below it.
+- **A contract the app can trust.** It only holds models of `lib/models/`, other contracts and read-only `Observable<T>` values, and `lib/services.dart` never exports an implementation.
+- **Resources released.** `dispose()` releases every resource the implementation keeps, and `init()` sets every `late` field.
+- **Names that tell the owner.** A preference belongs to the service that reads it, and log groups and analytics events are named after their owner.
+- **No silencing.** `no_fiber_ignore` reports an `// ignore:` of a rule of the plugin.
+
+## Installation
+
+You never declare this package: it comes with [fiber_services](https://github.com/d-fiber/fiber_services). The `analysis_options.yaml` of your services package starts with one line:
 
 ```yaml
 include: package:fiber_services/lints.yaml
 ```
 
-After the first `pub get`, restart the analysis server once so it loads the plugin. Then `dart analyze` reports the rules, and `dart run fiber_services:fix` applies their quick fixes to the whole package.
+## Quick start
 
-## What it checks
+After the first `pub get`, restart the analysis server once so it loads the plugin. A service whose contract hands out its mutable observable:
 
-- A service lives in one file named after its contract, `clock_service.dart` for `ClockService`, with its implementation `ClockServiceImpl` and its helpers in one unnamed extension right below it.
-- The contract of a service only holds what the app may read: models of `lib/models/`, other contracts, and read-only `Observable<T>` values.
-- A preference belongs to the service that reads it.
-- `lib/services.dart` exports the contracts and the models, never an implementation.
-- `dispose()` releases every resource the implementation keeps, and `init()` sets every `late` field.
-- Log groups and analytics events are named after their owner.
+```dart
+@Service()
+final class SyncServiceImpl extends ServiceImpl implements SyncService {
+  final ObservableBoolean _isSyncing = ObservableBoolean();
 
-[CHANGELOG.md](https://github.com/d-fiber/fiber_services_lints/blob/main/CHANGELOG.md) lists every rule.
+  @override
+  Observable<bool> get isSyncing => _isSyncing;
+}
+```
+
+`dart analyze` reports `read_only_observable_from_service` on `_isSyncing`, and `service_closes_resources` on the field, which `dispose()` never closes. `dart run fiber_services:fix` writes both fixes:
+
+```dart
+  @override
+  Observable<bool> get isSyncing => _isSyncing.toObservable();
+
+  @override
+  Future<void> dispose() async {
+    await _isSyncing.close();
+  }
+```
+
+## Documentation
+
+- [Example](https://github.com/d-fiber/fiber_services_lints/blob/main/example/example.md) for a service reported by the rules and fixed.
+- [Changelog](https://github.com/d-fiber/fiber_services_lints/blob/main/CHANGELOG.md) for every rule and the changes of each version.
+- [API reference](https://pub.dev/documentation/fiber_services_lints/latest/) for `servicesLints`, which the fix command applies.
+
+## License
+
+Copyright (C) 2026 Fiber. All rights reserved. The terms are in [LICENSE](https://github.com/d-fiber/fiber_services_lints/blob/main/LICENSE).
