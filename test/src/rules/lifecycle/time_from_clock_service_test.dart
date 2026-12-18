@@ -90,6 +90,22 @@ final class TimeFromClockServiceTest extends ServicesRuleTest {
     await assertInFile(file: 'src/tasks/task_service.dart', code: code);
   }
 
+  Future<void> test_inInitFile() async {
+    // Arrange
+    const code = 'DateTime firstLaunch() => DateTime.now();\n';
+
+    // Assert
+    await assertInFile(file: 'init.dart', code: code);
+  }
+
+  Future<void> test_inAFileNamedInitInSrc() async {
+    // Arrange
+    const code = 'DateTime firstLaunch() => DateTime.now();\n';
+
+    // Assert
+    await assertInFile(file: 'src/init.dart', code: code, at: <String>['=> ^DateTime.now()^']);
+  }
+
   Future<void> test_outsideLib() async {
     // Arrange
     final file = newFile('$testPackageRootPath/test/today_test.dart', 'DateTime today() => DateTime.now();\n');
