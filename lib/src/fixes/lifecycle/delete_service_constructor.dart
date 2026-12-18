@@ -29,7 +29,11 @@
 
 import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
+import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/file_system/file_system.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
@@ -38,6 +42,11 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dar
 
 /// The quick fix of `service_constructor`: deletes a constructor that does
 /// nothing, with its comment and the blank line before it.
+///
+/// The constructor the class then has is not `const`: a `const` call of a
+/// deleted `const` constructor, in any file of the package, such as a test,
+/// loses its `const`. A call that is constant without the keyword, inside
+/// a `const` list or variable, leaves the constructor alone.
 final class DeleteServiceConstructor extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind(
@@ -77,6 +86,71 @@ final class DeleteServiceConstructor extends ResolvedCorrectionProducer {
       final start = body.leftBracket.end;
       range = SourceRange(start, body.rightBracket.offset - start);
     }
-    await builder.addDartFileEdit(file, (builder) => builder.addDeletion(range));
+    final element = constructor.declaredFragment?.element;
+    final calls = <String, List<int>>{};
+    if (constructor.constKeyword != null && element != null) {
+      for (final unit in await _units(constructor.typeName?.name ?? '')) {
+        final finder = _ConstCalls(element);
+        unit.unit.accept(finder);
+        if (finder.isImplicit) return;
+        if (finder.keywords.isNotEmpty) calls[unit.path] = finder.keywords;
+      }
+    }
+    await builder.addDartFileEdit(file, (builder) {
+      builder.addDeletion(range);
+      for (final offset in calls[file] ?? const <int>[]) {
+        builder.addDeletion(SourceRange(offset, 'const '.length));
+      }
+    });
+    for (final entry in calls.entries) {
+      if (entry.key == file) continue;
+      await builder.addDartFileEdit(entry.key, (builder) {
+        for (final offset in entry.value) {
+          builder.addDeletion(SourceRange(offset, 'const '.length));
+        }
+      });
+    }
+  }
+
+  /// The resolved files of the package that name [name], this one first.
+  Future<List<ResolvedUnitResult>> _units(String name) async {
+    final units = <ResolvedUnitResult>[unitResult];
+    final session = unitResult.session;
+    for (final path in session.analysisContext.contextRoot.analyzedFiles()) {
+      if (!path.endsWith('.dart') || path == unitResult.path) continue;
+      final String content;
+      try {
+        content = session.resourceProvider.getFile(path).readAsStringSync();
+      } on FileSystemException {
+        continue;
+      }
+      if (!content.contains(name)) continue;
+      final unit = await session.getResolvedUnit(path);
+      if (unit is ResolvedUnitResult) units.add(unit);
+    }
+    return units;
+  }
+}
+
+/// Finds the `const` calls of a constructor: where the keyword `const ` is
+/// written, and whether one call is constant without it.
+final class _ConstCalls extends RecursiveAstVisitor<void> {
+  final ConstructorElement constructor;
+  final List<int> keywords = <int>[];
+  bool isImplicit = false;
+
+  _ConstCalls(this.constructor);
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    if (node.constructorName.element?.baseElement == constructor) {
+      final keyword = node.keyword;
+      if (keyword != null && keyword.lexeme == 'const') {
+        keywords.add(keyword.offset);
+      } else if (node.isConst) {
+        isImplicit = true;
+      }
+    }
+    super.visitInstanceCreationExpression(node);
   }
 }

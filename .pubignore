@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+pubspec.lock
+pubspec_overrides.yaml
+.DS_Store
+coverage/
+.claude/
+test/convergence/corpus/
+test/convergence/package/

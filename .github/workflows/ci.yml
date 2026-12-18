@@ -53,6 +53,18 @@ jobs:
       - run: dart pub get
       - run: dart test
 
+  convergence:
+    name: Fix convergence
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+      - run: dart pub get
+      - run: dart test -P convergence test/convergence
+
   downgrade:
     name: Test with the lowest dependencies
     runs-on: ubuntu-latest
@@ -184,7 +196,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [analyze, test, downgrade, coverage, score, docs, publish-dry-run, release-check, pull-request-title, commits, audit]
+    needs: [analyze, test, convergence, downgrade, coverage, score, docs, publish-dry-run, release-check, pull-request-title, commits, audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

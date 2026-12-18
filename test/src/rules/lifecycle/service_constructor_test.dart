@@ -144,4 +144,38 @@ final class ServiceConstructorTest extends ServicesRuleTest {
     // Assert
     expect(fixed, code);
   }
+
+  Future<void> test_fixRemovesConstFromTheCalls() async {
+    // Arrange
+    final code = _service('  const ClockServiceImpl();\n');
+    const user = "import 'clock_service.dart';\n\nfinal ClockServiceImpl clock = const ClockServiceImpl();\n";
+    write(file: 'src/clock/clock_user.dart', code: user);
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fixIn(
+      factory: DeleteServiceConstructor.new,
+      path: '$testPackageLibPath/src/clock/clock_user.dart',
+      content: user,
+    );
+
+    // Assert
+    expect(fixed, user.replaceFirst('const ClockServiceImpl()', 'ClockServiceImpl()'));
+  }
+
+  Future<void> test_fixKeepsAConstructorCalledInAConstContext() async {
+    // Arrange
+    final code = _service('  const ClockServiceImpl();\n');
+    write(
+      file: 'src/clock/clock_user.dart',
+      code: "import 'clock_service.dart';\n\nconst List<ClockServiceImpl> clocks = [ClockServiceImpl()];\n",
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(DeleteServiceConstructor.new);
+
+    // Assert
+    expect(fixed, code);
+  }
 }

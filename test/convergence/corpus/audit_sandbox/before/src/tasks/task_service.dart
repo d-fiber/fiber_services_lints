@@ -3,9 +3,6 @@ import 'package:services/src/sync/sync_service.dart';
 
 /// The tasks of the user.
 abstract interface class TaskService {
-  /// How many tasks were added.
-  int get added;
-
   /// Adds a task.
   Future<void> add(String title);
 }
@@ -16,14 +13,8 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 
   TaskServiceImpl(this._sync);
 
-  int _added = 0;
-
-  @override
-  int get added => _added;
-
   @override
   Future<void> add(String title) async {
-    _added++;
     await _sync.sync();
     await Jobs.enqueue(task: UploadTask(title));
   }
