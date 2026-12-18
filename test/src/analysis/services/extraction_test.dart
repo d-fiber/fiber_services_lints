@@ -64,7 +64,13 @@ final class ExtractionTest extends ServicesRuleTest {
         '  Future<int> count() async => 0;\n'
         '  int size() => 0;\n'
         '  Store orThrow() => this;\n'
+        '  static Store open() => Store();\n'
+        '  Future<dynamic> drop() async {}\n'
+        '  List<Event> get events => <Event>[];\n'
+        '  int indexOf(int value) => value;\n'
         '}\n'
+        '\n'
+        "String _archiveNameOf(int at) => '\$at';\n"
         '\n'
         'final class Event {}\n'
         '\n'
@@ -78,6 +84,7 @@ final class ExtractionTest extends ServicesRuleTest {
         '\n'
         'final class Tasks extends Base {\n'
         '  final Store _store = Store();\n'
+        '  Store? _spare;\n'
         '  final Tracker analytika = Tracker();\n'
         '  int _total = 0;\n'
         '  static int _created = 0;\n'
@@ -98,6 +105,31 @@ final class ExtractionTest extends ServicesRuleTest {
     final statements = await _statementsOf(body);
     final statement = statements.single as ExpressionStatement;
     return Extraction.ofStatement(statement: statement, name: 'work', content: _content);
+  }
+
+  Future<void> test_nullableFutureIsAwaitedInAnAsyncMethod() async {
+    // Act
+    final extraction = await _ofStatement('    await _spare?.close();\n');
+
+    // Assert
+    expect(extraction?.method, '  Future<void> work() async => _spare?.close();');
+    expect(extraction?.call, 'await work();');
+  }
+
+  Future<void> test_nullableFutureNotAwaited() async {
+    // Act
+    final extraction = await _ofStatement('    _spare?.close();\n');
+
+    // Assert
+    expect(extraction?.method, '  Future<void> work() async => _spare?.close();');
+  }
+
+  Future<void> test_dynamicFutureReturnsAFutureOfVoid() async {
+    // Act
+    final extraction = await _ofStatement('    _store.drop();\n');
+
+    // Assert
+    expect(extraction?.method, '  Future<void> work() => _store.drop();');
   }
 
   Future<void> test_awaitedStatement() async {
@@ -260,7 +292,7 @@ final class ExtractionTest extends ServicesRuleTest {
     final names = <String, String>{
       '    analytika.track(Event());\n': 'trackEvent',
       '    print(Event());\n': 'print',
-      '    _total = _store.orThrow().size();\n': 'sizeTotal',
+      '    _total = _store.orThrow().size();\n': 'setTotal',
       '    _total = count;\n': 'setTotal',
       '    final Event event = Event();\n': 'createEvent',
       '    final size = _store.size();\n': 'readSize',
@@ -270,6 +302,12 @@ final class ExtractionTest extends ServicesRuleTest {
       '    Event();\n': 'createEvent',
       '    _total;\n': 'readTotal',
       '    1;\n': 'run',
+      '    _total = Store.open().size();\n': 'sizeTotal',
+      '    final index = _store.indexOf(count);\n': 'readIndex',
+      '    final name = _archiveNameOf(count);\n': 'archiveNameOf',
+      '    _store.events.length;\n': 'readEventsLength',
+      '    _store.events[0].hashCode;\n': 'readHashCode',
+      '    Future<void>.delayed(Duration.zero);\n': 'delayedFuture',
     };
     for (final MapEntry(key: body, value: expected) in names.entries) {
       final statements = await _statementsOf(body);

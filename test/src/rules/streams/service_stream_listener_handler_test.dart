@@ -95,6 +95,24 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
     await assertInFile(file: StreamServiceFile.path, code: code);
   }
 
+  Future<void> test_guardBetweenTheResetsAndTheSubscription() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      _members,
+      extension:
+          '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
+          '    _userSub?.cancel();\n'
+          '    _userSub = null;\n'
+          '    if (!isOnline) return;\n'
+          '    print(isOnline);\n'
+          '    _userSub = _user.stream.listen((isSignedIn) => print(isSignedIn));\n'
+          '  });\n',
+    );
+
+    // Assert
+    await assertInFile(file: StreamServiceFile.path, code: code);
+  }
+
   Future<void> test_complexFunction() async {
     // Arrange
     final code = StreamServiceFile.of(
@@ -211,6 +229,51 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
             '      print(index);\n'
             '    }\n'
             '  }\n',
+      ),
+    );
+  }
+
+  Future<void> test_fixMovesANestedSubscriptionToItsOwnListener() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      _members,
+      extension:
+          '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
+          '    _userSub?.cancel();\n'
+          '    _userSub = null;\n'
+          '    if (!isOnline) return;\n'
+          '    print(isOnline);\n'
+          '    print(isOnline);\n'
+          '    _userSub = _user.stream.listen((isSignedIn) {\n'
+          '      print(isSignedIn);\n'
+          '    });\n'
+          '  });\n',
+    );
+    final unit = await resolve(file: StreamServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractHandler.new);
+
+    // Assert
+    expect(
+      fixed,
+      StreamServiceFile.of(
+        _members,
+        extension:
+            '  void listenToNetwork() => _networkSub = _network.stream.listen(onNetwork);\n'
+            '\n'
+            '  void onNetwork(bool isOnline) {\n'
+            '    _userSub?.cancel();\n'
+            '    _userSub = null;\n'
+            '    if (!isOnline) return;\n'
+            '    print(isOnline);\n'
+            '    print(isOnline);\n'
+            '    listenToUser();\n'
+            '  }\n'
+            '\n'
+            '  void listenToUser() => _userSub = _user.stream.listen((isSignedIn) {\n'
+            '    print(isSignedIn);\n'
+            '  });\n',
       ),
     );
   }

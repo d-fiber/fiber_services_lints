@@ -86,8 +86,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// function of the file, `.stream`, `.listen`, `.value =`, a static member
 /// and a constructor. A constructor thrown as an `Error` or an `Exception`,
 /// `throw TaskTitleEmptyError()`, a `const` constructor, an enum value and
-/// a `static const` are written in place, as literals are. A getter that
-/// only exposes a field, `=> _tasks.toObservable()`, is not read.
+/// a `static const` or a top-level `const` are written in place, as
+/// literals are. A getter that only exposes a field,
+/// `=> _tasks.toObservable()`, is not read.
 ///
 /// One diagnostic is reported per statement, on the first work it holds.
 /// The quick fix moves the statement into a new method of the extension,

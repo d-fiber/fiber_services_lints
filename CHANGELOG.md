@@ -1,3 +1,15 @@
+## 1.1.2
+
+* Names the methods the fix of `service_overrides_call_extension` writes after what they do: `setTotal` for a field written, `readEventsLength` for a vague getter read with its owner, `archiveNameOf` for a private function without its `_`, and `delayedFuture` for a named constructor.
+* Writes with the same fix a field set to a value that reads nothing of the service, or a preference given such a value, as the call of a setter with a parameter, `setVolume(0)` with `void setVolume(double volume)`, and reuses it for every other value. A preference set to `null` gets `clearToken()`. A call of a method of the extension only has its value moved, rather than being wrapped in a second method.
+* Leaves a top-level `const` alone with `service_overrides_call_extension`, and calls a getter a getter in its message.
+* Writes `Future<void> name() async => …` for a nullable future and for a `Future<dynamic>`.
+* Calls the statements that come before the subscription, with the fix of `service_stream_listener_alone`, before the `listenTo` call, so they keep their order.
+* Moves with the fix of `service_stream_listener_handler` a subscription made inside a handler to its own `listenTo` method.
+* Counts with `service_stream_listener_handler` the cancel and the reset of a subscription with it wherever they sit above it, and leaves out a `return;` without a value.
+* Names the typed log message the fix of `typed_log_messages_only` writes after the first words of the text, at most three, before its first value or punctuation, as `paymentCancelled`. Its parameters are `lineCount` for `lines.length` and `winnerId` for `winner.id`; an enum read as `.name` is given as the enum, and a name already taken is numbered. The `tag:` constant that nothing else reads is removed.
+* Takes `fiber_lint` 1.2.3, whose fix command applies every method added at the end of the same extension in one run.
+
 ## 1.1.1
 
 * `time_from_clock_service` leaves `lib/init.dart` alone: its `@Initialize()` functions run before any service, the `ClockService` included, exists.

@@ -30,6 +30,7 @@
 import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
@@ -38,6 +39,7 @@ import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
 import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// The quick fix of `service_overrides_call_extension`: moves the statement
 /// into a new method of the extension below the service, creating the
@@ -87,14 +89,22 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     if (service == null) return;
     final unit = unitResult.unit;
     final offset = diagnosticOffset ?? selectionOffset;
-    final work = OverrideWork.of(
-      service: service,
-      unit: unit,
-    ).where((entry) => entry.node.offset == offset).firstOrNull;
+    final works = OverrideWork.of(service: service, unit: unit);
+    final work = works.where((entry) => entry.node.offset == offset).firstOrNull;
     if (work == null) return;
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final statement = work.statement;
+    final setter = _setterOf(statement: statement, works: works, extension: extension);
+    if (setter != null) {
+      await builder.addDartFileEdit(file, (builder) {
+        builder.addSimpleReplacement(SourceRange(statement.offset, statement.length), setter.call);
+        if (!setter.isReused) {
+          extension.addMember(builder: builder, member: setter.method);
+        }
+      });
+      return;
+    }
     final replaced = switch (statement) {
       ExpressionStatement() => statement,
       VariableDeclarationStatement(:final variables) when variables.variables.length == 1 =>
@@ -104,14 +114,14 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
       _ => null,
     };
     final value = _valueOf(work.node);
-    final whole = replaced == null
+    final whole = replaced == null || _callsTheExtension(replaced: replaced, extension: extension)
         ? null
         : _extract(replaced: replaced, name: extension.freeName(Extraction.nameOf(statement)));
     final target = whole != null ? replaced : value;
     if (target == null) return;
     final named = whole != null ? statement : value;
     final same = extension.methods
-        .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method.trim() == _textOf(method))
+        .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method == _textOf(method))
         .firstOrNull;
     final extraction = _extract(
       replaced: target,
@@ -125,6 +135,111 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
         extension.addMember(builder: builder, member: extraction.method);
       }
     });
+  }
+
+  /// [statement] as the call of a method that sets a field to the value it
+  /// is given, when [statement] assigns a value that reads no member of
+  /// the service, such as `_volume.value = target * step / steps`, or sets
+  /// a preference to it, `await _token.set(token)`: the method
+  /// `setVolume(double volume)` then serves every value written to the
+  /// same field, `setVolume(0)` included. A preference set to `null` is
+  /// cleared by a method without parameter, `clearToken()`.
+  _Setter? _setterOf({
+    required AstNode statement,
+    required List<OverrideWork> works,
+    required ServiceExtension extension,
+  }) {
+    final isStatement = statement is ExpressionStatement;
+    final expression = statement is ExpressionStatement ? statement.expression : statement;
+    if (expression is! Expression) return null;
+    final isAwaited = expression is AwaitExpression;
+    final bare = expression is AwaitExpression ? expression.expression : expression;
+    final Expression target;
+    final Expression value;
+    final DartType? type;
+    final DartType? returned;
+    final String Function(String target, String parameter) bodyOf;
+    if (bare is AssignmentExpression && bare.operator.lexeme == '=' && !isAwaited && isStatement) {
+      target = bare.leftHandSide;
+      value = bare.rightHandSide;
+      type = bare.writeType;
+      returned = null;
+      bodyOf = (target, parameter) => '$target = $parameter';
+      if (!_isFieldChain(target)) return null;
+    } else if (bare is MethodInvocation &&
+        bare.methodName.name == 'set' &&
+        bare.argumentList.arguments.length == 1 &&
+        bare.argumentList.arguments.single is! NamedArgument &&
+        bare.target != null) {
+      target = bare.target!;
+      value = bare.argumentList.arguments.single.argumentExpression;
+      final method = bare.methodName.element;
+      type = method is MethodElement ? method.formalParameters.firstOrNull?.type : null;
+      returned = bare.staticType;
+      bodyOf = (target, parameter) => '$target.set($parameter)';
+      if (target is! SimpleIdentifier || !_isOwnVariable(target.element)) return null;
+    } else {
+      return null;
+    }
+    if (value is SimpleIdentifier || type == null || type is DynamicType || type is InvalidType) return null;
+    if (works.any((work) => work.node.offset >= value.offset && work.node.end <= value.end)) return null;
+    final root = Extraction.rootNameOf(target);
+    if (root == null) return null;
+    final name = root.replaceFirst(RegExp('^_+'), '');
+    final content = unitResult.content;
+    final targetSource = content.substring(target.offset, target.end);
+    final returnedText = returned == null || returned is VoidType ? 'void' : returned.getDisplayString();
+    final isCleared = value is NullLiteral;
+    final parameter = RegExp('\\b$name\\b').hasMatch(targetSource) ? 'value' : name;
+    final base = '${isCleared ? 'clear' : 'set'}${StreamListen.capitalized(name)}';
+    String methodOf(String method) => isCleared
+        ? '  $returnedText $method() => ${bodyOf(targetSource, 'null')};'
+        : '  $returnedText $method(${type!.getDisplayString()} $parameter) => ${bodyOf(targetSource, parameter)};';
+    final same = extension.methods
+        .where((method) => method.name.lexeme.startsWith(base) && methodOf(method.name.lexeme) == _textOf(method))
+        .firstOrNull;
+    final chosen = same?.name.lexeme ?? extension.freeName(base);
+    final argument = isCleared ? '' : content.substring(value.offset, value.end);
+    return _Setter(
+      method: methodOf(chosen),
+      call: '${isAwaited ? 'await ' : ''}$chosen($argument)${isStatement ? ';' : ''}',
+      isReused: same != null,
+    );
+  }
+
+  /// Whether [element] is a field of the service or a variable of its file,
+  /// such as a preference.
+  static bool _isOwnVariable(Element? element) {
+    final variable = element is PropertyAccessorElement ? element.variable : element;
+    return (variable is FieldElement && !variable.isStatic) || variable is TopLevelVariableElement;
+  }
+
+  /// Whether [replaced] already calls a method of the extension, such as
+  /// `await sendEmail(_lastAmountCents)`: only the value it is given moves,
+  /// `sendEmail(readLastAmountCents())`, rather than the call into a second
+  /// method that only calls the first.
+  static bool _callsTheExtension({required AstNode replaced, required ServiceExtension extension}) {
+    var expression = replaced is ExpressionStatement ? replaced.expression : replaced;
+    if (expression is AwaitExpression) expression = expression.expression;
+    return expression is MethodInvocation &&
+        expression.target == null &&
+        extension.isMember(expression.methodName.element);
+  }
+
+  /// Whether [target] only reads fields of the service, such as
+  /// `_volume.value`, so that a method of the extension writes it as is.
+  static bool _isFieldChain(Expression target) => switch (target) {
+    SimpleIdentifier(:final element) => _isInstanceField(element),
+    PrefixedIdentifier(:final prefix, :final identifier) =>
+      _isInstanceField(prefix.element) && identifier.name == 'value',
+    PropertyAccess(target: final SimpleIdentifier owner, :final propertyName) =>
+      _isInstanceField(owner.element) && propertyName.name == 'value',
+    _ => false,
+  };
+
+  static bool _isInstanceField(Element? element) {
+    final variable = element is PropertyAccessorElement ? element.variable : element;
+    return variable is FieldElement && !variable.isStatic;
   }
 
   /// The value [work] reads, when its statement cannot move whole: the
@@ -187,5 +302,14 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
         returned.typeArguments.single is VoidType;
   }
 
-  String _textOf(MethodDeclaration method) => unitResult.content.substring(method.offset, method.end).trim();
+  String _textOf(MethodDeclaration method) => '  ${unitResult.content.substring(method.offset, method.end).trim()}';
+}
+
+/// The method that sets a field, and its call.
+final class _Setter {
+  final String method;
+  final String call;
+  final bool isReused;
+
+  const _Setter({required this.method, required this.call, required this.isReused});
 }

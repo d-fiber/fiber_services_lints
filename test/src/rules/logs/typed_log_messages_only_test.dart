@@ -146,11 +146,11 @@ abstract class ServiceImpl {
     expect(
       fixed,
       contains(
-        "  void paid();\n\n  @InfoLog('Paying {amountCents} cents for {lines} lines.')\n"
-        '  void paying({required int amountCents, required int lines});\n}\n',
+        "  void paid();\n\n  @InfoLog('Paying {amountCents} cents for {lineCount} lines.')\n"
+        '  void paying({required int amountCents, required int lineCount});\n}\n',
       ),
     );
-    expect(fixed, contains('    log.payment.paying(amountCents: amountCents, lines: _lines.length);\n'));
+    expect(fixed, contains('    log.payment.paying(amountCents: amountCents, lineCount: _lines.length);\n'));
   }
 
   Future<void> test_fixCreatesTheGroupAndItsPart() async {
@@ -249,5 +249,40 @@ abstract class ServiceImpl {
         'log.payment.cart(lines: (_lines.toSet()).toString(), value: (_lines.isEmpty ? null : Object())?.toString())',
       ),
     );
+  }
+
+  Future<void> test_fixNamesTheMessageAfterItsFirstWords() async {
+    // Arrange
+    final code = _fileOf(
+      r"    log.info(message: 'Payment cancelled for $amountCents cents.');"
+      '\n',
+      above: _group,
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(DeclareTypedLogMessage.new);
+
+    // Assert
+    expect(fixed, contains('  void paymentCancelled({required int amountCents});\n'));
+  }
+
+  Future<void> test_fixTakesTheEnumAndRemovesTheUnusedTag() async {
+    // Arrange
+    final code = _fileOf(
+      '    final reason = Reason.late;\n'
+      r"    log.info(message: 'Refused: ${reason.name}.', tag: _payTag);"
+      '\n',
+      above: "const String _payTag = 'pay';\n\nenum Reason { late }\n\n$_group",
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(DeclareTypedLogMessage.new);
+
+    // Assert
+    expect(fixed, contains("  @InfoLog('Refused: {reason}.')\n  void refused({required Reason reason});\n"));
+    expect(fixed, contains('    log.payment.refused(reason: reason);\n'));
+    expect(fixed, isNot(contains('_payTag')));
   }
 }

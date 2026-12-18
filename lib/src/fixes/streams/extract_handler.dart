@@ -59,6 +59,21 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// }
 /// ```
 ///
+/// A subscription the function writes to a field, which reads none of its
+/// parameters, moves to its own `listenTo` method, called in its place, so
+/// that the new method only reacts:
+///
+/// ```dart
+/// void onNetwork(DeviceNetwork network) {
+///   _messagesSub?.cancel();
+///   _messagesSub = null;
+///   if (!network.isOnline) return;
+///   listenToMessages();
+/// }
+///
+/// void listenToMessages() => _messagesSub = sdk.messages.listen(...);
+/// ```
+///
 /// The fix writes nothing when the function reads a local variable or a
 /// parameter of the method around it.
 final class ExtractHandler extends ResolvedCorrectionProducer {
@@ -99,14 +114,58 @@ final class ExtractHandler extends ResolvedCorrectionProducer {
     final body = function.body;
     final isAsync = body.isAsynchronous;
     final from = Indentation.of(content: content, offset: function.offset).length;
-    final bodyText = Indentation.shift(text: content.substring(body.offset, body.end), by: 2 - from);
+    final taken = <String>[name];
+    final listeners = <String>[];
+    var text = content.substring(body.offset, body.end);
+    for (final nested in _nestedSubscriptions(function).reversed) {
+      final listener = extension.freeName(StreamListen.nameOf(nested.listen), taken: taken);
+      taken.add(listener);
+      final indent = Indentation.of(content: content, offset: nested.statement.offset).length;
+      final expression = nested.statement.expression;
+      final source = Indentation.shift(text: content.substring(expression.offset, expression.end), by: 2 - indent);
+      listeners.insert(0, '  void $listener() => $source;');
+      text = text.replaceRange(
+        nested.statement.offset - body.offset,
+        nested.statement.end - body.offset,
+        '$listener();',
+      );
+    }
+    final bodyText = Indentation.shift(text: text, by: 2 - from);
     final returned = isAsync ? 'Future<void>' : 'void';
     final ending = body is ExpressionFunctionBody ? ';' : '';
     final method = '  $returned $name(${declared.join(', ')}) $bodyText$ending';
     await builder.addDartFileEdit(file, (builder) {
       builder.addSimpleReplacement(SourceRange(function.offset, function.length), name);
-      extension.addMember(builder: builder, member: method);
+      extension.addMember(builder: builder, member: <String>[method, ...listeners].join('\n\n'));
     });
+  }
+
+  /// The subscriptions written to a field as statements of the block of
+  /// [function], such as `_messagesSub = sdk.messages.listen(...)`, that
+  /// read none of its parameters: each moves to its own `listenTo` method,
+  /// which the handler calls, so that the handler only reacts and the
+  /// subscription stays alone in its method.
+  static List<_Nested> _nestedSubscriptions(FunctionExpression function) {
+    final body = function.body;
+    if (body is! BlockFunctionBody) return const <_Nested>[];
+    final parameters = <Element>[
+      for (final parameter in function.parameters?.parameters ?? const <FormalParameter>[])
+        ?parameter.declaredFragment?.element,
+    ];
+    return <_Nested>[
+      for (final statement in body.block.statements)
+        if (statement is ExpressionStatement)
+          if (statement.expression
+              case AssignmentExpression(leftHandSide: SimpleIdentifier(), rightHandSide: final MethodInvocation listen)
+              when StreamListen.isListen(listen) && !_reads(node: statement, elements: parameters))
+            _Nested(statement: statement, listen: listen),
+    ];
+  }
+
+  static bool _reads({required AstNode node, required List<Element> elements}) {
+    final finder = _Reads(elements);
+    node.accept(finder);
+    return finder.isFound;
   }
 
   ClassDeclaration? _serviceOfExtension() {
@@ -130,6 +189,27 @@ final class ExtractHandler extends ResolvedCorrectionProducer {
     final finder = _Outside(function);
     function.body.accept(finder);
     return finder.isFound;
+  }
+}
+
+/// A subscription written as a statement of a handler.
+final class _Nested {
+  final ExpressionStatement statement;
+  final MethodInvocation listen;
+
+  const _Nested({required this.statement, required this.listen});
+}
+
+/// Finds a read of one of [elements].
+final class _Reads extends RecursiveAstVisitor<void> {
+  final List<Element> elements;
+  bool isFound = false;
+
+  _Reads(this.elements);
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (elements.contains(node.element)) isFound = true;
   }
 }
 
