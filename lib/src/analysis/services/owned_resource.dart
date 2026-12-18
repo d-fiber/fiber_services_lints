@@ -113,6 +113,18 @@ final class OwnedResource {
   String statement({required bool isAwaitable}) =>
       '${isAsync && isAwaitable ? 'await ' : ''}$name${isNullable ? '?.' : '.'}$release();';
 
+  /// Whether [type] holds something to release: it has a `close()`,
+  /// `cancel()` or `dispose()` method that takes no argument.
+  static bool isResource(DartType? type) {
+    if (type is! InterfaceType) return false;
+    return <InterfaceType>[type, ...type.allSupertypes].any(
+      (candidate) => releases.any((release) {
+        final method = candidate.getMethod(release);
+        return method != null && !method.isStatic && method.formalParameters.every((parameter) => parameter.isOptional);
+      }),
+    );
+  }
+
   static OwnedResource? _of(VariableDeclaration variable) {
     final type = variable.declaredFragment?.element.type;
     if (type is! InterfaceType) return null;

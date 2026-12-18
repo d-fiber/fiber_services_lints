@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 
 /// What the rules of the services know of the types a service handles: the
@@ -60,6 +61,34 @@ abstract final class ServiceTypes {
   /// Whether [type] is a `MutableObservable` or one of its subclasses.
   static bool isMutableObservable(DartType? type) =>
       _isOrExtends(type: type, name: 'MutableObservable', package: observablePackage);
+
+  /// Whether [type] is an `Observable`, read-only or not, that a reader
+  /// follows: its `value` now and its `stream` of changes.
+  static bool isObservable(DartType? type) => _isOrExtends(type: type, name: 'Observable', package: observablePackage);
+
+  /// The observable that keeps a value of [type], as written in a
+  /// declaration, such as `ObservableIntOrNull` for `int?` or
+  /// `ObservableList<Task>` for `List<Task>`.
+  static String observableFor(DartType type) {
+    final isNullable = type.nullabilitySuffix == NullabilitySuffix.question;
+    final orNull = isNullable ? 'OrNull' : '';
+    final arguments = type is InterfaceType ? type.typeArguments : const <DartType>[];
+    final written = type is InterfaceType
+        ? <String>[for (final argument in arguments) argument.getDisplayString()].join(', ')
+        : '';
+    final element = type.element;
+    final name = element?.name;
+    return switch (name) {
+      'bool' => 'ObservableBoolean$orNull',
+      'int' => 'ObservableInt$orNull',
+      'double' => 'ObservableDouble$orNull',
+      'num' => 'ObservableNum$orNull',
+      'String' => 'ObservableString$orNull',
+      'List' || 'Set' || 'Map' when element?.library?.isDartCore ?? false => 'Observable$name<$written>',
+      _ when element is EnumElement => 'ObservableEnum$orNull<$name>',
+      _ => 'ObservableObject$orNull<${type.getDisplayString().replaceFirst(RegExp(r'\?$'), '')}>',
+    };
+  }
 
   /// Whether [type] is a `Preference` of `fiber_services` or one of its
   /// subclasses.

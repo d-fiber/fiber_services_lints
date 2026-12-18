@@ -29,15 +29,18 @@
 
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
+import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
 import 'package:fiber_services_lints/src/fixes/logs/rename_log_group.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/shape/end_doc_sentence.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_contract.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_only_contracts.dart';
 import 'package:fiber_services_lints/src/fixes/shape/extract_to_service_extension.dart';
@@ -54,6 +57,9 @@ import 'package:fiber_services_lints/src/fixes/streams/inline_handler.dart';
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
 import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
+import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
+import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.dart';
+import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
 import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
 import 'package:fiber_services_lints/src/rules/layout/one_service_per_file.dart';
 import 'package:fiber_services_lints/src/rules/layout/only_service_files_in_src.dart';
@@ -65,6 +71,8 @@ import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_closes_resources.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database_open.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_start_order.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/time_from_clock_service.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
@@ -76,6 +84,8 @@ import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_reserved_names.dart';
 import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.dart';
 import 'package:fiber_services_lints/src/rules/shape/contract_exported.dart';
+import 'package:fiber_services_lints/src/rules/shape/contract_no_stream_controller.dart';
+import 'package:fiber_services_lints/src/rules/shape/contract_observable_state.dart';
 import 'package:fiber_services_lints/src/rules/shape/contract_without_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/documented_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dart';
@@ -87,9 +97,14 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_s
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_annotation.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_contract_types.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_enum_in_its_file.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_getter_no_work.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_mutable_state_observable.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_no_shadowing.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_no_static_state.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_overrides_call_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_private_constants.dart';
 import 'package:fiber_services_lints/src/rules/streams/service_stream_listener_alone.dart';
@@ -146,5 +161,17 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceStreamListenerAlone(), fixes: <FixFactory>[MoveOutOfListener.new]),
   Lint(rule: ServiceStreamListenerHandler(), fixes: <FixFactory>[InlineHandler.new, ExtractHandler.new]),
   Lint(rule: ServiceStreamResubscribe(), fixes: <FixFactory>[CancelBeforeResubscribe.new]),
+  Lint(rule: ServiceNoSwallowedCatch()),
+  Lint(rule: ServiceAsyncNeedsAwait(), fixes: <FixFactory>[RemoveAsync.new]),
+  Lint(rule: ServiceNoStaticState()),
+  Lint(rule: ServiceSingleDatabaseOpen()),
+  Lint(rule: ContractNoStreamController()),
+  Lint(rule: ContractObservableState()),
+  Lint(rule: ServiceGetterNoWork()),
+  Lint(rule: ServiceMutableStateObservable()),
+  Lint(rule: ServiceNoEmptyInit(), fixes: <FixFactory>[RemoveEmptyInit.new]),
+  Lint(rule: ServiceNoShadowing()),
+  Lint(rule: ServiceOverrideSingleGuard()),
+  Lint(rule: ServiceDocSentence(), fixes: <FixFactory>[EndDocSentence.new]),
   Lint(rule: ServiceStreamSubscriptionField(), fixes: <FixFactory>[FixSubscriptionField.new]),
 ];
