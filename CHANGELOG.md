@@ -1,3 +1,13 @@
+## 1.3.0
+
+* Adds five rules, each a warning:
+  * `service_class_shape`: the contract of a service is an `abstract interface class` whose members have no body, and its implementation a `final class`. Its fix writes the modifiers.
+  * `service_constructor`: a service that receives no other service declares no constructor. Its fix deletes a constructor that does nothing.
+  * `preference_key`: the key of a preference is a string literal, in snake_case with an optional `init.` prefix, that no other preference of the package has. Its fix writes the key in snake_case, unless another preference has it.
+  * `job_annotation`: a class that extends `JobTask` is annotated with `@Job`, or `Jobs.enqueue` throws. Its fix writes `@Job('<the class in snake_case>')`.
+  * `job_in_service_file`: a job is declared in the file of the service that enqueues it, below its extension.
+* Runs every fix on a corpus of services until a pass finds nothing to fix, and checks that the code compiles, that no rule reports anything, and that the files are exactly the expected ones: `dart test -P convergence`, with the Flutter SDK.
+
 ## 1.2.0
 
 * Adds twelve rules, each a warning:
