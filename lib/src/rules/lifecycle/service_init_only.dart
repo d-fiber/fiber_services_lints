@@ -186,11 +186,7 @@ final class _ServiceReads extends RecursiveAstVisitor<void> {
   bool _isOfService(InterfaceElement owner) =>
       owner == service.element || service.element.allSupertypes.any((type) => type.element == owner);
 
-  static bool _isStatic(Element? element) => switch (element) {
-    ExecutableElement(:final isStatic) => isStatic,
-    FieldElement(:final isStatic) => isStatic,
-    _ => false,
-  };
+  static bool _isStatic(Element? element) => element is ExecutableElement && element.isStatic;
 }
 
 /// Reports the contracts that break [ServiceInitOnly].

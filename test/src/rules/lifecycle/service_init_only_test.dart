@@ -181,6 +181,37 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
+  Future<void> test_workThatReadsThis() async {
+    // Arrange
+    final code = _service(helpers: '  Future<void> initializeAnalytika() async => this.hashCode;\n');
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_initThatCallsSuper() async {
+    // Arrange
+    final code = _service(
+      members: '  @override\n  Future<void> init() async {\n    await super.init();\n  }\n',
+      helpers: '',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_messageNamesTheHelperReturnedByABlock() async {
+    // Arrange
+    final code = _service(members: '  @override\n  Future<void> init() {\n    return initializeAnalytika();\n  }\n');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final correction = unit.diagnostics.single.correctionMessage;
+
+    // Assert
+    expect(correction, startsWith("Write '@Initialize() Future<void> initializeAnalytika()'"));
+  }
+
   Future<void> test_fileWithAJob() async {
     // Arrange
     final code = _service(
