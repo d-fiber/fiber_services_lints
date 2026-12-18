@@ -80,6 +80,7 @@ final class RenameListener extends ResolvedCorrectionProducer {
       unit: unit,
       content: unitResult.content,
     ).freeName(StreamListen.nameOf(listen.node));
+    if (name == null) return;
     final uses = _Uses(element);
     unit.accept(uses);
     await builder.addDartFileEdit(file, (builder) {

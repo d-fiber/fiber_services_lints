@@ -3,6 +3,8 @@ formatter:
 analyzer:
   exclude:
     - test/convergence/corpus/**
+  errors:
+    avoid_types_on_closure_parameters: warning
   language:
     strict-casts: true
     strict-inference: true
@@ -11,6 +13,7 @@ linter:
   rules:
     - always_declare_return_types
     - avoid_dynamic_calls
+    - avoid_types_on_closure_parameters
     - prefer_final_locals
     - prefer_single_quotes
     - unawaited_futures

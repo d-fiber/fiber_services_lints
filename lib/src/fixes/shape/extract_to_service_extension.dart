@@ -40,6 +40,7 @@ import 'package:fiber_services_lints/src/analysis/services/hook_body.dart';
 import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
 
@@ -119,17 +120,16 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final value = _valueOf(work.node);
     final whole = replaced == null || _callsTheExtension(replaced: replaced, extension: extension)
         ? null
-        : _extract(replaced: replaced, name: extension.freeName(Extraction.nameOf(statement)));
+        : _extract(replaced: replaced, name: Extraction.nameOf(statement));
     final target = whole != null ? replaced : value;
     if (target == null) return;
     final named = whole != null ? statement : value;
     final same = extension.methods
         .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method == _textOf(method))
         .firstOrNull;
-    final extraction = _extract(
-      replaced: target,
-      name: same?.name.lexeme ?? extension.freeName(Extraction.nameOf(named ?? target)),
-    );
+    final name = same?.name.lexeme ?? extension.freeName(Extraction.nameOf(named ?? target));
+    if (name == null) return;
+    final extraction = _extract(replaced: target, name: name);
     if (extraction == null) return;
     final replacedNode = target;
     await builder.addDartFileEdit(file, (builder) {
@@ -162,12 +162,14 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final DartType? type;
     final DartType? returned;
     final String Function(String target, String parameter) bodyOf;
+    final String verb;
     if (bare is AssignmentExpression && bare.operator.lexeme == '=' && !isAwaited && isStatement) {
       target = bare.leftHandSide;
       value = bare.rightHandSide;
       type = bare.writeType;
       returned = null;
       bodyOf = (target, parameter) => '$target = $parameter';
+      verb = 'set';
       if (!_isFieldChain(target)) return null;
     } else if (bare is MethodInvocation &&
         bare.methodName.name == 'set' &&
@@ -180,6 +182,7 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
       type = method is MethodElement ? method.formalParameters.firstOrNull?.type : null;
       returned = bare.staticType;
       bodyOf = (target, parameter) => '$target.set($parameter)';
+      verb = ServiceTypes.isPreference(target.staticType) ? 'save' : 'set';
       if (target is! SimpleIdentifier || !_isOwnVariable(target.element)) return null;
     } else {
       return null;
@@ -194,14 +197,13 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final returnedText = returned == null || returned is VoidType ? 'void' : returned.getDisplayString();
     final isCleared = value is NullLiteral;
     final parameter = RegExp('\\b$name\\b').hasMatch(targetSource) ? 'value' : name;
-    final base = '${isCleared ? 'clear' : 'set'}${StreamListen.capitalized(name)}';
+    final base = '${isCleared ? 'clear' : verb}${StreamListen.capitalized(name)}';
     String methodOf(String method) => isCleared
         ? '  $returnedText $method() => ${bodyOf(targetSource, 'null')};'
         : '  $returnedText $method(${type!.getDisplayString()} $parameter) => ${bodyOf(targetSource, parameter)};';
-    final same = extension.methods
-        .where((method) => method.name.lexeme.startsWith(base) && methodOf(method.name.lexeme) == _textOf(method))
-        .firstOrNull;
+    final same = extension.methods.where((method) => methodOf(method.name.lexeme) == _textOf(method)).firstOrNull;
     final chosen = same?.name.lexeme ?? extension.freeName(base);
+    if (chosen == null) return null;
     final argument = isCleared ? '' : content.substring(value.offset, value.end);
     return _Setter(
       method: methodOf(chosen),

@@ -1,3 +1,14 @@
+## 1.5.0
+
+* Adds three rules, each a warning with a fix:
+  * `service_dependency_name`: a field that keeps a service the constructor receives is named after the getter of that service, `_` followed by its contract without `Service` in lowerCamelCase (`final TaskService _task;`), or the `name` of its `@Service(name: ...)`. Its fix renames the field and its uses in the file.
+  * `service_helper_name`: a helper of the extension whose body is one named step takes the name of that step: `close<X>` for `_x.close()`, `cancel<X>` for `_xTimer?.cancel();` with or without `_xTimer = null;`, `log<Message>` for `log.<group>.<message>(...)`, `save<X>` for `_x.set(...)` or `_x.update(...)` on a preference, and `set<X>` for `_x.value = x` or `_x = x` from its parameter. A name another member already has is left alone. Its fix renames the helper and its calls.
+  * `service_timer_field`: a field that keeps a `Timer` is private, named `_<what>Timer`, nullable, neither `late` nor `final`; `_timer` takes the name of the service, `_syncTimer`. Its fix renames the field and its uses, makes it nullable and drops `late` and `final`.
+* `service_impl_member_order` places the timers below the hooks, above the subscriptions.
+* The fixes no longer write a name that ends with a number: a name already taken gives `run<Name>`, and a fix that finds neither free writes nothing.
+* The fix of `service_overrides_call_extension` saves a preference with `save<X>`, and reuses a helper that does the same thing whatever its name; the fix of `service_closes_resources` reuses a helper that already releases the field.
+* Turns on `avoid_types_on_closure_parameters` in the package itself, and depends on fiber_lint 1.2.6.
+
 ## 1.4.0
 
 * `service_stream_resubscribe` also checks the `listenTo` methods that keep their subscription in a field. One that can run again, called from a handler or from any other method than `init()`, cancels the previous subscription itself, with `_xSub?.cancel();` and `_xSub = null;` then a blank line above `_xSub = ....listen(...)`; its caller never does. One called once from `init()` stays an arrow without them. Its new fix moves the two statements from the caller into the `listenTo`, writes them there, or removes them from a `listenTo` that runs once.

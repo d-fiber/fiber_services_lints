@@ -32,6 +32,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// Code of a member of a service moved into a new method of its extension:
@@ -269,6 +270,9 @@ final class Extraction {
     if (bare is MethodInvocation) {
       final method = bare.methodName.name;
       if (root == 'log' && bare.target != null) return 'log${StreamListen.capitalized(method)}';
+      if ((method == 'set' || method == 'update') && ServiceTypes.isPreference(bare.target?.staticType)) {
+        return 'save${StreamListen.capitalized(_bareNameOf(root))}';
+      }
       if (root == 'analytika') {
         final event = bare.argumentList.arguments.firstOrNull;
         final eventName = event is InstanceCreationExpression ? event.constructorName.type.name.lexeme : '';

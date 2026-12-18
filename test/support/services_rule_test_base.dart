@@ -37,13 +37,15 @@ import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' 
 /// and the annotations of the log messages it exports.
 const String _service = '''
 final class Service {
+  final String? name;
+
   final bool isInternal;
 
   final bool isLazy;
 
   final int? order;
 
-  const Service({this.isInternal = false, this.isLazy = false, this.order});
+  const Service({this.name, this.isInternal = false, this.isLazy = false, this.order});
 }
 ''';
 

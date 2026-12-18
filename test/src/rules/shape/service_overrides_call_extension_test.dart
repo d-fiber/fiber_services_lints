@@ -434,8 +434,8 @@ $_contractMembers  @override
     final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
 
     // Assert
-    expect(fixed, contains('Future<void> setDoneShown({required bool isShown}) => setIsDoneShown(isShown);\n'));
-    expect(fixed, endsWith('  Future<bool> setIsDoneShown(bool isShown) => _isDoneShown.set(isShown);\n}\n'));
+    expect(fixed, contains('Future<void> setDoneShown({required bool isShown}) => saveIsDoneShown(isShown);\n'));
+    expect(fixed, endsWith('  Future<bool> saveIsDoneShown(bool isShown) => _isDoneShown.set(isShown);\n}\n'));
   }
 
   Future<void> test_fixNamesASubscriptionListenTo() async {
@@ -647,8 +647,8 @@ $_contractMembers  @override
     final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
 
     // Assert
-    expect(fixed, contains('    await setIsDoneShown(true);\n'));
-    expect(fixed, contains('  Future<bool> setIsDoneShown(bool isDoneShown) => _isDoneShown.set(isDoneShown);\n'));
+    expect(fixed, contains('    await saveIsDoneShown(true);\n'));
+    expect(fixed, contains('  Future<bool> saveIsDoneShown(bool isDoneShown) => _isDoneShown.set(isDoneShown);\n'));
   }
 
   Future<void> test_fixReusesTheSetterInAnArrowBody() async {
@@ -675,7 +675,7 @@ $_contractMembers  @override
 
     // Assert
     expect(fixed, contains('  Future<void> add(String title) => setIsDoneShown(false);\n'));
-    expect(fixed, isNot(contains('setIsDoneShown2')));
+    expect(fixed, isNot(contains('saveIsDoneShown')));
   }
 
   Future<void> test_fixMovesOnlyTheValueGivenToTheExtension() async {

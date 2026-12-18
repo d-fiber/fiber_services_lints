@@ -30,13 +30,11 @@
 import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
+import 'package:fiber_services_lints/src/analysis/services/field_uses.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
@@ -89,6 +87,7 @@ final class FixSubscriptionField extends ResolvedCorrectionProducer {
     final name = field.expectedName == variable.name.lexeme
         ? field.expectedName
         : ServiceExtension(service: service, unit: unit, content: content).freeName(field.expectedName);
+    if (name == null) return;
     final type = field.declaration.fields.type;
     final typeText = type == null ? element.type.getDisplayString() : type.toSource();
     final nullable = typeText.endsWith('?') ? typeText : '$typeText?';
@@ -96,19 +95,18 @@ final class FixSubscriptionField extends ResolvedCorrectionProducer {
     final declarationStart = field.declaration.firstTokenAfterCommentAndMetadata.offset;
     final comment = content.substring(source.startOf(field.declaration), declarationStart);
     final text = '$comment$nullable $name;';
-    final uses = _Uses(element);
-    unit.accept(uses);
+    final uses = FieldUses.of(unit: unit, field: element);
     final members = body.members;
     final index = members.indexOf(field.declaration);
     final isLast = members.skip(index + 1).every((member) => member is FieldDeclaration && _isSubscription(member));
     await builder.addDartFileEdit(file, (builder) {
       final isMadeNullable = !typeText.endsWith('?');
-      for (final use in uses.found) {
-        final operator = isMadeNullable ? _plainAccessAfter(use) : null;
+      for (final use in uses) {
+        final operator = isMadeNullable ? FieldUses.plainAccessAfter(use) : null;
         builder.addSimpleReplacement(SourceRange(use.offset, use.length), name);
         if (operator != null) {
           builder.addSimpleReplacement(SourceRange(operator.offset, operator.length), '?.');
-          final arrow = _futureArrowOf(use.parent);
+          final arrow = FieldUses.futureArrowOf(use.parent);
           if (arrow != null) {
             builder.addSimpleInsertion(arrow.functionDefinition.offset, 'async ');
           }
@@ -128,56 +126,8 @@ final class FixSubscriptionField extends ResolvedCorrectionProducer {
     });
   }
 
-  /// The `.` of `_xSub.cancel()`, which becomes `?.` once the field is
-  /// nullable, or null when [use] is not read that way.
-  static Token? _plainAccessAfter(SimpleIdentifier use) {
-    final parent = use.parent;
-    final operator = switch (parent) {
-      MethodInvocation(:final target, :final operator) when target == use => operator,
-      PropertyAccess(:final target, :final operator) when target == use => operator,
-      PrefixedIdentifier(:final prefix, :final period) when prefix == use => period,
-      _ => null,
-    };
-    return operator?.type == TokenType.PERIOD ? operator : null;
-  }
-
-  /// The arrow body that returns [access] as a non-nullable `Future`, which
-  /// becomes `async` so that `_xSub?.cancel()` still fits it.
-  static ExpressionFunctionBody? _futureArrowOf(AstNode? access) {
-    final body = access?.parent;
-    if (body is! ExpressionFunctionBody || body.isAsynchronous || body.expression != access) return null;
-    final returned = switch (body.parent) {
-      MethodDeclaration(:final returnType) => returnType,
-      FunctionExpression(:final parent) when parent is FunctionDeclaration => parent.returnType,
-      _ => null,
-    };
-    final type = returned?.type;
-    final isFuture = type != null && type.isDartAsyncFuture && returned?.question == null;
-    return isFuture ? body : null;
-  }
-
   static bool _isSubscription(FieldDeclaration member) => member.fields.variables.every((variable) {
     final type = variable.declaredFragment?.element.type;
     return type != null && type.element?.name == 'StreamSubscription';
   });
-}
-
-/// The uses of a field in a file, read and written.
-final class _Uses extends RecursiveAstVisitor<void> {
-  final Element target;
-  final List<SimpleIdentifier> found = <SimpleIdentifier>[];
-
-  _Uses(this.target);
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (node.inDeclarationContext()) return;
-    final parent = node.parent;
-    final written = parent is AssignmentExpression && parent.leftHandSide == node ? parent.writeElement : null;
-    final element = written ?? node.element;
-    final variable = element is PropertyAccessorElement ? element.variable : element;
-    if (variable == target) {
-      found.add(node);
-    }
-  }
 }

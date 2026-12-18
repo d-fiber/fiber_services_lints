@@ -110,6 +110,7 @@ final class ExtractHandler extends ResolvedCorrectionProducer {
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final what = StreamListen.nameOf(misplaced.listen.node).substring(StreamListen.prefix.length);
     final name = extension.freeName('on$what');
+    if (name == null) return;
     final declared = <String>[for (final parameter in parameters.parameters) _declared(parameter)];
     final body = function.body;
     final isAsync = body.isAsynchronous;
@@ -119,6 +120,7 @@ final class ExtractHandler extends ResolvedCorrectionProducer {
     var text = content.substring(body.offset, body.end);
     for (final nested in _nestedSubscriptions(function).reversed) {
       final listener = extension.freeName(StreamListen.nameOf(nested.listen), taken: taken);
+      if (listener == null) return;
       taken.add(listener);
       final indent = Indentation.of(content: content, offset: nested.statement.offset).length;
       final expression = nested.statement.expression;
