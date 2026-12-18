@@ -36,10 +36,12 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
+import 'package:fiber_services_lints/src/analysis/services/hook_body.dart';
 import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
 
 /// The quick fix of `service_overrides_call_extension`: moves the statement
 /// into a new method of the extension below the service, creating the
@@ -105,6 +107,7 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
       });
       return;
     }
+    if (await _cancelInSubscriptions(builder: builder, statement: statement, extension: extension)) return;
     final replaced = switch (statement) {
       ExpressionStatement() => statement,
       VariableDeclarationStatement(:final variables) when variables.variables.length == 1 =>
@@ -205,6 +208,75 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
       call: '${isAwaited ? 'await ' : ''}$chosen($argument)${isStatement ? ';' : ''}',
       isReused: same != null,
     );
+  }
+
+  /// Moves the cancel of a subscription written in `dispose()`, as
+  /// `await _networkSub?.cancel();`, into `cancelSubscriptions()` with
+  /// every other cancel of `dispose()`, as `service_closes_resources`
+  /// writes it, rather than into a method of its own. Whether it did.
+  Future<bool> _cancelInSubscriptions({
+    required ChangeBuilder builder,
+    required AstNode statement,
+    required ServiceExtension extension,
+  }) async {
+    final dispose = statement.thisOrAncestorOfType<MethodDeclaration>();
+    if (dispose == null || dispose.name.lexeme != 'dispose' || _cancelledOf(statement) == null) return false;
+    final body = dispose.body;
+    final cancels = switch (body) {
+      BlockFunctionBody(:final block) => block.statements.where((entry) => _cancelledOf(entry) != null).toList(),
+      ExpressionFunctionBody() => <AstNode>[statement],
+      _ => <AstNode>[],
+    };
+    if (!cancels.contains(statement)) return false;
+    const name = CloseInDispose.cancelSubscriptions;
+    final helper = extension.methods.where((method) => method.name.lexeme == name).firstOrNull;
+    final isCalled = HookBody.of(
+      service: extension.service,
+      unit: unitResult.unit,
+      name: 'dispose',
+    ).contains((node) => node is MethodInvocation && node.target == null && node.methodName.name == name);
+    final moved = <String>[for (final cancel in cancels) 'await ${_cancelledOf(cancel)!.toSource()};'];
+    final content = unitResult.content;
+    await builder.addDartFileEdit(file, (builder) {
+      if (helper == null) {
+        extension.addMember(
+          builder: builder,
+          member: '  Future<void> $name() async {\n    ${moved.join('\n    ')}\n  }',
+        );
+      } else {
+        CloseInDispose.addTo(builder: builder, helper: helper, statements: moved);
+      }
+      for (final cancel in cancels) {
+        final isFirst = cancel == cancels.first && !isCalled;
+        if (cancel is Expression) {
+          final bare = cancel is AwaitExpression ? cancel.expression : cancel;
+          builder.addSimpleReplacement(SourceRange(bare.offset, bare.length), '$name()');
+        } else if (isFirst) {
+          final isAwaited = body.isAsynchronous;
+          builder.addSimpleReplacement(
+            SourceRange(cancel.offset, cancel.length),
+            '${isAwaited ? 'await ' : ''}$name();',
+          );
+        } else {
+          final start = content.lastIndexOf('\n', cancel.offset - 1) + 1;
+          final newline = content.indexOf('\n', cancel.end);
+          builder.addDeletion(SourceRange(start, (newline < 0 ? cancel.end : newline + 1) - start));
+        }
+      }
+    });
+    return true;
+  }
+
+  /// The cancel of a subscription field that [statement] does, as
+  /// `_networkSub?.cancel()` for `await _networkSub?.cancel();`.
+  static MethodInvocation? _cancelledOf(AstNode statement) {
+    var expression = statement is ExpressionStatement ? statement.expression : statement;
+    if (expression is AwaitExpression) expression = expression.expression;
+    if (expression is! MethodInvocation || expression.methodName.name != 'cancel') return null;
+    if (expression.argumentList.arguments.isNotEmpty) return null;
+    final target = expression.target;
+    if (target is! SimpleIdentifier || !_isInstanceField(target.element)) return null;
+    return StreamListen.isSubscription(target.staticType) ? expression : null;
   }
 
   /// Whether [element] is a field of the service or a variable of its file,

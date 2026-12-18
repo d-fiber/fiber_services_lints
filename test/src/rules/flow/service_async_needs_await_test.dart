@@ -70,6 +70,20 @@ final class ServiceAsyncNeedsAwaitTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['^clearToken^']);
   }
 
+  Future<void> test_correctionGivesTheSynchronousForm() async {
+    // Arrange
+    final code = _fileOf('  Future<int> count(int from) async {\n    return from;\n  }\n');
+
+    // Act
+    final unit = await resolve(file: _file, code: code);
+
+    // Assert
+    expect(
+      unit.diagnostics.map((diagnostic) => diagnostic.correctionMessage),
+      contains(contains("'int count(int from)'")),
+    );
+  }
+
   Future<void> test_awaits() async {
     // Arrange
     final code = _fileOf('  Future<bool> clearToken() async => await _token.set(null);\n');

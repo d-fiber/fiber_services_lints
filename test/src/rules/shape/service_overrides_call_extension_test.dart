@@ -312,6 +312,76 @@ extension on TaskServiceImpl {
     expect(fixed, endsWith('  int countAll() => 0;\n\n  void openStore() => _store = Store.open();\n}\n'));
   }
 
+  static String _disposeOf(String dispose, {String helper = ''}) => _fileOf(
+    '''
+  StreamSubscription<int>? _countSub;
+  StreamSubscription<int>? _totalSub;
+
+  @override
+  Observable<bool> get isDoneShown => _isDoneShown.toObservable();
+
+  @override
+  Observable<bool> get count => _count.toObservable();
+
+  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {}
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+
+$dispose''',
+    below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n$helper}\n',
+  ).replaceFirst(ServicesRuleTest.import, "import 'dart:async';\n\n${ServicesRuleTest.import}");
+
+  Future<void> test_fixMovesTheCancelsOfDisposeIntoCancelSubscriptions() async {
+    // Arrange
+    final code = _disposeOf('''
+  @override
+  Future<void> dispose() async {
+    await _countSub?.cancel();
+    await _totalSub?.cancel();
+  }
+''');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> dispose() async {\n    await cancelSubscriptions();\n  }\n'));
+    expect(
+      fixed,
+      contains(
+        '  Future<void> cancelSubscriptions() async {\n'
+        '    await _countSub?.cancel();\n'
+        '    await _totalSub?.cancel();\n'
+        '  }\n',
+      ),
+    );
+  }
+
+  Future<void> test_fixAddsTheCancelToCancelSubscriptions() async {
+    // Arrange
+    final code = _disposeOf('''
+  @override
+  Future<void> dispose() async {
+    await cancelSubscriptions();
+    await _totalSub?.cancel();
+  }
+''', helper: '\n  Future<void> cancelSubscriptions() async {\n    await _countSub?.cancel();\n  }\n');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> dispose() async {\n    await cancelSubscriptions();\n  }\n'));
+    expect(fixed, contains('    await _countSub?.cancel();\n    await _totalSub?.cancel();\n  }\n'));
+  }
+
   static const String _contractMembers = '''
   @override
   Observable<bool> get isDoneShown => _isDoneShown.toObservable();

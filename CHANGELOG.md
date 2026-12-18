@@ -1,3 +1,20 @@
+## 1.2.0
+
+* Adds twelve rules, each a warning:
+  * `service_no_swallowed_catch`: a `catch` that neither rethrows, throws nor logs hides a failure.
+  * `service_async_needs_await`: a method that is `async` but awaits nothing; when nothing is awaited, it and its contract become synchronous. Its fix removes `async` when the body returns the Future itself. `init()`, `dispose()` and `start()` are left alone.
+  * `service_override_single_guard`: an override with more than one guard moves them into one `can…()` check of its extension.
+  * `service_single_database_open`: the tables of a package are opened by one service only.
+  * `service_no_empty_init`: an empty `init()` is removed, with its fix.
+  * `service_no_static_state`: a service keeps its state in instance fields; only a private `const` stays static.
+  * `contract_no_stream_controller`: a contract gives no `StreamController` nor any other `Sink`.
+  * `contract_observable_state`: a getter of a contract gives an `Observable`, a `Stream` or a `Future`, never a value read once.
+  * `service_getter_no_work`: a getter of a service reads a field or an observable, and does no loop nor collection work on each read.
+  * `service_mutable_state_observable`: a field changed after creation, or a final list, set or map changed in place, is an observable.
+  * `service_no_shadowing`: a local, a parameter or a closure parameter does not take the name of a member of the service.
+  * `service_doc_sentence`: the doc of a member of a contract ends its last sentence, with its fix that adds the period.
+* Moves with the fix of `service_overrides_call_extension` the cancels of subscriptions written in `dispose()`, as `await _networkSub?.cancel();`, into `cancelSubscriptions()`, the method `service_closes_resources` writes, rather than into a method each.
+
 ## 1.1.3
 
 * Writes code that compiles with the fix of `service_closes_resources` when it turns a `dispose() async => …` into a block: a call that returns `void` is no longer awaited, and an `await` already written is not doubled.

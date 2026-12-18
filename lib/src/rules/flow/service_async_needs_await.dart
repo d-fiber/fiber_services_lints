@@ -56,24 +56,25 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// @override
-/// void cancel() => _isBusy.value = false; // and in the contract
+/// void cancel() => _isBusy.value = false; // and `void cancel();` in the contract
 ///
 /// Future<bool> clearToken() => _token.set(null);
 /// ```
 ///
-/// `init()`, `dispose()` and `start()` are left alone: `ServiceImpl`
+/// A contract declares a `Future` only when its implementation awaits
+/// something: an override that awaits nothing is made synchronous, in the
+/// contract too. `init()`, `dispose()` and `start()` are left alone: `ServiceImpl`
 /// declares them as `Future<void>`, so an override that awaits nothing has
 /// no better form. An `await` in a function written inside the method, such
 /// as a handler, does not count. A method with `async*` is left alone. The quick fix
 /// removes `async` when the method returns a `Future` it is given, with
 /// `=>` or a single `return`.
 final class ServiceAsyncNeedsAwait extends AnalysisRule {
-  /// The diagnostic: `{0}` is the method.
+  /// The diagnostic: `{0}` is the method, `{1}` it written synchronous.
   static const LintCode code = LintCode(
     'service_async_needs_await',
     "'{0}' is async but awaits nothing: async only wraps its result in another Future.",
-    correctionMessage:
-        "Remove 'async' from '{0}' and return the Future it makes, as '=> _token.set(null)', or make it synchronous.",
+    correctionMessage: "Remove 'async'; when nothing is awaited, make it synchronous, in the contract too: '{1}'.",
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -121,9 +122,19 @@ final class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitCompilationUnit(CompilationUnit node) {
     for (final method in ServiceAsyncNeedsAwait.inUnit(node)) {
-      rule.reportAtToken(method.name, arguments: <Object>[method.name.lexeme]);
+      rule.reportAtToken(method.name, arguments: <Object>[method.name.lexeme, _synchronousOf(method)]);
     }
   }
+}
+
+/// [method] written synchronous, as `void toggle(TaskId id)` for
+/// `Future<void> toggle(TaskId id) async`.
+String _synchronousOf(MethodDeclaration method) {
+  final returned = method.returnType;
+  final type = returned is NamedType && returned.name.lexeme == 'Future'
+      ? returned.typeArguments?.arguments.firstOrNull?.toSource() ?? 'void'
+      : returned?.toSource() ?? 'void';
+  return '$type ${method.name.lexeme}${method.parameters?.toSource() ?? ''}';
 }
 
 /// Whether a body awaits, outside of the functions written in it.

@@ -150,19 +150,31 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     required DartFileEditBuilder builder,
     required MethodDeclaration helper,
     required OwnedResource resource,
+  }) => addTo(
+    builder: builder,
+    helper: helper,
+    statements: <String>['${resource.isAsync ? 'await ' : ''}${resource.call};'],
+  );
+
+  /// Adds [statements] at the end of [helper], making it `async` and a
+  /// block when it is not yet.
+  static void addTo({
+    required DartFileEditBuilder builder,
+    required MethodDeclaration helper,
+    required List<String> statements,
   }) {
     final body = helper.body;
-    final added = '${resource.isAsync ? 'await ' : ''}${resource.call};';
+    final added = statements.join('\n    ');
     if (body is BlockFunctionBody) {
-      final statements = body.block.statements;
+      final existing = body.block.statements;
       if (!body.isAsynchronous) {
         builder.addSimpleInsertion(body.offset, 'async ');
       }
-      if (statements.isEmpty) {
+      if (existing.isEmpty) {
         builder.addSimpleReplacement(SourceRange(body.block.offset, body.block.length), '{\n    $added\n  }');
         return;
       }
-      builder.addSimpleInsertion(statements.last.end, '\n    $added');
+      builder.addSimpleInsertion(existing.last.end, '\n    $added');
       return;
     }
     if (body is! ExpressionFunctionBody) return;
