@@ -1,0 +1,9 @@
+tags:
+  convergence:
+    skip: "Needs the Flutter SDK: run it with dart test -P convergence."
+
+presets:
+  convergence:
+    tags:
+      convergence:
+        skip: false

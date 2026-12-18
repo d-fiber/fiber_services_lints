@@ -1,0 +1,13 @@
+name: services
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dependencies:
+  fiber_services: ^1.1.1
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
