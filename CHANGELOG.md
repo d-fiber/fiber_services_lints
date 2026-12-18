@@ -14,7 +14,7 @@
 * Adds `one_service_per_file`: a file holds one contract and one service.
 * Adds `service_reserved_names`: a service and its contract never name a member `create`, which the builder refuses, nor `override`, which hides `@override`.
 * Adds `service_start_order`: a service never needs a service of a larger `order`, which the builder refuses; a lazy dependency is followed to what it needs.
-* Adds `initialize_functions`: an `@Initialize()` function is a public function of `lib/init.dart` without parameter that returns `void` or `Future<void>`, and that file holds nothing else but its imports and the private `final` preferences they read, as the builder asks; `preference_in_service_file` accepts those preferences.
+* Adds `initialize_functions`: an `@Initialize()` function is a public function of `lib/init.dart` without parameter that returns `void` or `Future<void>`, and that file holds nothing else but its imports and the private `final` preferences they read, as the builder asks, with a quick fix that writes a private function one of them calls in its place; `preference_in_service_file` accepts those preferences.
 * `service_file_order` puts the implementation right below its contract, with nothing in between, and its unnamed extension at the bottom of the file.
 * `model_in_models_folder` keeps the enums of a file of services, and leaves the functions and variables of a file without service to `only_service_files_in_src`.
 * `service_helpers_in_extension` and `service_impl_member_order` read the public members of a service without contract as what the app reads, so the quick fix no longer moves them to the extension.

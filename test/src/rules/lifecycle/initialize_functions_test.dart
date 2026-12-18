@@ -27,9 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
+import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
 void main() {
@@ -138,5 +141,57 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
 
     // Assert
     await assertInFile(file: 'src/database/database_service.dart', code: code, at: <String>['^@Initialize()^']);
+  }
+
+  Future<void> test_fixWritesAPrivateFunctionInItsCaller() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        '@Initialize()\n'
+        'Future<void> openDatabase() async {\n'
+        "  print('open');\n"
+        '  await _migrate();\n'
+        '}\n'
+        '\n'
+        'Future<void> _migrate() async {\n'
+        '  await Future<void>.value();\n'
+        "  print('migrated');\n"
+        '}\n';
+    final unit = await resolve(file: 'init.dart', code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(InlineIntoInitialize.new);
+
+    // Assert
+    expect(
+      fixed,
+      '${ServicesRuleTest.import}'
+      '@Initialize()\n'
+      'Future<void> openDatabase() async {\n'
+      "  print('open');\n"
+      '  await Future<void>.value();\n'
+      "  print('migrated');\n"
+      '}\n',
+    );
+  }
+
+  Future<void> test_noFixForAFunctionCalledTwice() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        '@Initialize()\n'
+        'void openDatabase() {\n'
+        '  _migrate();\n'
+        '  _migrate();\n'
+        '}\n'
+        '\n'
+        "void _migrate() => print('migrated');\n";
+    final unit = await resolve(file: 'init.dart', code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(InlineIntoInitialize.new);
+
+    // Assert
+    expect(fixed, code);
   }
 }

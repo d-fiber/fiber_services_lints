@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_n
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
 import 'package:fiber_services_lints/src/fixes/logs/rename_log_group.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
@@ -110,7 +111,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceImplName(), fixes: <FixFactory>[RenameServiceImpl.new]),
   Lint(rule: ServiceReservedNames()),
   Lint(rule: ServiceStartOrder()),
-  Lint(rule: InitializeFunctions()),
+  Lint(rule: InitializeFunctions(), fixes: <FixFactory>[InlineIntoInitialize.new]),
   Lint(rule: TypedLogMessagesOnly(), fixes: <FixFactory>[DeclareTypedLogMessage.new]),
   Lint(rule: ServiceImplContract()),
   Lint(rule: ServiceAnnotation(), fixes: <FixFactory>[AddServiceAnnotation.new]),

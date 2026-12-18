@@ -77,7 +77,7 @@ final class InitializeFunctions extends AnalysisRule {
   /// The diagnostic: `{0}` is what is wrong, `{1}` how to fix it.
   static const LintCode code = LintCode(
     'initialize_functions',
-    '{0}: the build refuses it.',
+    '{0}.',
     correctionMessage: '{1}',
     severity: DiagnosticSeverity.WARNING,
   );
@@ -115,7 +115,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
       for (final annotation in finder.found) {
         _report(
           node: annotation,
-          what: "'@Initialize()' is outside 'lib/${InitializeFunctions.file}'",
+          what: "'@Initialize()' is outside 'lib/${InitializeFunctions.file}': the build refuses it",
           how: "Move the function to 'lib/${InitializeFunctions.file}'.",
         );
       }
@@ -125,8 +125,12 @@ final class _Visitor extends SimpleAstVisitor<void> {
       if (directive is ImportDirective) continue;
       _report(
         node: directive,
-        what: "'lib/${InitializeFunctions.file}' holds a directive other than an import",
-        how: "Keep only the imports and the '@Initialize()' functions in 'lib/${InitializeFunctions.file}'.",
+        what:
+            "'lib/${InitializeFunctions.file}' holds a directive other than an import: it holds only its "
+            "'@Initialize()' functions and their preferences",
+        how:
+            "Move it out of 'lib/${InitializeFunctions.file}', which keeps only its imports, its '@Initialize()' "
+            'functions and their preferences.',
       );
     }
     for (final declaration in node.declarations) {
@@ -135,8 +139,12 @@ final class _Visitor extends SimpleAstVisitor<void> {
         _report(
           node: declaration,
           what:
-              "'lib/${InitializeFunctions.file}' holds a declaration that is neither an '@Initialize()' function nor a private final preference",
-          how: "Keep only the imports and the '@Initialize()' functions in 'lib/${InitializeFunctions.file}'.",
+              "'lib/${InitializeFunctions.file}' holds a declaration that is neither an '@Initialize()' function "
+              "nor one of their preferences: it holds only its '@Initialize()' functions and their private, final "
+              'preferences',
+          how:
+              "Move it out of 'lib/${InitializeFunctions.file}', which keeps only its imports, its '@Initialize()' "
+              'functions and their preferences.',
         );
         continue;
       }
@@ -145,7 +153,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
         rule.reportAtToken(
           declaration.name,
           arguments: <Object>[
-            "'${declaration.name.lexeme}' $problem",
+            "'${declaration.name.lexeme}' $problem: the build refuses it",
             'Write a public function without parameter that returns void, or Future<void>.',
           ],
         );
