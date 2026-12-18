@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// @override
-/// Observable<int> get usedBytes => _usedBytes.toObservable();
+/// Observable<int> get usedBytes => _usedBytes.observable();
 ///
 /// extension on ImageCacheServiceImpl {
 ///   void keep(String url, Uint8List bytes) {

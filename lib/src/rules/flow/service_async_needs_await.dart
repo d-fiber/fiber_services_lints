@@ -63,9 +63,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// A contract declares a `Future` only when its implementation awaits
 /// something: an override that awaits nothing is made synchronous, in the
-/// contract too. `init()`, `dispose()` and `start()` are left alone: `ServiceImpl`
-/// declares them as `Future<void>`, so an override that awaits nothing has
-/// no better form. An `await` in a function written inside the method, such
+/// contract too. `init()` and `start()` are left alone: `init()` may
+/// return `FutureOr<void>`, and `start()` has the form `JobTask` gives it. An `await` in a function written inside the method, such
 /// as a handler, does not count. A method with `async*` is left alone. The quick fix
 /// removes `async` when the method returns a `Future` it is given, with
 /// `=>` or a single `return`.
@@ -98,9 +97,9 @@ final class ServiceAsyncNeedsAwait extends AnalysisRule {
           if (member is MethodDeclaration && !_isHook(member) && _isAsyncWithoutAwait(member.body)) member,
   ];
 
-  /// The hooks a service overrides with `Future<void>`, as `ServiceImpl`
-  /// declares them, whose body may await nothing.
-  static const List<String> hooks = <String>['init', 'dispose', 'start'];
+  /// The hooks whose form another rule or `JobTask` decides, whose body may
+  /// await nothing.
+  static const List<String> hooks = <String>['init', 'start'];
 
   static bool _isHook(MethodDeclaration method) =>
       hooks.contains(method.name.lexeme) && method.parameters?.parameters.isEmpty == true;

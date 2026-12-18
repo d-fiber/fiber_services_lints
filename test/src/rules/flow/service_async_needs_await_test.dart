@@ -110,10 +110,7 @@ final class ServiceAsyncNeedsAwaitTest extends ServicesRuleTest {
       '  @override\n'
       '  Future<void> init() async {\n'
       '    print(1);\n'
-      '  }\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> dispose() async {}\n',
+      '  }\n',
     );
 
     // Assert

@@ -31,8 +31,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 
 /// A call that writes a free text in the logs, `log.info(message: ...)` or
-/// `Log.info(message: ...)`, rather than a typed message of a
-/// `@LogMessages` group.
+/// `Logan.info(message: ...)`, rather than a typed message of a
+/// `@Log` group.
 ///
 /// ```dart
 /// RawLogCall.of(invocation)?.severity; // 'info'
@@ -65,7 +65,7 @@ final class RawLogCall {
     final target = node.target;
     if (target is SimpleIdentifier) {
       final element = target.element;
-      if (element is ClassElement && element.name == 'Log' && _isFromFiberLog(element)) {
+      if (element is ClassElement && _loggers.contains(element.name) && _isFromFiberLog(element)) {
         return RawLogCall._(node: node, isStatic: true);
       }
     }
@@ -82,6 +82,10 @@ final class RawLogCall {
   /// The annotation of a typed message of the same severity, such as
   /// `InfoLog`, or null for `log`.
   String? get annotation => severities[severity];
+
+  /// The class of the static logger: `Logan` of fiber_log 2, `Log` up to
+  /// fiber_log 1.
+  static const List<String> _loggers = <String>['Logan', 'Log'];
 
   static bool _isFromFiberLog(Element element) =>
       element.library?.firstFragment.source.uri.toString().startsWith('package:fiber_log/') ?? false;

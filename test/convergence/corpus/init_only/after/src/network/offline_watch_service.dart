@@ -12,20 +12,10 @@ final class OfflineWatchServiceImpl extends ServiceImpl implements OfflineWatchS
   @override
   Future<void> init() async => listenToNetwork();
 
-  @override
-  Future<void> dispose() async {
-    await cancelSubscriptions();
-    await closeIsOffline();
-  }
-
   StreamSubscription<DeviceNetwork>? _networkSub;
 }
 
 extension on OfflineWatchServiceImpl {
-  Future<void> closeIsOffline() => _isOffline.close();
-
-  Future<void> cancelSubscriptions() async => await _networkSub?.cancel();
-
   void listenToNetwork() =>
       _networkSub = daemon.network.stream.listen((network) => _isOffline.value = !network.isOnline);
 }

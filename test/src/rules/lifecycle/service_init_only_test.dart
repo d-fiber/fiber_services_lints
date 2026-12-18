@@ -76,14 +76,12 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
   String get serviceImpl =>
       'import \'dart:async\';\n'
       '\n'
-      'abstract class ServiceImpl {\n'
+      'abstract base class ServiceImpl {\n'
       '  const ServiceImpl();\n'
       '\n'
       '  Object get log => Object();\n'
       '\n'
       '  FutureOr<void> init() {}\n'
-      '\n'
-      '  FutureOr<void> dispose() {}\n'
       '}\n';
 
   @override
@@ -166,7 +164,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
           '  Future<void> init() => initializeAnalytika();\n'
           '\n'
           '  @override\n'
-          '  void dispose() {}\n',
+          '  Object get log => Object();\n',
     );
 
     // Assert

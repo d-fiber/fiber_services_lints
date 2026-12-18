@@ -46,10 +46,7 @@ void main() {
 final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   static const String _hooks =
       '  @override\n'
-      '  Future<void> init() async => listenToNetwork();\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> dispose() async => _networkSub?.cancel();\n';
+      '  Future<void> init() async => listenToNetwork();\n';
 
   @override
   void setUp() {

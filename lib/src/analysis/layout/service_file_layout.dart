@@ -40,7 +40,7 @@ enum ServicePart {
   /// A top-level `const` or `final` variable.
   constant('a constant'),
 
-  /// A class annotated with `@LogMessages`.
+  /// A class annotated with `@Log`.
   logMessages('a group of log messages'),
 
   /// The contract of a service of the file.
@@ -109,7 +109,7 @@ final class MisplacedDeclaration {
 /// ```dart
 /// const Duration _timeout = Duration(seconds: 10);
 ///
-/// @LogMessages(tag: 'sync')
+/// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
 /// abstract interface class SyncService { ... }

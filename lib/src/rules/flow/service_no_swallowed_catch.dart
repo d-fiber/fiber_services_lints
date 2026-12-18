@@ -140,7 +140,8 @@ final class _Handling extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    if ((node.name == 'log' || node.name == 'Log') && !node.inDeclarationContext()) isHandled = true;
+    if ((node.name == 'log' || node.name == 'Logan' || node.name == 'Log') && !node.inDeclarationContext())
+      isHandled = true;
   }
 
   @override

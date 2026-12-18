@@ -41,7 +41,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 /// in the console and in the database, and `log.<x>` writes them:
 ///
 /// ```dart
-/// @LogMessages(tag: 'launch_counter')
+/// @Log(tag: 'launch_counter')
 /// abstract final class LaunchCounterLogs { ... }
 ///
 /// abstract interface class LaunchCounterService { ... }
@@ -81,11 +81,11 @@ final class ServiceLogGroup {
   }
 
   /// The literal of the tag of the group, `'sync'` of
-  /// `@LogMessages(tag: 'sync')`, or null when it is not written as a plain
+  /// `@Log(tag: 'sync')`, or null when it is not written as a plain
   /// string.
   SimpleStringLiteral? get tagLiteral {
     for (final meta in group.metadata) {
-      if (meta.name.name != LogGroups.annotation) continue;
+      if (!LogGroups.isGroup(meta)) continue;
       for (final argument in meta.arguments?.arguments ?? const <Argument>[]) {
         if (argument is NamedArgument && argument.name.lexeme == 'tag') {
           final value = argument.argumentExpression;

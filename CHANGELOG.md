@@ -1,3 +1,13 @@
+## 2.0.0
+
+* **Breaking:** follows fiber_services 2.0.0, where a service has no `dispose()` and lives as long as the app:
+  * Removes `service_closes_resources` and its fix: what a service opens stays open, and nothing releases it.
+  * `service_impl_member_order` orders the hooks of `ServiceImpl` without `dispose`: `init`, `log`, `analytika`, `daemon`, then the timers and the subscriptions.
+  * The fix of `service_overrides_call_extension` no longer gathers the cancels of `dispose()` into `cancelSubscriptions()`.
+* **Breaking:** follows fiber_log 2.0.0 and fiber_observable 2.0.0: a group of log messages is a class annotated with `@Log` (the `@LogMessages` of fiber_log 1 is still read), the free text of `Logan.info(...)` is reported by `typed_log_messages_only` like the one of `Log.info(...)` before, and `read_only_observable_from_service`, `read_only_observable_in_contract`, `observable_in_contract` and `contract_observable_state` ask for `observable()`, which the fixes now write, instead of `toObservable()`. The fix of `typed_log_messages_only` writes `@Log(tag: ...)`.
+* Adds `service_init_only`, a warning without a fix: a service whose contract has no member and whose implementation holds nothing and only overrides `init()` is an `@Initialize()` function of `lib/init.dart`. A service that receives another service, keeps a field, overrides another member, declares a job in its file, or whose work reads `log`, `analytika` or `daemon`, is left alone.
+* The convergence corpus runs on fiber_services 2.0.0.
+
 ## 1.5.0
 
 * Adds three rules, each a warning with a fix:

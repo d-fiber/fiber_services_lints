@@ -18,7 +18,7 @@ final class SessionServiceImpl extends ServiceImpl implements SessionService {
   Timer? expiry;
 
   @override
-  Observable<String?> get token => _token.toObservable();
+  Observable<String?> get token => _token.observable();
 
   @override
   Future<void> start({required String issued, required Duration lifetime}) async {

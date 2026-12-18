@@ -26,7 +26,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   Timer? _timer;
 
   @override
-  Observable<bool> get isSyncing => _isSyncing.toObservable();
+  Observable<bool> get isSyncing => _isSyncing.observable();
 
   @override
   Stream<int> get counts => _counts.stream;
@@ -46,10 +46,5 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
     if (network?.isOnline ?? false) {
       await sync();
     }
-  }
-
-  @override
-  Future<void> dispose() async {
-    _timer?.cancel();
   }
 }

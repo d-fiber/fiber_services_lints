@@ -50,8 +50,8 @@ final class Service {
 ''';
 
 const String _logMessages = '''
-final class LogMessages {
-  const LogMessages({required String tag});
+final class Log {
+  const Log({required String tag});
 }
 
 final class InfoLog {
@@ -67,7 +67,7 @@ final class ErrorLog {
 }
 ''';
 
-/// `LogWriter` and `Log` of fiber_log, which write a free text.
+/// `LogWriter` and `Logan` of fiber_log, which write a free text.
 const String _fiberLog = '''
 final class LogWriter {
   const LogWriter();
@@ -77,7 +77,7 @@ final class LogWriter {
   void error({required String message, Object? error, StackTrace? stackTrace}) {}
 }
 
-abstract final class Log {
+abstract final class Logan {
   static void info({required String message, String? tag}) {}
 }
 ''';
@@ -109,12 +109,10 @@ abstract base class AnalytikaEvent {
 const String _serviceImpl = '''
 import 'dart:async';
 
-abstract class ServiceImpl {
+abstract base class ServiceImpl {
   const ServiceImpl();
 
-  Future<void> init() async {}
-
-  FutureOr<void> dispose() {}
+  FutureOr<void> init() {}
 }
 ''';
 
@@ -126,7 +124,7 @@ abstract interface class Observable<T> {
 }
 
 abstract base class MutableObservable<T> implements Observable<T> {
-  Observable<T> toObservable() => throw UnimplementedError();
+  Observable<T> observable() => throw UnimplementedError();
 
   Future<void> close() async {}
 }
@@ -154,7 +152,7 @@ import 'package:fiber_observable/fiber_observable.dart';
 abstract base class Preference<T> implements Observable<T> {
   Future<bool> set(T value) async => true;
 
-  Observable<T> toObservable() => this;
+  Observable<T> observable() => this;
 }
 
 final class PreferenceBoolean extends Preference<bool> {
@@ -183,7 +181,7 @@ final class PreferenceStringOrNull extends Preference<String?> {
 ''';
 
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
-/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@LogMessages`, `@InfoLog`, `AnalytikaEvent` and
+/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@Log`, `@InfoLog`, `AnalytikaEvent` and
 /// `AnalytikaEventName`, and `package:clock/clock.dart`,
 /// a package that declares the contract `ClockService`. Each file is
 /// written in the package under test, `package:test`, from its path in

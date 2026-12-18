@@ -76,7 +76,7 @@ final class ServiceAnnotationTest extends ServicesRuleTest {
 
   Future<void> test_abstractBase() async {
     // Arrange
-    const code = '${ServicesRuleTest.import}abstract class BaseService extends ServiceImpl {}\n';
+    const code = '${ServicesRuleTest.import}abstract base class BaseService extends ServiceImpl {}\n';
 
     // Assert
     await assertInFile(file: 'src/base/base_service.dart', code: code);

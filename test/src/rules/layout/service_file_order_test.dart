@@ -51,7 +51,7 @@ final class ServiceFileOrderTest extends ServicesRuleTest {
 
   static const String _logs = '''
 /// What the sync writes.
-@LogMessages(tag: 'sync')
+@Log(tag: 'sync')
 abstract final class SyncLogs {
   @InfoLog('Tasks synced.')
   void synced();

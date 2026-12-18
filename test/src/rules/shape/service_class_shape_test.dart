@@ -74,16 +74,6 @@ final class ServiceClassShapeTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_implementationNotFinal() async {
-    // Arrange
-    final code =
-        '${ServicesRuleTest.import}abstract interface class ConfigService {\n  String get value;\n}\n\n'
-        '${_impl.replaceFirst('final class', 'class')}';
-
-    // Assert
-    await assertInFile(file: _file, code: code, at: <String>['ConfigServiceImpl']);
-  }
-
   Future<void> test_implementationBase() async {
     // Arrange
     final code =
@@ -134,7 +124,7 @@ final class ServiceClassShapeTest extends ServicesRuleTest {
 
   Future<void> test_noContractLeftToServiceImplContract() async {
     // Arrange
-    const code = '${ServicesRuleTest.import}@Service()\nclass ConfigServiceImpl extends ServiceImpl {}\n';
+    const code = '${ServicesRuleTest.import}@Service()\nfinal class ConfigServiceImpl extends ServiceImpl {}\n';
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -153,7 +143,7 @@ final class ServiceClassShapeTest extends ServicesRuleTest {
     // Arrange
     final code =
         '${ServicesRuleTest.import}abstract interface class ConfigService {\n  String get value;\n}\n\n'
-        '${_impl.replaceFirst('final class', 'class')}';
+        '${_impl.replaceFirst('final class', 'base class')}';
     final unit = await resolve(file: _file, code: code);
 
     // Act

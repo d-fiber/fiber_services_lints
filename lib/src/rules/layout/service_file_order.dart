@@ -46,7 +46,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// abstract interface class SyncService { ... }
 ///
-/// @LogMessages(tag: 'sync')
+/// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
 /// const Duration _timeout = Duration(seconds: 10);
@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// const Duration _timeout = Duration(seconds: 10);
 ///
-/// @LogMessages(tag: 'sync')
+/// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
 /// abstract interface class SyncService { ... }

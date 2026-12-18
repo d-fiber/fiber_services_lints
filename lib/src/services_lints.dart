@@ -33,7 +33,6 @@ import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/jobs/add_job_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
-import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/delete_service_constructor.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/fix_timer_field.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
@@ -80,7 +79,6 @@ import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.d
 import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
-import 'package:fiber_services_lints/src/rules/lifecycle/service_closes_resources.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_init_only.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
@@ -176,7 +174,6 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: BarrelExportsContracts(), fixes: <FixFactory>[ExportOnlyContracts.new]),
   Lint(rule: ContractExported(), fixes: <FixFactory>[ExportContract.new]),
   Lint(rule: EmptyContractInternal(), fixes: <FixFactory>[MakeServiceInternal.new]),
-  Lint(rule: ServiceClosesResources(), fixes: <FixFactory>[CloseInDispose.new]),
   Lint(rule: LateFieldSetInInit()),
   Lint(rule: TimeFromClockService()),
   Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),

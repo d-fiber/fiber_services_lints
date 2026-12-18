@@ -39,9 +39,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
 
 /// A warning on a subscription to a stream that a service does not keep as
-/// it should: each one is kept in a field, so `dispose()` can cancel it, and
-/// that field is private, named `_<what>Sub`, nullable, neither `late` nor
-/// `final`, and declared last in the class, below `dispose`.
+/// it should: each one is kept in a field, so a `listenTo` that runs again
+/// can cancel it, and that field is private, named `_<what>Sub`, nullable,
+/// neither `late` nor `final`, and declared last in the class.
 ///
 /// Bad:
 ///
@@ -63,9 +63,6 @@ import 'package:fiber_services_lints/src/analysis/services/subscription_field.da
 /// @Service()
 /// final class SyncServiceImpl extends ServiceImpl implements SyncService {
 ///   ...
-///   @override
-///   Future<void> dispose() => cancelSubscriptions();
-///
 ///   StreamSubscription<NetworkState>? _networkSub;
 ///   StreamSubscription<User>? _userSub;
 /// }

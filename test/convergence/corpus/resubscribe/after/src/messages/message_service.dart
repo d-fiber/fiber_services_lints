@@ -14,17 +14,10 @@ final class MessageServiceImpl extends ServiceImpl implements MessageService {
   final StreamController<int> _messages = StreamController<int>.broadcast();
 
   @override
-  Observable<int> get pending => _pending.toObservable();
+  Observable<int> get pending => _pending.observable();
 
   @override
   Future<void> init() async => listenToNetwork();
-
-  @override
-  Future<void> dispose() async {
-    await cancelSubscriptions();
-    await closePending();
-    await closeMessages();
-  }
 
   StreamSubscription<DeviceNetwork>? _networkSub;
   StreamSubscription<int>? _pendingSub;
@@ -41,14 +34,5 @@ extension on MessageServiceImpl {
     _pendingSub = null;
 
     _pendingSub = _messages.stream.listen((count) => _pending.value = count);
-  }
-
-  Future<void> closePending() => _pending.close();
-
-  Future<void> closeMessages() => _messages.close();
-
-  Future<void> cancelSubscriptions() async {
-    await _networkSub?.cancel();
-    await _pendingSub?.cancel();
   }
 }

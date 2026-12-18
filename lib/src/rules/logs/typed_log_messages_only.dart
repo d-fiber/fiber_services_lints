@@ -38,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a log written as a free text in `lib/src/`, with a method
 /// of the `log` of a service, such as `log.info`, or of `Log`: a service
-/// writes only the typed messages of its `@LogMessages` group, each
+/// writes only the typed messages of its `@Log` group, each
 /// declared once with its severity, its text and its values.
 ///
 /// Bad:
@@ -50,7 +50,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// @LogMessages(tag: 'payment')
+/// @Log(tag: 'payment')
 /// abstract final class PaymentLogs {
 ///   @InfoLog('Paying {amountCents} cents for {lineCount} lines.')
 ///   void paying({required int amountCents, required int lineCount});
@@ -68,7 +68,7 @@ final class TypedLogMessagesOnly extends AnalysisRule {
   /// The diagnostic: `{0}` is the call, such as `log.info`.
   static const LintCode code = LintCode(
     'typed_log_messages_only',
-    "'{0}' writes a free text: a service writes only the typed messages of its @LogMessages group.",
+    "'{0}' writes a free text: a service writes only the typed messages of its @Log group.",
     correctionMessage:
         "Declare the message in the group of the file, such as \"@InfoLog('Paying {amountCents} cents.') "
         "void paying({required int amountCents});\", run 'dart run fiber_services:build', then call "
@@ -80,7 +80,7 @@ final class TypedLogMessagesOnly extends AnalysisRule {
   TypedLogMessagesOnly()
     : super(
         name: 'typed_log_messages_only',
-        description: 'A service writes only the typed messages of its @LogMessages group.',
+        description: 'A service writes only the typed messages of its @Log group.',
       );
 
   @override

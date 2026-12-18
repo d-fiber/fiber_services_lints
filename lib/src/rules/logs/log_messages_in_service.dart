@@ -37,7 +37,7 @@ import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a group of log messages, a class annotated with
-/// `@LogMessages`, declared in a file that declares no service, and on a
+/// `@Log`, declared in a file that declares no service, and on a
 /// second group of a file of services: the messages a service writes are
 /// read with the service, in its file, in one group.
 ///
@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// // lib/src/cloud/sync_logs.dart
-/// @LogMessages(tag: 'sync')
+/// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 /// ```
 ///
@@ -55,7 +55,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// // lib/src/cloud/sync_service.dart
 /// part '../../gen/log/cloud/sync_service.g.dart';
 ///
-/// @LogMessages(tag: 'sync')
+/// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
 /// abstract interface class SyncService { ... }

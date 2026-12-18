@@ -61,7 +61,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
       '  final ObservableObject<int> _remaining = ObservableObject<int>();\n'
       '\n'
       '  @override\n'
-      '  Observable<int> get remaining => _remaining.toObservable();\n'
+      '  Observable<int> get remaining => _remaining.observable();\n'
       '\n'
       '  @override\n'
       '  void start(int remaining) => setRemaining(remaining);\n'

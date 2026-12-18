@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// ```
 ///
 /// The quick fix changes the type in the contract; the implementation then
-/// returns the `toObservable()` of its observable or of its preference.
+/// returns the `observable()` of its observable or of its preference.
 final class ReadOnlyObservableInContract extends AnalysisRule {
   /// The diagnostic: `{0}` is the member, `{1}` the contract, `{2}` the
   /// type, `{3}` the type of its values.
@@ -72,7 +72,7 @@ final class ReadOnlyObservableInContract extends AnalysisRule {
     "'{0}' of '{1}' exposes '{2}', which the app could change: a contract exposes 'Observable<{3}>', which can "
         'only be read.',
     correctionMessage:
-        "Declare it 'Observable<{3}>', and make the implementation return the 'toObservable()' of its observable or "
+        "Declare it 'Observable<{3}>', and make the implementation return the 'observable()' of its observable or "
         'of its preference.',
     severity: DiagnosticSeverity.WARNING,
   );

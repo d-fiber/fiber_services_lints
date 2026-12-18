@@ -38,11 +38,11 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_s
 /// read-only view of the observable.
 ///
 /// ```dart
-/// Observable<bool> get showDone => _showDone; // becomes _showDone.toObservable()
+/// Observable<bool> get showDone => _showDone; // becomes _showDone.observable()
 /// ```
 final class ReturnReadOnlyView extends ResolvedCorrectionProducer {
   /// The fix kind.
-  static const kind = FixKind('fiber.fix.returnReadOnlyView', DartFixKindPriority.standard, "Return 'toObservable()'");
+  static const kind = FixKind('fiber.fix.returnReadOnlyView', DartFixKindPriority.standard, "Return 'observable()'");
 
   /// The fix for the diagnostic of [context].
   ReturnReadOnlyView({required super.context});
@@ -70,7 +70,7 @@ final class ReturnReadOnlyView extends ResolvedCorrectionProducer {
       if (!isPrimary) {
         builder.addSimpleInsertion(expression.offset, '(');
       }
-      builder.addSimpleInsertion(expression.end, isPrimary ? '.toObservable()' : ').toObservable()');
+      builder.addSimpleInsertion(expression.end, isPrimary ? '.observable()' : ').observable()');
     });
   }
 }

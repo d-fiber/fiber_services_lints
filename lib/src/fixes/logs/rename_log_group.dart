@@ -40,7 +40,7 @@ import 'package:fiber_services_lints/src/analysis/logs/service_log_group.dart';
 /// the tag of the service.
 ///
 /// ```dart
-/// @LogMessages(tag: 'tasks')       // becomes @LogMessages(tag: 'task')
+/// @Log(tag: 'tasks')       // becomes @Log(tag: 'task')
 /// abstract final class TodoLogs {} // becomes abstract final class TaskLogs {}
 /// ```
 ///

@@ -16,7 +16,7 @@ abstract interface class SessionService {
 @Service()
 final class SessionServiceImpl extends ServiceImpl implements SessionService {
   @override
-  Observable<String?> get token => _token.toObservable();
+  Observable<String?> get token => _token.observable();
 
   @override
   Future<void> start({required String issued, required Duration lifetime}) async {
@@ -24,9 +24,6 @@ final class SessionServiceImpl extends ServiceImpl implements SessionService {
     createExpiryTimer(lifetime);
     await saveToken(issued);
   }
-
-  @override
-  void dispose() => cancelExpiryTimer();
 
   Timer? _expiryTimer;
 }

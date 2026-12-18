@@ -65,7 +65,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 
   /// A file of `TaskService` whose group is [name], with the tag [tag].
   static String _fileOf({required String name, required String tag}) =>
-      "${ServicesRuleTest.import}@LogMessages(tag: '$tag')\n"
+      "${ServicesRuleTest.import}@Log(tag: '$tag')\n"
       'abstract final class $name {\n'
       '  static const int count = 0;\n'
       '}\n\n'
@@ -90,7 +90,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
   Future<void> test_serviceReadAsItself() async {
     // Arrange
     const code =
-        "${ServicesRuleTest.import}@LogMessages(tag: 'sync')\n"
+        "${ServicesRuleTest.import}@Log(tag: 'sync')\n"
         'abstract final class SyncLogs {}\n\n'
         '@Service()\n'
         'final class SyncService extends ServiceImpl {}\n';
@@ -102,7 +102,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
   Future<void> test_fileWithoutService() async {
     // Arrange
     const code =
-        "${ServicesRuleTest.import}@LogMessages(tag: 'other')\n"
+        "${ServicesRuleTest.import}@Log(tag: 'other')\n"
         'abstract final class OtherLogs {}\n';
 
     // Assert
@@ -111,10 +111,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 
   Future<void> test_tagThatIsNotAPlainString() async {
     // Arrange
-    final code = _fileOf(
-      name: 'TaskLogs',
-      tag: r'${_tag}',
-    ).replaceFirst('@LogMessages', "const _tag = 'x';\n\n@LogMessages");
+    final code = _fileOf(name: 'TaskLogs', tag: r'${_tag}').replaceFirst('@Log(', "const _tag = 'x';\n\n@Log(");
 
     // Assert
     await assertInFile(file: _file, code: code);

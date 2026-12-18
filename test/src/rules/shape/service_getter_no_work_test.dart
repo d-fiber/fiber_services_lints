@@ -105,7 +105,7 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
   Future<void> test_readsAField() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n  int get usedBytes => _sizes.length;\n\n  Observable<bool> get isFull => _isFull.toObservable();\n',
+      '  @override\n  int get usedBytes => _sizes.length;\n\n  Observable<bool> get isFull => _isFull.observable();\n',
     );
 
     // Assert

@@ -121,6 +121,19 @@ abstract final class ServiceTypes {
   static bool isPreferenceHolder(Element element) =>
       element is InterfaceElement && element.fields.any((field) => field.isStatic && isPreference(field.type));
 
+  /// Whether [type] holds something that can be released, a value with a
+  /// `close()`, `cancel()` or `dispose()` that takes no argument, such as a
+  /// database or a client: a service keeps it in a field as it is.
+  static bool isResource(DartType? type) {
+    if (type is! InterfaceType) return false;
+    return <InterfaceType>[type, ...type.allSupertypes].any(
+      (candidate) => const <String>['close', 'cancel', 'dispose'].any((release) {
+        final method = candidate.getMethod(release);
+        return method != null && !method.isStatic && method.formalParameters.every((parameter) => parameter.isOptional);
+      }),
+    );
+  }
+
   static bool _isOrExtends({required DartType? type, required String name, required String package}) {
     if (type is! InterfaceType) return false;
     return _is(element: type.element, name: name, package: package) ||
