@@ -82,6 +82,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.da
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_closes_resources.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_init_only.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database_open.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_start_order.dart';
@@ -193,6 +194,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ContractObservableState()),
   Lint(rule: ServiceGetterNoWork()),
   Lint(rule: ServiceMutableStateObservable()),
+  Lint(rule: ServiceInitOnly()),
   Lint(rule: ServiceNoEmptyInit(), fixes: <FixFactory>[RemoveEmptyInit.new]),
   Lint(rule: ServiceNoShadowing()),
   Lint(rule: ServiceOverrideSingleGuard()),
