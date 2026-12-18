@@ -91,13 +91,21 @@ final class ServiceExtension {
     return owner is ExtensionElement && owner.extendedType.element == service.element;
   }
 
-  /// [base], or [base] followed by the first number that makes it free: a
-  /// name the file does not use and no supertype of the service declares.
-  String freeName(String base, {List<String> taken = const <String>[]}) {
-    for (var index = 1; ; index++) {
-      final name = index == 1 ? base : '$base$index';
-      if (!_isTaken(name) && !taken.contains(name)) return name;
+  /// [base] when it is free, else `run` followed by [base], or null when
+  /// both are taken: a free name is one the file does not use, no
+  /// supertype of the service declares, and [taken] does not hold.
+  ///
+  /// A name never ends with a number: `setVolume` taken by the contract
+  /// gives `runSetVolume` to the helper, never `setVolume2`.
+  String? freeName(String base, {List<String> taken = const <String>[]}) {
+    final candidates = <String>[
+      base,
+      if (!base.startsWith('run')) 'run${base.isEmpty ? '' : base[0].toUpperCase() + base.substring(1)}',
+    ];
+    for (final name in candidates) {
+      if (name.isNotEmpty && !_isTaken(name) && !taken.contains(name)) return name;
     }
+    return null;
   }
 
   /// Writes [member], the text of a member indented by two spaces, at the
@@ -117,6 +125,10 @@ final class ServiceExtension {
       builder.addSimpleInsertion(service.node.end, '\n\nextension on ${service.name.lexeme} {\n$member\n}');
     }
   }
+
+  /// Whether [name] is free: the file does not use it and no supertype of
+  /// the service declares it.
+  bool isFree(String name) => !_isTaken(name);
 
   bool _isTaken(String name) =>
       RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])').hasMatch(content) ||

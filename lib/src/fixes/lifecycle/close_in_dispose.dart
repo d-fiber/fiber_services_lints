@@ -35,6 +35,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_services_lints/src/analysis/services/helper_name.dart';
 import 'package:fiber_services_lints/src/analysis/services/hook_body.dart';
 import 'package:fiber_services_lints/src/analysis/services/owned_resource.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -106,9 +107,12 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     final existing = isSubscription
         ? extension.methods.where((method) => method.name.lexeme == cancelSubscriptions).firstOrNull
         : null;
-    final name = isSubscription
-        ? cancelSubscriptions
-        : extension.freeName('${resource.release}${StreamListen.capitalized(resource.name)}');
+    final base = '${resource.release}${StreamListen.capitalized(resource.name)}';
+    final same = isSubscription
+        ? null
+        : extension.methods.where((method) => HelperName.of(method)?.name == base).firstOrNull;
+    final name = isSubscription ? cancelSubscriptions : same?.name.lexeme ?? extension.freeName(base);
+    if (name == null) return;
     final isAsync = isSubscription || resource.isAsync;
     final isCalled = HookBody.of(
       service: service,
@@ -119,7 +123,7 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     await builder.addDartFileEdit(file, (builder) {
       if (existing != null) {
         _addToHelper(builder: builder, helper: existing, resource: resource);
-      } else {
+      } else if (same == null) {
         extension.addMember(
           builder: builder,
           member: _helperOf(name: name, resource: resource, isAsync: isAsync),

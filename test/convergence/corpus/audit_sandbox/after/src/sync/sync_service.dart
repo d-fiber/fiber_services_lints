@@ -21,7 +21,6 @@ abstract interface class SyncService {
 final class SyncServiceImpl extends ServiceImpl implements SyncService {
   final ObservableBoolean _isSyncing = ObservableBoolean();
   final StreamController<int> _counts = StreamController<int>.broadcast();
-  Timer? _timer;
 
   @override
   Observable<bool> get isSyncing => _isSyncing.toObservable();
@@ -32,14 +31,14 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   @override
   Future<void> sync() async {
     if (readIsAutoSyncOn()) {
-      await updateSyncCount();
+      await saveSyncCount();
       addCounts();
     }
   }
 
   @override
   Future<void> init() async {
-    createTimer();
+    createSyncTimer();
     final network = await readNetwork();
     if (network?.isOnline ?? false) {
       await sync();
@@ -48,10 +47,12 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
 
   @override
   Future<void> dispose() async {
-    cancelTimer();
+    cancelSyncTimer();
     await closeIsSyncing();
     await closeCounts();
   }
+
+  Timer? _syncTimer;
 }
 
 extension on SyncServiceImpl {
@@ -59,17 +60,17 @@ extension on SyncServiceImpl {
 
   bool readIsAutoSyncOn() => _isAutoSyncOn.value;
 
-  Future<bool> updateSyncCount() => _syncCount.update((count) => count + 1);
+  Future<bool> saveSyncCount() => _syncCount.update((count) => count + 1);
 
   void addCounts() => _counts.add(_syncCount.value);
 
-  void createTimer() => _timer = Timer.periodic(const Duration(minutes: 5), (_) => sync());
+  void createSyncTimer() => _syncTimer = Timer.periodic(const Duration(minutes: 5), (_) => sync());
 
   Future<DeviceNetwork?> readNetwork() => daemon.network.read();
 
   Future<void> closeIsSyncing() => _isSyncing.close();
 
-  void cancelTimer() => _timer?.cancel();
+  void cancelSyncTimer() => _syncTimer?.cancel();
 
   Future<void> closeCounts() => _counts.close();
 }

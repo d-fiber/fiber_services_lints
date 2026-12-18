@@ -124,6 +124,11 @@ final class ServiceDeclaration {
   static int orderOf(ClassElement element) =>
       _annotationOf(element)?.computeConstantValue()?.getField('order')?.toIntValue() ?? 0;
 
+  /// The name `@Service(name: ...)` gives the getter of [element] in
+  /// `Services`, or null when its `@Service` gives none.
+  static String? nameOf(ClassElement element) =>
+      _annotationOf(element)?.computeConstantValue()?.getField('name')?.toStringValue();
+
   /// Whether [element] is the contract of a service declared in its
   /// library.
   static bool isContract(InterfaceElement element) =>
