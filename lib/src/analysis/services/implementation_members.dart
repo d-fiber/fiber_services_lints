@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// What a member of an implementation is, in the order the class declares
 /// them.
@@ -46,7 +47,8 @@ enum ImplementationPart {
   /// or set later.
   field('a field its constructor does not set'),
 
-  /// An override of a member of the contract, or of another supertype.
+  /// An override of a member of the contract, or of another supertype; of
+  /// a service without a contract, a public member, which the app reads.
   contract('a member of the contract'),
 
   /// A member that overrides nothing, which `service_helpers_in_extension`
@@ -54,7 +56,11 @@ enum ImplementationPart {
   helper('a helper'),
 
   /// An override of a hook of `ServiceImpl`, such as `init` or `dispose`.
-  lifecycle("a hook of 'ServiceImpl'");
+  lifecycle("a hook of 'ServiceImpl'"),
+
+  /// A field that keeps a subscription to a stream, `_networkSub`, which
+  /// comes last, below `dispose`.
+  subscription('a subscription to a stream');
 
   /// How a diagnostic names the part.
   final String label;
@@ -81,8 +87,9 @@ final class MisplacedMember {
 /// The members of the implementation of a service, in the order the class
 /// declares them: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order of the contract,
-/// then the hooks of `ServiceImpl`, `init` first and `dispose` last. Its
-/// helpers live in the unnamed extension right below it.
+/// then the hooks of `ServiceImpl`, `init` first and `dispose` last, and its
+/// subscriptions to streams at the very bottom. Its helpers live in the
+/// unnamed extension right below it.
 ///
 /// ```dart
 /// @Service()
@@ -101,6 +108,8 @@ final class MisplacedMember {
 ///
 ///   @override
 ///   Future<void> dispose() async { ... } // ImplementationPart.lifecycle
+///
+///   StreamSubscription<bool>? _networkSub; // ImplementationPart.subscription
 /// }
 ///
 /// extension on TaskServiceImpl {
@@ -155,16 +164,31 @@ final class ImplementationMembers {
   ImplementationPart partOf(ClassMember member) {
     if (member is ConstructorDeclaration) return ImplementationPart.constructor;
     if (member is FieldDeclaration) {
+      if (isSubscription(member)) return ImplementationPart.subscription;
       final isDependency =
           !member.isStatic && member.fields.variables.every((variable) => dependencies.contains(variable.name.lexeme));
       return isDependency ? ImplementationPart.dependency : ImplementationPart.field;
     }
-    if (member is! MethodDeclaration || !isOverride(member)) return ImplementationPart.helper;
+    if (member is! MethodDeclaration) return ImplementationPart.helper;
+    if (!isOverride(member)) {
+      final isApi = contractName == null && !member.isStatic && !member.name.lexeme.startsWith('_');
+      return isApi ? ImplementationPart.contract : ImplementationPart.helper;
+    }
     final name = member.name.lexeme;
     return hooks.contains(name) && !contractOrder.contains(name)
         ? ImplementationPart.lifecycle
         : ImplementationPart.contract;
   }
+
+  /// Whether [field] keeps a subscription to a stream, a
+  /// `StreamSubscription` its constructor does not set.
+  bool isSubscription(FieldDeclaration field) =>
+      !field.isStatic &&
+      field.fields.variables.every(
+        (variable) =>
+            !dependencies.contains(variable.name.lexeme) &&
+            StreamListen.isSubscription(variable.declaredFragment?.element.type),
+      );
 
   /// The methods, getters, setters and operators of the class that override
   /// nothing: the helpers, which belong in its extension.
@@ -174,12 +198,15 @@ final class ImplementationMembers {
   ];
 
   /// The members written below one that comes after them, in the order of
-  /// the class; the helpers are left out, since they leave the class.
+  /// the class; the helpers are left out, since they leave the class, and
+  /// so are the subscriptions, which `service_stream_subscription_field`
+  /// keeps at the bottom.
   List<MisplacedMember> get misplaced {
     final misplaced = <MisplacedMember>[];
     final seen = <ClassMember>[];
     for (final member in members) {
-      if (partOf(member) == ImplementationPart.helper) continue;
+      final part = partOf(member);
+      if (part == ImplementationPart.helper || part == ImplementationPart.subscription) continue;
       final rank = rankOf(member);
       final above = seen.where((other) => rankOf(other) > rank).firstOrNull;
       if (above != null) {

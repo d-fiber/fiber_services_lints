@@ -129,6 +129,24 @@ final class PrivateServiceDependenciesTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['TaskService ^tasks^;', 'this.^tasks^)']);
   }
 
+  Future<void> test_publicStateAndSubscription() async {
+    // Arrange
+    const code =
+        "import 'dart:async';\n\n"
+        '$_contracts'
+        '@Service()\n'
+        'final class SyncServiceImpl extends ServiceImpl implements SyncService {\n'
+        '  bool isRunning = false;\n'
+        '  StreamSubscription<int>? countSub;\n'
+        '\n'
+        '  @override\n'
+        '  int get count => 0;\n'
+        '}\n';
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^isRunning^']);
+  }
+
   Future<void> test_parameterThatIsNotAField() async {
     // Arrange
     const code =

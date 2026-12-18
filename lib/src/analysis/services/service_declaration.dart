@@ -114,6 +114,16 @@ final class ServiceDeclaration {
   static bool isInternal(ClassElement element) =>
       _annotationOf(element)?.computeConstantValue()?.getField('isInternal')?.toBoolValue() ?? false;
 
+  /// Whether [element] is created when it is first read, `isLazy: true`,
+  /// rather than by `Services.initialize()`.
+  static bool isLazy(ClassElement element) =>
+      _annotationOf(element)?.computeConstantValue()?.getField('isLazy')?.toBoolValue() ?? false;
+
+  /// The order `Services.initialize()` creates [element] in, `0` unless its
+  /// `@Service` gives one: a smaller order is created first.
+  static int orderOf(ClassElement element) =>
+      _annotationOf(element)?.computeConstantValue()?.getField('order')?.toIntValue() ?? 0;
+
   /// Whether [element] is the contract of a service declared in its
   /// library.
   static bool isContract(InterfaceElement element) =>

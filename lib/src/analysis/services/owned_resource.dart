@@ -104,6 +104,10 @@ final class OwnedResource {
   /// The name of the field, such as `_isSyncing`.
   String get name => variable.name.lexeme;
 
+  /// The call that releases it, such as `_isSyncing.close()` or
+  /// `_networkSub?.cancel()`.
+  String get call => '$name${isNullable ? '?.' : '.'}$release()';
+
   /// The statement that releases it in `dispose()`, such as
   /// `await _isSyncing.close();`, awaited when [isAwaitable].
   String statement({required bool isAwaitable}) =>

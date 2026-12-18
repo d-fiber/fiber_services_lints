@@ -29,7 +29,48 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   Observable<bool> get isSyncing => _isSyncing.toObservable();
 
   @override
-  Future<void> dispose() async {
-    await _isSyncing.close();
-  }
+  Future<void> dispose() => closeIsSyncing();
+}
+
+extension on SyncServiceImpl {
+  Future<void> closeIsSyncing() => _isSyncing.close();
+}
+```
+
+# Overrides that only orchestrate
+
+An implementation whose `init()` does the work itself:
+
+```dart
+@override
+Future<void> init() async {
+  _database = await ServicesTables.open();
+  daemon.network.stream.listen((network) {
+    log.sync.networkChanged();
+  });
+}
+```
+
+`dart analyze` reports `service_overrides_call_extension` on each statement, and `service_stream_subscription_field` on the `listen` whose subscription is kept nowhere. Once fixed, each step is a method of the extension, the subscription is kept in a field at the bottom of the class, and `dispose()` cancels it:
+
+```dart
+@override
+Future<void> init() async {
+  await openDatabase();
+  listenToNetwork();
+}
+
+@override
+Future<void> dispose() => cancelSubscriptions();
+
+StreamSubscription<NetworkState>? _networkSub;
+}
+
+extension on SyncServiceImpl {
+  Future<void> openDatabase() async => _database = await ServicesTables.open();
+
+  void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) => log.sync.networkChanged());
+
+  Future<void> cancelSubscriptions() async => _networkSub?.cancel();
+}
 ```

@@ -33,7 +33,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 
 /// A hook of an implementation, such as `init` or `dispose`, read with the
 /// helpers it calls: the methods of the unnamed extension below the class
-/// that its body calls by name, one level deep.
+/// that its body calls by name, and those they call in turn.
 ///
 /// The rules that ask a hook to do something, set a `late` field in
 /// `init()` or release a resource in `dispose()`, read these bodies, so the
@@ -42,12 +42,16 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// ```dart
 /// @override
 /// Future<void> init() async {
-///   _database = await ServicesTables.open();
+///   await openDatabase(); // read too
 ///   reload(); // read too
 /// }
 ///
 /// extension on TaskServiceImpl {
-///   void reload() { ... }
+///   Future<void> openDatabase() async => _database = await ServicesTables.open();
+///
+///   void reload() => showTasks(); // read too
+///
+///   void showTasks() { ... }
 /// }
 /// ```
 final class HookBody {
@@ -67,16 +71,19 @@ final class HookBody {
         ? body.members.whereType<MethodDeclaration>().where((member) => member.name.lexeme == name).firstOrNull
         : null;
     if (hook == null) return const HookBody._(hook: null, bodies: <FunctionBody>[]);
-    final called = _CalledNames();
-    hook.body.accept(called);
-    return HookBody._(
-      hook: hook,
-      bodies: <FunctionBody>[
-        hook.body,
-        for (final helper in _helpersOf(service: service, unit: unit))
-          if (called.names.contains(helper.name.lexeme)) helper.body,
-      ],
-    );
+    final helpers = _helpersOf(service: service, unit: unit);
+    final bodies = <FunctionBody>[hook.body];
+    final read = <MethodDeclaration>{};
+    for (var index = 0; index < bodies.length; index++) {
+      final called = _CalledNames();
+      bodies[index].accept(called);
+      for (final helper in helpers) {
+        if (called.names.contains(helper.name.lexeme) && read.add(helper)) {
+          bodies.add(helper.body);
+        }
+      }
+    }
+    return HookBody._(hook: hook, bodies: bodies);
   }
 
   /// Whether one of [bodies] holds a node that [matches].

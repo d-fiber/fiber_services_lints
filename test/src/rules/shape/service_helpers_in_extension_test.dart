@@ -126,6 +126,23 @@ abstract interface class TaskService {
     await assertInFile(file: _file, code: code, at: <String>['^_total^ =>', '^_reload^() {}', '_twice', 'clear']);
   }
 
+  Future<void> test_publicMembersOfAServiceWithoutContract() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        '@Service()\n'
+        'final class WeatherService extends ServiceImpl {\n'
+        '  bool get isStale => _age > 3;\n'
+        '\n'
+        '  Future<void> refresh() async {}\n'
+        '\n'
+        '  int get _age => 0;\n'
+        '}\n';
+
+    // Assert
+    await assertInFile(file: 'src/weather/weather_service.dart', code: code, at: <String>['int get ^_age^']);
+  }
+
   Future<void> test_classThatIsNotAService() async {
     // Arrange
     const code = 'final class Cache {\n  void _reload() {}\n}\n';

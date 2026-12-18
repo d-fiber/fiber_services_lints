@@ -34,8 +34,8 @@ import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// What a declaration of a file of services is, in the order the file
-/// declares them: its constants, its log messages, its contract, then its
-/// implementations.
+/// declares them: its constants, its log messages, its contract, its
+/// implementation right below it, then the extension of the implementation.
 enum ServicePart {
   /// A top-level `const` or `final` variable.
   constant('a constant'),
@@ -47,7 +47,14 @@ enum ServicePart {
   contract('the contract'),
 
   /// A service, an implementation of its contract.
-  implementation('an implementation');
+  implementation('an implementation'),
+
+  /// The unnamed extension of the implementation, where its helpers live.
+  helpers('the extension of the implementation'),
+
+  /// Any other declaration, which is not ordered but never sits between a
+  /// contract and its implementation.
+  other('a declaration');
 
   /// How a diagnostic names the part.
   final String label;
@@ -76,12 +83,17 @@ final class MisplacedDeclaration {
   /// What [above] is.
   final ServicePart abovePart;
 
+  /// The contract [declaration] implements, when it is written away from
+  /// it rather than out of order.
+  final String? contract;
+
   /// The [declaration], of the [part], written below [above], of the [abovePart].
   const MisplacedDeclaration({
     required this.declaration,
     required this.part,
     required this.above,
     required this.abovePart,
+    this.contract,
   });
 
   /// The name of [declaration], where a diagnostic goes.
@@ -89,8 +101,10 @@ final class MisplacedDeclaration {
 }
 
 /// The order of a file of services: its constants first, then its group of
-/// log messages, its contract, and its implementations last. The other
-/// declarations of the file, such as an enum its logs use, are not ordered.
+/// log messages, its contract, its implementation right below it, and the
+/// unnamed extension of the implementation last. The other declarations of the file, such as an enum its
+/// logs use, are not ordered, but never sit between the contract and its
+/// implementation.
 ///
 /// ```dart
 /// const Duration _timeout = Duration(seconds: 10);
@@ -102,6 +116,8 @@ final class MisplacedDeclaration {
 ///
 /// @Service()
 /// final class SyncServiceImpl extends ServiceImpl implements SyncService { ... }
+///
+/// extension on SyncServiceImpl { ... }
 /// ```
 abstract final class ServiceFileLayout {
   /// The declarations of [unit] written below one that comes after them, in
@@ -132,6 +148,34 @@ abstract final class ServiceFileLayout {
       seen.add(declaration);
       seenParts.add(part);
     }
+    final declarations = unit.declarations;
+    for (final service in services) {
+      final contract = service.contract;
+      final contractIndex = declarations.indexWhere((entry) => entry.declaredFragment?.element == contract);
+      final index = declarations.indexOf(service.node);
+      if (contractIndex < 0 || index <= contractIndex + 1) continue;
+      if (misplaced.any((entry) => entry.declaration == service.node)) continue;
+      final between = declarations
+          .sublist(contractIndex + 1, index)
+          .where(
+            (entry) =>
+                !misplaced.any((other) => other.declaration == entry) &&
+                !implementations.contains(entry.declaredFragment?.element),
+          )
+          .firstOrNull;
+      if (between == null) continue;
+      misplaced.add(
+        MisplacedDeclaration(
+          declaration: service.node,
+          part: ServicePart.implementation,
+          above: between,
+          abovePart:
+              _partOf(declaration: between, groups: groups, contracts: contracts, implementations: implementations) ??
+              ServicePart.other,
+          contract: contract?.name,
+        ),
+      );
+    }
     return misplaced;
   }
 
@@ -139,8 +183,19 @@ abstract final class ServiceFileLayout {
   static Token nameOf(CompilationUnitMember declaration) => switch (declaration) {
     TopLevelVariableDeclaration(:final variables) => variables.variables.first.name,
     ClassDeclaration(:final namePart) => namePart.typeName,
+    ExtensionDeclaration(:final name?) => name,
+    ExtensionDeclaration(:final extensionKeyword) => extensionKeyword,
     _ => declaration.beginToken,
   };
+
+  /// How a diagnostic names [declaration]: its name, or `extension on X`
+  /// for an unnamed extension.
+  static String labelOf(CompilationUnitMember declaration) {
+    if (declaration is ExtensionDeclaration && declaration.name == null) {
+      return 'extension on ${declaration.onClause?.extendedType.toSource() ?? ''}';
+    }
+    return nameOf(declaration).lexeme;
+  }
 
   static ServicePart? _partOf({
     required CompilationUnitMember declaration,
@@ -151,6 +206,10 @@ abstract final class ServiceFileLayout {
     if (declaration is TopLevelVariableDeclaration) {
       final variables = declaration.variables;
       return variables.isConst || variables.isFinal ? ServicePart.constant : null;
+    }
+    if (declaration is ExtensionDeclaration) {
+      final extended = declaration.onClause?.extendedType.type?.element;
+      return implementations.contains(extended) ? ServicePart.helpers : null;
     }
     if (declaration is! ClassDeclaration) return null;
     if (groups.contains(declaration)) return ServicePart.logMessages;

@@ -72,6 +72,8 @@ abstract interface class TaskService {
 
   static const String _dispose = '  @override\n  void dispose() {}\n';
 
+  static const String _subscription = '  StreamSubscription<int>? _countSub;\n';
+
   @override
   void setUp() {
     rule = ServiceImplMemberOrder();
@@ -128,6 +130,24 @@ abstract interface class TaskService {
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^TaskServiceImpl^(this']);
+  }
+
+  Future<void> test_subscriptionLast() async {
+    // Arrange
+    final code =
+        "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _init, _dispose, _subscription])}";
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_subscriptionAboveDisposeIsLeftToItsOwnRule() async {
+    // Arrange
+    final code =
+        "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _field, _subscription, _count, _add, _remove, _init, _dispose])}";
+
+    // Assert
+    await assertInFile(file: _file, code: code);
   }
 
   Future<void> test_fieldBelowAMember() async {
@@ -220,6 +240,22 @@ abstract interface class TaskService {
         _init,
         _dispose,
       ]),
+    );
+  }
+
+  Future<void> test_fixKeepsTheSubscriptionsLast() async {
+    // Arrange
+    final code =
+        "import 'dart:async';\n\n${_fileOf(<String>[_subscription, _dependency, _constructor, _count, _add, _remove, _dispose, _init])}";
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(OrderServiceImplMembers.new);
+
+    // Assert
+    expect(
+      fixed,
+      "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _count, _add, _remove, _init, _dispose, _subscription])}",
     );
   }
 }

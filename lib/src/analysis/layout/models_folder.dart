@@ -57,15 +57,19 @@ abstract final class ModelsFolder {
   static const String jobTask = 'JobTask';
 
   /// The public declarations of [unit], a file of `lib/src/`, that belong
-  /// in `lib/models/`, in the order of the file.
+  /// in `lib/models/`, in the order of the file. An enum of a file of
+  /// services stays, since only that file reads it.
   static List<CompilationUnitMember> modelsIn(CompilationUnit unit) {
     final kept = <Element>[
       for (final service in ServiceDeclaration.inUnit(unit)) ...<Element>[service.element, ?service.contract],
     ];
     final groups = LogGroups.of(unit);
+    final isServiceFile = kept.isNotEmpty;
     return <CompilationUnitMember>[
       for (final declaration in unit.declarations)
-        if (!_isKept(declaration: declaration, kept: kept, groups: groups)) declaration,
+        if (!(isServiceFile && declaration is EnumDeclaration) &&
+            !_isKept(declaration: declaration, kept: kept, groups: groups))
+          declaration,
     ];
   }
 

@@ -66,6 +66,10 @@ final class BarrelExportsContractsTest extends ServicesRuleTest {
           '@Service(isInternal: true)\n'
           'final class LocalClockServiceImpl extends ServiceImpl implements LocalClockService {}\n',
     );
+    write(
+      file: 'src/weather/weather_service.dart',
+      code: '${ServicesRuleTest.import}@Service()\nfinal class WeatherService extends ServiceImpl {}\n',
+    );
     write(file: 'src/tasks/task_draft.dart', code: 'final class TaskDraft {}\n');
     write(file: 'models/tasks/task.dart', code: 'final class Task {}\n');
     write(
@@ -82,6 +86,14 @@ final class BarrelExportsContractsTest extends ServicesRuleTest {
         "export 'package:test/gen/services.g.dart';\n"
         "export 'package:test/models/tasks/task.dart';\n"
         "export 'package:test/src/tasks/task_service.dart' show TaskService;\n";
+
+    // Assert
+    await assertInFile(file: _barrel, code: code);
+  }
+
+  Future<void> test_serviceReadAsItself() async {
+    // Arrange
+    const code = "export 'package:test/src/weather/weather_service.dart' show WeatherService;\n";
 
     // Assert
     await assertInFile(file: _barrel, code: code);

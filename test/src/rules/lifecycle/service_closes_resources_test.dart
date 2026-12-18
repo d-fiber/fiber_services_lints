@@ -173,9 +173,8 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
         '  Future<void> init() async {}\n'
         '\n'
         '  @override\n'
-        '  Future<void> dispose() async {\n'
-        '    await _isSyncing.close();\n'
-        '  }\n',
+        '  Future<void> dispose() => closeIsSyncing();\n',
+        below: '\nextension on SyncServiceImpl {\n  Future<void> closeIsSyncing() => _isSyncing.close();\n}\n',
       ),
     );
   }
@@ -188,8 +187,9 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
       '\n'
       '  @override\n'
       '  Future<void> dispose() async {\n'
-      '    await _isSyncing.close();\n'
+      '    await closeIsSyncing();\n'
       '  }\n',
+      below: '\nextension on SyncServiceImpl {\n  Future<void> closeIsSyncing() => _isSyncing.close();\n}\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -205,9 +205,15 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
         '\n'
         '  @override\n'
         '  Future<void> dispose() async {\n'
-        '    await _isSyncing.close();\n'
-        '    _timer?.cancel();\n'
+        '    await closeIsSyncing();\n'
+        '    cancelTimer();\n'
         '  }\n',
+        below:
+            '\nextension on SyncServiceImpl {\n'
+            '  Future<void> closeIsSyncing() => _isSyncing.close();\n'
+            '\n'
+            '  void cancelTimer() => _timer?.cancel();\n'
+            '}\n',
       ),
     );
   }
@@ -219,7 +225,8 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
       '  final Changes _changes = Changes();\n'
       '\n'
       '  @override\n'
-      '  Future<void> dispose() => _isSyncing.close();\n',
+      '  Future<void> dispose() => closeIsSyncing();\n',
+      below: '\nextension on SyncServiceImpl {\n  Future<void> closeIsSyncing() => _isSyncing.close();\n}\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -235,9 +242,15 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
         '\n'
         '  @override\n'
         '  Future<void> dispose() async {\n'
-        '    await _isSyncing.close();\n'
-        '    await _changes.close();\n'
+        '    await closeIsSyncing();\n'
+        '    await closeChanges();\n'
         '  }\n',
+        below:
+            '\nextension on SyncServiceImpl {\n'
+            '  Future<void> closeIsSyncing() => _isSyncing.close();\n'
+            '\n'
+            '  Future<void> closeChanges() => _changes.close();\n'
+            '}\n',
       ),
     );
   }
@@ -262,24 +275,25 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
         '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
         '\n'
         '  @override\n'
-        '  Future<void> dispose() async {\n'
-        '    await _isSyncing.close();\n'
-        '  }\n',
+        '  Future<void> dispose() => closeIsSyncing();\n',
+        below: '\nextension on SyncServiceImpl {\n  Future<void> closeIsSyncing() => _isSyncing.close();\n}\n',
       ),
     );
   }
 
-  Future<void> test_fixMakesDisposeAsync() async {
+  Future<void> test_fixCancelsSubscriptionsInOneMethod() async {
     // Arrange
     final code = _fileOf(
-      '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
-      '  Ticker? _timer;\n'
-      '\n'
       '  @override\n'
-      '  Future<void> dispose() {\n'
-      '    _timer?.cancel();\n'
-      '  }\n',
-    );
+      '  Future<void> dispose() => cancelSubscriptions();\n'
+      '\n'
+      '  StreamSubscription<bool>? _networkSub;\n'
+      '  StreamSubscription<int>? _userSub;\n',
+      below:
+          '\nextension on SyncServiceImpl {\n'
+          '  Future<void> cancelSubscriptions() async => _networkSub?.cancel();\n'
+          '}\n',
+    ).replaceFirst("import 'package:fiber_services", "import 'dart:async';\n\nimport 'package:fiber_services");
     final unit = await resolve(file: _file, code: code);
 
     // Act
@@ -288,16 +302,108 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
     // Assert
     expect(
       fixed,
-      _fileOf(
-        '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
-        '  Ticker? _timer;\n'
-        '\n'
-        '  @override\n'
-        '  Future<void> dispose() async {\n'
-        '    _timer?.cancel();\n'
-        '    await _isSyncing.close();\n'
-        '  }\n',
+      endsWith(
+        'extension on SyncServiceImpl {\n'
+        '  Future<void> cancelSubscriptions() async {\n'
+        '    await _networkSub?.cancel();\n'
+        '    await _userSub?.cancel();\n'
+        '  }\n'
+        '}\n',
       ),
     );
+  }
+
+  Future<void> test_fixWritesDisposeAboveTheSubscriptions() async {
+    // Arrange
+    final code = _fileOf(
+      '  @override\n'
+      '  Future<void> init() async {}\n'
+      '\n'
+      '  StreamSubscription<bool>? _networkSub;\n',
+    ).replaceFirst("import 'package:fiber_services", "import 'dart:async';\n\nimport 'package:fiber_services");
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(
+      fixed,
+      contains(
+        '  Future<void> init() async {}\n'
+        '\n'
+        '  @override\n'
+        '  Future<void> dispose() => cancelSubscriptions();\n'
+        '\n'
+        '  StreamSubscription<bool>? _networkSub;\n'
+        '}\n'
+        '\n'
+        'extension on SyncServiceImpl {\n'
+        '  Future<void> cancelSubscriptions() async => _networkSub?.cancel();\n'
+        '}\n',
+      ),
+    );
+  }
+
+  Future<void> test_fixAddsToTheBlockOfTheSubscriptions() async {
+    // Arrange
+    final code = _fileOf(
+      '  @override\n'
+      '  Future<void> dispose() => cancelSubscriptions();\n'
+      '\n'
+      '  StreamSubscription<bool>? _networkSub;\n'
+      '  StreamSubscription<int>? _userSub;\n',
+      below:
+          '\nextension on SyncServiceImpl {\n'
+          '  Future<void> cancelSubscriptions() {\n'
+          '    return Future<void>.value();\n'
+          '  }\n'
+          '}\n',
+    ).replaceFirst("import 'package:fiber_services", "import 'dart:async';\n\nimport 'package:fiber_services");
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> cancelSubscriptions() async {\n'));
+    expect(fixed, contains('    return Future<void>.value();\n    await _networkSub?.cancel();\n'));
+  }
+
+  Future<void> test_fixFillsAnEmptyMethodOfTheSubscriptions() async {
+    // Arrange
+    final code = _fileOf(
+      '  @override\n'
+      '  Future<void> dispose() => cancelSubscriptions();\n'
+      '\n'
+      '  StreamSubscription<bool>? _networkSub;\n',
+      below: '\nextension on SyncServiceImpl {\n  Future<void> cancelSubscriptions() async {}\n}\n',
+    ).replaceFirst("import 'package:fiber_services", "import 'dart:async';\n\nimport 'package:fiber_services");
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> cancelSubscriptions() async {\n    await _networkSub?.cancel();\n  }\n'));
+  }
+
+  Future<void> test_fixAddsToASyncDispose() async {
+    // Arrange
+    final code = _fileOf(
+      '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+      '\n'
+      '  @override\n'
+      '  void dispose() {\n'
+      '    print(_isSyncing);\n'
+      '  }\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(fixed, contains('  void dispose() async {\n    print(_isSyncing);\n    await closeIsSyncing();\n  }\n'));
   }
 }
