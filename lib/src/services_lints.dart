@@ -33,6 +33,7 @@ import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/delete_service_constructor.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
@@ -50,6 +51,7 @@ import 'package:fiber_services_lints/src/fixes/shape/return_read_only_view.dart'
 import 'package:fiber_services_lints/src/fixes/shape/toggle_top_level_privacy.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_observable_in_contract.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_read_only_observable.dart';
+import 'package:fiber_services_lints/src/fixes/shape/write_service_class_shape.dart';
 import 'package:fiber_services_lints/src/fixes/streams/cancel_before_resubscribe.dart';
 import 'package:fiber_services_lints/src/fixes/streams/extract_handler.dart';
 import 'package:fiber_services_lints/src/fixes/streams/fix_subscription_field.dart';
@@ -71,6 +73,7 @@ import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_closes_resources.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database_open.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_start_order.dart';
@@ -96,6 +99,7 @@ import 'package:fiber_services_lints/src/rules/shape/private_service_dependencie
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_service.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_annotation.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_class_shape.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_contract_types.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_enum_in_its_file.dart';
@@ -130,6 +134,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: TypedLogMessagesOnly(), fixes: <FixFactory>[DeclareTypedLogMessage.new]),
   Lint(rule: ServiceImplContract()),
   Lint(rule: ServiceAnnotation(), fixes: <FixFactory>[AddServiceAnnotation.new]),
+  Lint(rule: ServiceClassShape(), fixes: <FixFactory>[WriteServiceClassShape.new]),
+  Lint(rule: ServiceConstructor(), fixes: <FixFactory>[DeleteServiceConstructor.new]),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
