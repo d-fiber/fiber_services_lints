@@ -8,8 +8,6 @@ abstract interface class ClockService {
 
 @Service(isInternal: true)
 final class ClockServiceImpl extends ServiceImpl implements ClockService {
-  const ClockServiceImpl();
-
   @override
   DateTime now() => toUtcNow();
 }

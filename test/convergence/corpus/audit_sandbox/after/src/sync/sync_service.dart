@@ -19,8 +19,6 @@ abstract interface class SyncService {
 
 @Service()
 final class SyncServiceImpl extends ServiceImpl implements SyncService {
-  SyncServiceImpl();
-
   final ObservableBoolean _isSyncing = ObservableBoolean();
   final StreamController<int> _counts = StreamController<int>.broadcast();
   Timer? _timer;

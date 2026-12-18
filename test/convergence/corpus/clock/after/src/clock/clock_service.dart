@@ -7,7 +7,7 @@ abstract interface class ClockService {
 }
 
 @Service()
-class ClockServiceImpl extends ServiceImpl implements ClockService {
+final class ClockServiceImpl extends ServiceImpl implements ClockService {
   @override
   DateTime now() => toUtcNow();
 }

@@ -30,6 +30,7 @@
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
 import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
+import 'package:fiber_services_lints/src/fixes/jobs/add_job_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
@@ -62,6 +63,8 @@ import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.da
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_annotation.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_in_service_file.dart';
 import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
 import 'package:fiber_services_lints/src/rules/layout/one_service_per_file.dart';
 import 'package:fiber_services_lints/src/rules/layout/only_service_files_in_src.dart';
@@ -136,6 +139,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceAnnotation(), fixes: <FixFactory>[AddServiceAnnotation.new]),
   Lint(rule: ServiceClassShape(), fixes: <FixFactory>[WriteServiceClassShape.new]),
   Lint(rule: ServiceConstructor(), fixes: <FixFactory>[DeleteServiceConstructor.new]),
+  Lint(rule: JobAnnotation(), fixes: <FixFactory>[AddJobAnnotation.new]),
+  Lint(rule: JobInServiceFile()),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),

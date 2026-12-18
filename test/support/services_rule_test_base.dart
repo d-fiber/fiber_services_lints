@@ -84,6 +84,14 @@ const String _jobTask = '''
 abstract class JobTask {
   const JobTask();
 }
+
+final class Job {
+  final String name;
+
+  final Duration? every;
+
+  const Job(this.name, {this.every});
+}
 ''';
 
 const String _analytikaEvent = '''
