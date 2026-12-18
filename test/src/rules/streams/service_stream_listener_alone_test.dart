@@ -150,6 +150,40 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
     );
   }
 
+  Future<void> test_fixMovesTheStatementsBeforeTheSubscriptionBeforeTheCall() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      _members,
+      extension:
+          '  void listenToNetwork() {\n'
+          '    _user.value = false;\n'
+          '    _networkSub = _network.stream.listen(print);\n'
+          '  }\n'
+          '\n'
+          '  void reload() {}\n',
+    );
+    final unit = await resolve(file: StreamServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(MoveOutOfListener.new);
+
+    // Assert
+    expect(
+      fixed,
+      StreamServiceFile.of(
+        _members.replaceFirst('    listenToNetwork();\n', '    setUser();\n    listenToNetwork();\n'),
+        extension:
+            '  void listenToNetwork() {\n'
+            '    _networkSub = _network.stream.listen(print);\n'
+            '  }\n'
+            '\n'
+            '  void reload() {}\n'
+            '\n'
+            '  void setUser() => _user.value = false;\n',
+      ),
+    );
+  }
+
   Future<void> test_fixMovesASecondSubscriptionToItsOwnMethod() async {
     // Arrange
     final code = StreamServiceFile.of(

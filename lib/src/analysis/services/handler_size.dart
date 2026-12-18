@@ -46,7 +46,8 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// A handler is simple when it holds at most [maxSimpleStatements]
 /// statements, and no loop, `try`, `switch` nor function of its own. A
 /// subscription nested in it counts as one statement, with the two that
-/// cancel the previous one above it, and its own handler is judged apart.
+/// cancel the previous one anywhere above it in the same block, and its own
+/// handler is judged apart.
 final class HandlerSize {
   /// The most statements a simple handler holds. Above it, or with a loop,
   /// a `try`, a `switch` or a function of its own, a handler is complex.
@@ -106,9 +107,11 @@ final class _Counter extends RecursiveAstVisitor<void> {
     super.visitVariableDeclarationStatement(node);
   }
 
+  /// A `return` without a value only ends the handler, as in
+  /// `if (!isOnline) return;`, and does not count.
   @override
   void visitReturnStatement(ReturnStatement node) {
-    statements++;
+    if (node.expression != null) statements++;
     super.visitReturnStatement(node);
   }
 
@@ -159,19 +162,21 @@ final class _Counter extends RecursiveAstVisitor<void> {
     }
   }
 
-  /// The statements that cancel and reset a field right above a
-  /// subscription written to it, which do not count.
+  /// The statements that cancel and reset a field above a subscription
+  /// written to it in the same block, which count with it, as one.
   static Set<Statement> _resetsOf(Block block) {
     final skipped = <Statement>{};
     final statements = block.statements;
-    for (var index = 2; index < statements.length; index++) {
+    for (var index = 0; index < statements.length; index++) {
       final name = _subscribedField(statements[index]);
       if (name == null) continue;
-      if (_isCancelOf(statement: statements[index - 2], name: name) &&
-          _isResetOf(statement: statements[index - 1], name: name)) {
+      final earlier = statements.take(index);
+      final cancel = earlier.where((statement) => _isCancelOf(statement: statement, name: name)).firstOrNull;
+      final reset = earlier.where((statement) => _isResetOf(statement: statement, name: name)).firstOrNull;
+      if (cancel != null && reset != null) {
         skipped
-          ..add(statements[index - 2])
-          ..add(statements[index - 1]);
+          ..add(cancel)
+          ..add(reset);
       }
     }
     return skipped;

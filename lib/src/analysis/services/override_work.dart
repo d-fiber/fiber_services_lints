@@ -217,12 +217,12 @@ final class _Finder extends RecursiveAstVisitor<void> {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     if (variable is FieldElement && !variable.isStatic) {
       final name = node.name;
-      return OverrideWork.tools.contains(name) && ServiceDeclaration.isFromFiberServices(variable)
-          ? "'$name'"
-          : "the field '$name'";
+      if (OverrideWork.tools.contains(name) && ServiceDeclaration.isFromFiberServices(variable)) return "'$name'";
+      return variable.isOriginGetterSetter ? "the getter '$name'" : "the field '$name'";
     }
     if (element.library != service.element.library) return null;
     if (variable is TopLevelVariableElement) {
+      if (variable.isConst) return null;
       return ServiceTypes.isPreference(variable.type)
           ? "the preference '${node.name}'"
           : "the top-level variable '${node.name}'";

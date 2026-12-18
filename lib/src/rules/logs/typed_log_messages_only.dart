@@ -52,11 +52,11 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// @LogMessages(tag: 'payment')
 /// abstract final class PaymentLogs {
-///   @InfoLog('Paying {amountCents} cents for {lines} lines.')
-///   void paying({required int amountCents, required int lines});
+///   @InfoLog('Paying {amountCents} cents for {lineCount} lines.')
+///   void paying({required int amountCents, required int lineCount});
 /// }
 ///
-/// log.payment.paying(amountCents: amountCents, lines: _cart.lines.length);
+/// log.payment.paying(amountCents: amountCents, lineCount: _cart.lines.length);
 /// ```
 ///
 /// The quick fix declares the message in the group of the file, creating

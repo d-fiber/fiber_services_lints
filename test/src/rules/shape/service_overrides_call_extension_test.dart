@@ -212,7 +212,6 @@ extension on TaskServiceImpl {
         '=> ^_store^.count()',
         '^log^.info',
         '^_count^.value = true',
-        'print(^_key^)',
         '=> ^_isDoneShown^.set',
         '^_store^ = Store.open()',
         '^_count^.stream',
@@ -478,5 +477,187 @@ $_contractMembers  @override
     // Assert
     expect(fixed, contains('    if (readCount()) count++;\n'));
     expect(fixed, contains('  bool readCount() => _count.value;\n'));
+  }
+
+  Future<void> test_fixPassesTheValueToASetterItReuses() async {
+    // Arrange
+    final code = _fileOf(
+      '''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    _count.value = title.isEmpty;
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''',
+      below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n\n  void setCount(bool count) => _count.value = count;\n}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    setCount(title.isEmpty);\n'));
+    expect('void setCount('.allMatches(fixed).length, 1);
+  }
+
+  Future<void> test_fixWritesASetterForALiteral() async {
+    // Arrange
+    final code = _fileOf('''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    _count.value = false;
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''', below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    setCount(false);\n'));
+    expect(fixed, contains('  void setCount(bool count) => _count.value = count;\n'));
+  }
+
+  Future<void> test_getterOfTheClassIsNamedAsAGetter() async {
+    // Arrange
+    final code = _fileOf('''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    print(_doubled);
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+
+  int get _doubled => 2;
+''', below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n');
+
+    // Act
+    await assertInFile(file: _file, code: code, at: <String>['print(^_doubled^)']);
+
+    // Assert
+    expect(
+      result.diagnostics.map((diagnostic) => diagnostic.message),
+      contains(startsWith("'add' uses the getter '_doubled' itself")),
+    );
+  }
+
+  Future<void> test_fixSetsAPreferenceWithAParameter() async {
+    // Arrange
+    final code = _fileOf('''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {}
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {
+    await _isDoneShown.set(true);
+  }
+''', below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    await setIsDoneShown(true);\n'));
+    expect(fixed, contains('  Future<bool> setIsDoneShown(bool isDoneShown) => _isDoneShown.set(isDoneShown);\n'));
+  }
+
+  Future<void> test_fixReusesTheSetterInAnArrowBody() async {
+    // Arrange
+    final code = _fileOf(
+      '''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) => _isDoneShown.set(false);
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''',
+      below:
+          '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n\n'
+          '  Future<bool> setIsDoneShown(bool isDoneShown) => _isDoneShown.set(isDoneShown);\n}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> add(String title) => setIsDoneShown(false);\n'));
+    expect(fixed, isNot(contains('setIsDoneShown2')));
+  }
+
+  Future<void> test_fixMovesOnlyTheValueGivenToTheExtension() async {
+    // Arrange
+    final code = _fileOf('''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    show(_count.value);
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''', below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n\n  void show(bool isShown) {}\n}\n');
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    show(readCount());\n'));
+    expect(fixed, contains('  bool readCount() => _count.value;\n'));
+  }
+
+  Future<void> test_fixClearsAPreferenceSetToNull() async {
+    // Arrange
+    final code = _fileOf(
+      '''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    await _token.set(null);
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''',
+      below:
+          "\nfinal PreferenceStringOrNull _token = PreferenceStringOrNull(key: 'token');\n"
+          '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    await clearToken();\n'));
+    expect(fixed, contains('  Future<bool> clearToken() => _token.set(null);\n'));
   }
 }

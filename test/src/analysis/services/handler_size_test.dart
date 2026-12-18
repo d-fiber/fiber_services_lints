@@ -65,6 +65,18 @@ int handler(int value) {
       expect(size.reason, '4 statements, more than ${HandlerSize.maxSimpleStatements}');
     });
 
+    test('a return without a value does not count', () {
+      // Act
+      final size = sizeOf('''
+void handler(bool isOnline) {
+  if (!isOnline) return;
+  print(isOnline);
+}''');
+
+      // Assert
+      expect(size.statements, 2);
+    });
+
     final structures = <String, String>{
       'for (final item in [value]) { print(item); }': 'a loop',
       'print([for (final item in [value]) item]);': 'a loop',

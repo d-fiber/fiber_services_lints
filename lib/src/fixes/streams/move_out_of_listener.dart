@@ -43,7 +43,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_extension.dar
 
 /// The quick fix of `service_stream_listener_alone`: moves the statements a
 /// `listenTo` method holds besides its subscription to a new method of the
-/// extension, called right after the `listenTo` method where it is called.
+/// extension, called right after the `listenTo` method where it is called,
+/// or right before it for the statements that come before the
+/// subscription, so that they keep their order.
 ///
 /// ```dart
 /// listenToNetwork();
@@ -75,7 +77,7 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
   static const kind = FixKind(
     'fiber.fix.moveOutOfListener',
     DartFixKindPriority.standard,
-    'Move it to a method called right after',
+    'Move it to a method called next to it',
   );
 
   /// The fix for the diagnostic of [context].
@@ -111,11 +113,18 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
     unit.accept(calls);
     if (calls.found.length != 1 || calls.isUsedElsewhere) return;
     final call = calls.found.single;
+    final statements = (listener.method.body as BlockFunctionBody).block.statements;
+    final subscription = statements
+        .where((statement) => ListenerMethod.holdsListen(statement) && !listener!.extra.contains(statement))
+        .firstOrNull;
+    final isBefore = subscription != null && reported.offset < subscription.offset;
     final moved = ListenerMethod.holdsListen(reported)
         ? <Statement>[reported]
         : <Statement>[
             for (final statement in listener.extra)
-              if (!ListenerMethod.holdsListen(statement)) statement,
+              if (!ListenerMethod.holdsListen(statement) &&
+                  (subscription == null || (statement.offset < subscription.offset) == isBefore))
+                statement,
           ];
     final content = unitResult.content;
     final extension = ServiceExtension(service: owner, unit: unit, content: content);
@@ -125,9 +134,12 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
     final caller = call.thisOrAncestorOfType<FunctionBody>();
     if (extraction.isAwaited && (caller == null || !caller.isAsynchronous)) return;
     final indent = Indentation.of(content: content, offset: call.offset);
-    final statements = (listener.method.body as BlockFunctionBody).block.statements;
     await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleInsertion(call.end, '\n$indent${extraction.call}');
+      if (isBefore) {
+        builder.addSimpleInsertion(call.offset, '${extraction.call}\n$indent');
+      } else {
+        builder.addSimpleInsertion(call.end, '\n$indent${extraction.call}');
+      }
       for (final range in _removals(statements: statements, moved: moved)) {
         builder.addDeletion(range);
       }

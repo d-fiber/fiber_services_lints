@@ -30,6 +30,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
@@ -78,8 +79,11 @@ final class Extraction {
       final future = expression.expression;
       final type = _typeOf(future.staticType);
       if (type == null || captures.isAsync(except: expression)) return null;
+      final source = captures.textOf(start: future.offset, end: future.end, content: content);
       return Extraction._(
-        method: '  $type $signature => ${captures.textOf(start: future.offset, end: future.end, content: content)};',
+        method: _isNullableFuture(future.staticType)
+            ? '  Future<void> $signature async => $source;'
+            : '  ${_futureTextOf(future.staticType) ?? type} $signature => $source;',
         call: 'await ${captures.call(name)}',
         hasArguments: captures.variables.isNotEmpty,
       );
@@ -133,8 +137,15 @@ final class Extraction {
     final type = expression.staticType;
     final isFuture =
         type != null && (type.isDartAsyncFuture || type.isDartAsyncFutureOr) && expression is! AssignmentExpression;
-    final returned = isFuture ? _typeOf(type) : 'void';
+    final returned = isFuture ? _futureTextOf(type) ?? _typeOf(type) : 'void';
     if (returned == null) return null;
+    if (isFuture && _isNullableFuture(type)) {
+      return Extraction._(
+        method: '  Future<void> $signature async => $source;',
+        call: captures.call(name),
+        hasArguments: captures.variables.isNotEmpty,
+      );
+    }
     return Extraction._(
       method: '  $returned $signature => $source;',
       call: captures.call(name),
@@ -188,11 +199,21 @@ final class Extraction {
     return name == null || name.isEmpty ? 'run' : name;
   }
 
+  /// `read` and the variable, or the verb of its value and the variable,
+  /// `findTask` for `final task = _tasks.find(id)`. A verb that already
+  /// names the variable, `indexWhere` for `index`, gives `readIndex`, and
+  /// a private function of the file, `_archiveNameOf` for `name`, its own
+  /// name, `archiveNameOf`.
   static String? _nameOfVariable(VariableDeclaration variable) {
     final initializer = variable.initializer;
     final name = variable.name.lexeme;
-    final verb = initializer == null ? null : _verbOf(initializer);
-    return '${verb == null || verb == name ? 'read' : verb}${StreamListen.capitalized(name)}';
+    final called = initializer == null ? null : _verbOf(initializer);
+    final read = 'read${StreamListen.capitalized(name)}';
+    if (called == null) return read;
+    final verb = called.replaceFirst(RegExp('^_+'), '');
+    if (verb == name) return read;
+    if (verb.toLowerCase().contains(name.toLowerCase())) return called.startsWith('_') ? verb : read;
+    return '$verb${StreamListen.capitalized(name)}';
   }
 
   static String? _nameOfExpression(Expression expression) {
@@ -205,10 +226,14 @@ final class Extraction {
         PrefixedIdentifier(:final identifier) => identifier.name == 'value',
         _ => false,
       };
-      final verb = isValue ? 'set' : (_verbOf(bare.rightHandSide) ?? 'set');
+      final verb = isValue || !_isStaticCall(bare.rightHandSide) ? 'set' : (_verbOf(bare.rightHandSide) ?? 'set');
       return '$verb${StreamListen.capitalized(root ?? '')}';
     }
-    if (bare is InstanceCreationExpression) return 'create${bare.constructorName.type.name.lexeme}';
+    if (bare is InstanceCreationExpression) {
+      final type = bare.constructorName.type.name.lexeme;
+      final constructor = bare.constructorName.name?.name;
+      return constructor == null ? 'create$type' : '$constructor$type';
+    }
     final root = _rootNameOf(bare);
     if (bare is MethodInvocation) {
       final method = bare.methodName.name;
@@ -218,10 +243,75 @@ final class Extraction {
         final eventName = event is InstanceCreationExpression ? event.constructorName.type.name.lexeme : '';
         return '$method$eventName';
       }
-      final verb = _verbOf(bare) ?? method;
+      final verb = (_verbOf(bare) ?? method).replaceFirst(RegExp('^_+'), '');
       return root == null || bare.target == null ? verb : '$verb${StreamListen.capitalized(root)}';
     }
-    return root == null ? null : 'read${StreamListen.capitalized(root)}';
+    return _readNameOf(bare);
+  }
+
+  /// The properties that say little on their own, named with what they
+  /// read: `readItemsLength` for `_items.length`, `readWinnerId` for
+  /// `winner.id`.
+  static const List<String> _vagueProperties = <String>[
+    'length',
+    'isEmpty',
+    'isNotEmpty',
+    'first',
+    'last',
+    'single',
+    'keys',
+    'values',
+    'entries',
+    'id',
+    'name',
+  ];
+
+  /// `read` and the last property [expression] reads past `.value`, as
+  /// `readQuantity` for `_items.value[index].quantity`, or `read` and what
+  /// it starts from, `readCount` for `_count.value`.
+  static String? _readNameOf(Expression expression) {
+    final root = _rootNameOf(expression);
+    if (root == null) return null;
+    final property = _lastPropertyOf(expression);
+    if (property == null || property == root) return 'read${StreamListen.capitalized(root)}';
+    final propertyName = StreamListen.capitalized(property);
+    if (!_vagueProperties.contains(property)) return 'read$propertyName';
+    final owner = _lastPropertyOf(_targetOf(expression)) ?? root;
+    return 'read${StreamListen.capitalized(owner)}$propertyName';
+  }
+
+  /// What the last property of [expression] is read on.
+  static Expression? _targetOf(Expression expression) => switch (expression) {
+    PropertyAccess(:final target) => target,
+    PrefixedIdentifier(:final prefix) => prefix,
+    PostfixExpression(:final operand) => _targetOf(operand),
+    ParenthesizedExpression(:final expression) => _targetOf(expression),
+    _ => null,
+  };
+
+  static String? _lastPropertyOf(Expression? expression) => switch (expression) {
+    PropertyAccess(:final propertyName, :final target) =>
+      propertyName.name == 'value' ? _lastPropertyOf(target) : propertyName.name,
+    PrefixedIdentifier(:final identifier) => identifier.name == 'value' ? null : identifier.name,
+    IndexExpression(:final target) => _lastPropertyOf(target),
+    PostfixExpression(:final operand) => _lastPropertyOf(operand),
+    ParenthesizedExpression(:final expression) => _lastPropertyOf(expression),
+    _ => null,
+  };
+
+  /// Whether [expression] calls a constructor or a static method, such as
+  /// `ServicesTables.open()`, rather than a member of a field, as
+  /// `_clock.now()`: an assignment of the first is named after its verb,
+  /// `openDatabase`, and of the second `set` and its target.
+  static bool _isStaticCall(Expression expression) {
+    final bare = _unwrapped(expression);
+    if (bare is InstanceCreationExpression) return true;
+    if (bare is! MethodInvocation) return false;
+    return switch (bare.target) {
+      final Identifier target => target.element is InterfaceElement,
+      final Expression target => _isStaticCall(target),
+      null => false,
+    };
   }
 
   /// The method of the last call of [expression], past `orThrow()`.
@@ -235,6 +325,10 @@ final class Extraction {
     if (bare is InstanceCreationExpression) return 'create';
     return null;
   }
+
+  /// The name [expression] starts from, `_items` for
+  /// `_items.value[index]`.
+  static String? rootNameOf(Expression? expression) => _rootNameOf(expression);
 
   static String? _rootNameOf(Expression? expression) => switch (expression) {
     SimpleIdentifier(:final name) => name,
@@ -260,6 +354,21 @@ final class Extraction {
     if (type == null || type is InvalidType || type is DynamicType) return null;
     return type.getDisplayString();
   }
+
+  /// `Future<void>` for a future whose value nothing reads, such as the
+  /// `Future<dynamic>` of `StreamController.close()`, or null for another
+  /// type.
+  static String? _futureTextOf(DartType? type) {
+    if (type is! InterfaceType || !type.isDartAsyncFuture || type.typeArguments.length != 1) return null;
+    final value = type.typeArguments.single;
+    return value is DynamicType || value is VoidType ? 'Future<void>' : null;
+  }
+
+  /// Whether [type] is a future that may be null, such as the
+  /// `Future<void>?` of `_xSub?.cancel()`: the method is then `async`, and
+  /// returns a `Future<void>`.
+  static bool _isNullableFuture(DartType? type) =>
+      type is InterfaceType && type.isDartAsyncFuture && type.nullabilitySuffix == NullabilitySuffix.question;
 
   static int _lineStartOf({required String content, required int offset}) => content.lastIndexOf('\n', offset - 1) + 1;
 }

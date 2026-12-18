@@ -158,6 +158,18 @@ final class PreferenceBoolean extends Preference<bool> {
   @override
   Stream<bool> get stream => const Stream<bool>.empty();
 }
+
+final class PreferenceStringOrNull extends Preference<String?> {
+  final String key;
+
+  PreferenceStringOrNull({required this.key});
+
+  @override
+  String? get value => null;
+
+  @override
+  Stream<String?> get stream => const Stream<String?>.empty();
+}
 ''';
 
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
