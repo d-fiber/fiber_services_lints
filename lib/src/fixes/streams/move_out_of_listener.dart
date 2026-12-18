@@ -129,6 +129,7 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
     final content = unitResult.content;
     final extension = ServiceExtension(service: owner, unit: unit, content: content);
     final name = extension.freeName(Extraction.nameOf(moved.first));
+    if (name == null) return;
     final extraction = Extraction.ofStatements(statements: moved, name: name, content: content);
     if (extraction == null || extraction.hasArguments) return;
     final caller = call.thisOrAncestorOfType<FunctionBody>();

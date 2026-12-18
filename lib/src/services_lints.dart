@@ -35,11 +35,14 @@ import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.da
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/close_in_dispose.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/delete_service_constructor.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/fix_timer_field.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
 import 'package:fiber_services_lints/src/fixes/logs/rename_log_group.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
+import 'package:fiber_services_lints/src/fixes/naming/rename_service_dependency.dart';
+import 'package:fiber_services_lints/src/fixes/naming/rename_service_helper.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/shape/end_doc_sentence.dart';
@@ -82,11 +85,14 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dar
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database_open.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_start_order.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_timer_field.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/time_from_clock_service.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_messages_in_service.dart';
 import 'package:fiber_services_lints/src/rules/logs/typed_log_messages_only.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_dependency_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_file_name.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_helper_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_reserved_names.dart';
@@ -135,6 +141,9 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceFileName()),
   Lint(rule: ServiceImplName(), fixes: <FixFactory>[RenameServiceImpl.new]),
   Lint(rule: ServiceReservedNames()),
+  Lint(rule: ServiceDependencyName(), fixes: <FixFactory>[RenameServiceDependency.new]),
+  Lint(rule: ServiceHelperName(), fixes: <FixFactory>[RenameServiceHelper.new]),
+  Lint(rule: ServiceTimerField(), fixes: <FixFactory>[FixTimerField.new]),
   Lint(rule: ServiceStartOrder()),
   Lint(rule: InitializeFunctions(), fixes: <FixFactory>[InlineIntoInitialize.new]),
   Lint(rule: TypedLogMessagesOnly(), fixes: <FixFactory>[DeclareTypedLogMessage.new]),

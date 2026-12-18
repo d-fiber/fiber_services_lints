@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// What a member of an implementation is, in the order the class declares
@@ -57,6 +58,9 @@ enum ImplementationPart {
 
   /// An override of a hook of `ServiceImpl`, such as `init` or `dispose`.
   lifecycle("a hook of 'ServiceImpl'"),
+
+  /// A field that keeps a `Timer`, `_expiryTimer`, below the hooks.
+  timer('a timer'),
 
   /// A field that keeps a subscription to a stream, `_networkSub`, which
   /// comes last, below `dispose`.
@@ -87,8 +91,8 @@ final class MisplacedMember {
 /// The members of the implementation of a service, in the order the class
 /// declares them: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order of the contract,
-/// then the hooks of `ServiceImpl`, `init` first and `dispose` last, and its
-/// subscriptions to streams at the very bottom. Its helpers live in the
+/// then the hooks of `ServiceImpl`, `init` first and `dispose` last, its
+/// timers, and its subscriptions to streams at the very bottom. Its helpers live in the
 /// unnamed extension right below it.
 ///
 /// ```dart
@@ -108,6 +112,8 @@ final class MisplacedMember {
 ///
 ///   @override
 ///   Future<void> dispose() async { ... } // ImplementationPart.lifecycle
+///
+///   Timer? _reloadTimer; // ImplementationPart.timer
 ///
 ///   StreamSubscription<bool>? _networkSub; // ImplementationPart.subscription
 /// }
@@ -165,6 +171,7 @@ final class ImplementationMembers {
     if (member is ConstructorDeclaration) return ImplementationPart.constructor;
     if (member is FieldDeclaration) {
       if (isSubscription(member)) return ImplementationPart.subscription;
+      if (isTimer(member)) return ImplementationPart.timer;
       final isDependency =
           !member.isStatic && member.fields.variables.every((variable) => dependencies.contains(variable.name.lexeme));
       return isDependency ? ImplementationPart.dependency : ImplementationPart.field;
@@ -188,6 +195,16 @@ final class ImplementationMembers {
         (variable) =>
             !dependencies.contains(variable.name.lexeme) &&
             StreamListen.isSubscription(variable.declaredFragment?.element.type),
+      );
+
+  /// Whether [field] keeps a `Timer` of `dart:async` its constructor does
+  /// not set.
+  bool isTimer(FieldDeclaration field) =>
+      !field.isStatic &&
+      field.fields.variables.every(
+        (variable) =>
+            !dependencies.contains(variable.name.lexeme) &&
+            ServiceScope.isDartType(variable.declaredFragment?.element.type, 'Timer'),
       );
 
   /// The methods, getters, setters and operators of the class that override
