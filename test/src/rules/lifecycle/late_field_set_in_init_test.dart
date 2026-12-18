@@ -111,6 +111,26 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
+  Future<void> test_setInHelperOfAHelperCalledByInit() async {
+    // Arrange
+    final code = _fileOf(
+      '  late final int _count;\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> init() async => load();\n',
+      below:
+          '\n'
+          'extension on TaskServiceImpl {\n'
+          '  void load() => setCount();\n'
+          '\n'
+          '  void setCount() => _count = 1;\n'
+          '}\n',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
   Future<void> test_lateWithValue() async {
     // Arrange
     final code = _fileOf('  late final List<int> _items = <int>[];\n');

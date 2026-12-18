@@ -40,10 +40,11 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A warning on a member of a service written out of the order of an
 /// implementation: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order the contract
-/// declares them, then the hooks of `ServiceImpl`, `init` first and
-/// `dispose` last. What the service needs reads first, next to the
-/// constructor that receives it, the members read as the contract does,
-/// and how the service starts and ends closes the class.
+/// declares them, the hooks of `ServiceImpl`, `init` first and `dispose`
+/// last, then the fields that keep a subscription to a stream. What the
+/// service needs reads first, next to the constructor that receives it,
+/// the members read as the contract does, how the service starts and ends,
+/// and the subscriptions it holds while it runs close the class.
 ///
 /// Bad:
 ///
@@ -101,7 +102,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// contract is read when the contract is declared in the same file; an
 /// override of another supertype, such as `toString`, comes after the
 /// members of the contract. The helpers are left to
-/// `service_helpers_in_extension`. The quick fix writes the members of the
+/// `service_helpers_in_extension`, and the place of the subscriptions to
+/// `service_stream_subscription_field`. The quick fix writes the members of the
 /// class again in that order, each group keeping the order it was written
 /// in. `fields_first` of fiber_lint leaves the services to this
 /// rule.
@@ -112,7 +114,7 @@ final class ServiceImplMemberOrder extends AnalysisRule {
     "'{0}' is {1}, so it comes above '{2}'.",
     correctionMessage:
         'Order the class: the fields its constructor sets, its constructors, its other fields, the members of its '
-        "contract in the order of the contract, then 'init' and 'dispose'.",
+        "contract in the order of the contract, 'init' and 'dispose', then its subscriptions to streams.",
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -122,7 +124,7 @@ final class ServiceImplMemberOrder extends AnalysisRule {
         name: 'service_impl_member_order',
         description:
             'A service declares the fields its constructor sets, its constructors, its other fields, the members of '
-            "its contract in their order, then 'init' and 'dispose'.",
+            "its contract in their order, 'init' and 'dispose', then its subscriptions.",
       );
 
   @override

@@ -39,7 +39,11 @@ const String _service = '''
 final class Service {
   final bool isInternal;
 
-  const Service({this.isInternal = false, bool isLazy = false});
+  final bool isLazy;
+
+  final int? order;
+
+  const Service({this.isInternal = false, this.isLazy = false, this.order});
 }
 ''';
 
@@ -50,6 +54,29 @@ final class LogMessages {
 
 final class InfoLog {
   const InfoLog(String template);
+}
+
+final class WarningLog {
+  const WarningLog(String template);
+}
+
+final class ErrorLog {
+  const ErrorLog(String template);
+}
+''';
+
+/// `LogWriter` and `Log` of fiber_log, which write a free text.
+const String _fiberLog = '''
+final class LogWriter {
+  const LogWriter();
+
+  void info({required String message, String? tag, Map<String, Object?>? data}) {}
+
+  void error({required String message, Object? error, StackTrace? stackTrace}) {}
+}
+
+abstract final class Log {
+  static void info({required String message, String? tag}) {}
 }
 ''';
 
@@ -143,12 +170,17 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
   /// The import every snippet of a service starts with.
   static const String import = "import 'package:fiber_services/fiber_services.dart';\n\n";
 
+  /// The source of `ServiceImpl`, which a test of its tools, such as `log`,
+  /// gives them.
+  String get serviceImpl => _serviceImpl;
+
   @override
   void setUp() {
     newPackage('fiber_services')
       ..addFile('lib/src/service/service.dart', _service)
-      ..addFile('lib/src/service/service_impl.dart', _serviceImpl)
+      ..addFile('lib/src/service/service_impl.dart', serviceImpl)
       ..addFile('lib/src/log/log_messages.dart', _logMessages)
+      ..addFile('lib/src/service/initialize.dart', 'final class Initialize {\n  const Initialize();\n}\n')
       ..addFile('lib/src/jobs/job_task.dart', _jobTask)
       ..addFile('lib/src/preferences/preference.dart', _preference)
       ..addFile('lib/src/analytics/analytika_event.dart', _analytikaEvent)
@@ -160,9 +192,11 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
             "export 'src/jobs/job_task.dart';\n"
             "export 'src/preferences/preference.dart';\n"
             "export 'src/log/log_messages.dart';\n"
+            "export 'src/service/initialize.dart';\n"
             "export 'src/service/service.dart';\n"
             "export 'src/service/service_impl.dart';\n",
       );
+    newPackage('fiber_log').addFile('lib/fiber_log.dart', _fiberLog);
     newPackage('fiber_observable').addFile('lib/fiber_observable.dart', _observable);
     newPackage('fiber_database').addFile(
       'lib/fiber_database.dart',

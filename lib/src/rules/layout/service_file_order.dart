@@ -66,9 +66,12 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class SyncServiceImpl extends ServiceImpl implements SyncService { ... }
 /// ```
 ///
-/// A constant is a top-level `const` or `final` variable; a `static const`
-/// of the implementation stays in it. The other declarations, such as an
-/// enum the logs use, may sit anywhere. The quick fix moves the declaration,
+/// The implementation follows its contract directly, with nothing in
+/// between, and its unnamed extension comes after it, at the bottom of the
+/// file; `contract_without_extension` reports an extension on the contract. A constant is a top-level `const` or `final` variable; a
+/// `static const` of the implementation stays in it. The other
+/// declarations, such as an enum the logs use, may sit anywhere but
+/// between the contract and its implementation. The quick fix moves the declaration,
 /// with its comments, above the first one that comes after it, so the
 /// constants keep the order they were written in.
 final class ServiceFileOrder extends AnalysisRule {
@@ -78,8 +81,8 @@ final class ServiceFileOrder extends AnalysisRule {
     'service_file_order',
     "'{0}' is {1}, so it comes before '{2}', {3}.",
     correctionMessage:
-        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its contract, then its "
-        'implementations.',
+        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its contract, its "
+        'implementation right below it, then the extension of the implementation.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -87,7 +90,9 @@ final class ServiceFileOrder extends AnalysisRule {
   ServiceFileOrder()
     : super(
         name: 'service_file_order',
-        description: 'A service file declares its constants, its log messages, its contract, then its implementations.',
+        description:
+            'A service file declares its constants, its log messages, its contract, its implementation right below '
+            'it, then the extension of the implementation.',
       );
 
   @override
@@ -108,12 +113,13 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     for (final misplaced in ServiceFileLayout.misplacedIn(node)) {
+      final contract = misplaced.contract;
       rule.reportAtToken(
         misplaced.name,
         arguments: <Object>[
-          misplaced.name.lexeme,
-          misplaced.part.label,
-          ServiceFileLayout.nameOf(misplaced.above).lexeme,
+          ServiceFileLayout.labelOf(misplaced.declaration),
+          contract == null ? misplaced.part.label : "the implementation of '$contract', which follows it directly",
+          ServiceFileLayout.labelOf(misplaced.above),
           misplaced.abovePart.label,
         ],
       );

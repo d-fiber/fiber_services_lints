@@ -155,8 +155,38 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
     await assertInFile(
       file: 'src/tasks/task.dart',
       code: code,
-      at: <String>['SyncSkipReason', 'TaskId', 'Named', 'CostText', 'Rows', 'costOf', 'counter', 'TaskStore'],
+      at: <String>['SyncSkipReason', 'TaskId', 'Named', 'CostText', 'Rows', 'TaskStore'],
     );
+  }
+
+  Future<void> test_enumOfAService() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        'enum TaskSource { server, local }\n'
+        '\n'
+        'abstract interface class TaskService {}\n'
+        '\n'
+        '@Service()\n'
+        'final class TaskServiceImpl extends ServiceImpl implements TaskService {}\n';
+
+    // Assert
+    await assertInFile(file: 'src/tasks/task_service.dart', code: code);
+  }
+
+  Future<void> test_functionNextToAService() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        'abstract interface class TaskService {}\n'
+        '\n'
+        '@Service()\n'
+        'final class TaskServiceImpl extends ServiceImpl implements TaskService {}\n'
+        '\n'
+        'int costOf(int value) => value;\n';
+
+    // Assert
+    await assertInFile(file: 'src/tasks/task_service.dart', code: code, at: <String>['costOf']);
   }
 
   Future<void> test_modelNextToAService() async {

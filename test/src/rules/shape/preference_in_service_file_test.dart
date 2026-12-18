@@ -108,4 +108,13 @@ final class PreferenceInServiceFileTest extends ServicesRuleTest {
     // Assert
     await assertInFile(file: 'models/settings/show_done.dart', code: code, at: <String>['^showDone^ =']);
   }
+
+  Future<void> test_preferenceOfTheInitFile() async {
+    // Arrange
+    const code =
+        "${ServicesRuleTest.import}final PreferenceBoolean _lastLaunch = PreferenceBoolean(key: 'init.last_launch');\n";
+
+    // Assert
+    await assertInFile(file: 'init.dart', code: code);
+  }
 }

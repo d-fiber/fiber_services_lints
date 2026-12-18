@@ -1,3 +1,30 @@
+## 1.1.0
+
+* Adds `service_overrides_call_extension`: an override of a service, `init` and `dispose` included, only calls the methods of its extension, with its parameters, local variables, `if`, `return`, `throw` and literals. A field of the class, `log`, `analytika`, `daemon`, a preference or a top-level variable of the file, `.stream`, `.listen`, `.value =`, a static member and a constructor are reported, except a constructor thrown as an `Error` or an `Exception`, a `const` constructor, an enum value and a `static const`. Its quick fix moves the statement into a new method of the extension, named after what it does, such as `openDatabase` or `logLoaded`.
+* Adds `service_stream_listener_name`: a method of the extension that subscribes to a stream is named `listenTo` and what the stream gives, such as `listenToNetwork`, with a quick fix that renames it.
+* Adds `service_stream_listener_alone`: a `listenTo` method holds its one subscription and nothing else, with a quick fix that moves the other statements to a method called right after it.
+* Adds `service_stream_listener_handler`: a simple handler, at most three statements and no loop, `try`, `switch` nor function of its own, is a function written in the `listen`; a complex one is a method of the extension given by name. Its quick fixes write the method in the `listen`, or move the function to a method `on` and what the stream gives.
+* Adds `service_stream_resubscribe`: a subscription nested in the handler of another one cancels the previous one first, with `_userSub?.cancel();` then `_userSub = null;`, and a quick fix that writes them.
+* Adds `service_stream_subscription_field`: a service keeps each subscription in a private, nullable field named `_<what>Sub`, neither `late` nor `final`, declared at the bottom of the class, with a quick fix that renames, makes nullable and moves the field.
+* Adds `typed_log_messages_only`: a file of `lib/src/` writes only the typed messages of its `@LogMessages` group, never a free text with `log.info` and the other severities, nor with `Log`. Its quick fix declares the message in the group, creating the group and its `part` when there is none, turns each value of the text into a named parameter, and calls it; `dart run fiber_services:build` then writes it.
+* Adds `service_private_constants`: a top-level variable of `lib/src/`, a constant or a preference, is private, and no other file reads it, with a quick fix that makes it private.
+* Adds `service_enum_in_its_file`: an enum of a service is public and read by the file of that service only; an enum two files read goes to `lib/models/`. A quick fix makes a private enum public.
+* Adds `only_service_files_in_src`: a file of `lib/src/` declares a service; a `part` written by hand, or a file of functions and constants, is reported.
+* Adds `contract_without_extension`: an extension on the contract of a service is reported, since everything the app reads is in the contract, documented.
+* Adds `one_service_per_file`: a file holds one contract and one service.
+* Adds `service_reserved_names`: a service and its contract never name a member `create`, which the builder refuses, nor `override`, which hides `@override`.
+* Adds `service_start_order`: a service never needs a service of a larger `order`, which the builder refuses; a lazy dependency is followed to what it needs.
+* Adds `initialize_functions`: an `@Initialize()` function is a public function of `lib/init.dart` without parameter that returns `void` or `Future<void>`, and that file holds nothing else but its imports and the private `final` preferences they read, as the builder asks, with a quick fix that writes a private function one of them calls in its place; `preference_in_service_file` accepts those preferences.
+* `service_file_order` puts the implementation right below its contract, with nothing in between, and its unnamed extension at the bottom of the file.
+* `model_in_models_folder` keeps the enums of a file of services, and leaves the functions and variables of a file without service to `only_service_files_in_src`.
+* `service_helpers_in_extension` and `service_impl_member_order` read the public members of a service without contract as what the app reads, so the quick fix no longer moves them to the extension.
+* `private_service_dependencies` names a public field that keeps a state as such, and leaves the subscriptions to `service_stream_subscription_field`.
+* `barrel_exports_contracts` asks for `show` and the service itself for a service without contract.
+* `service_impl_member_order` leaves the subscriptions of a service to `service_stream_subscription_field`, which keeps them at the bottom of the class, below `dispose`, and its quick fix keeps them there.
+* Depends on `fiber_lint` 1.2.2.
+* `late_field_set_in_init` and `service_closes_resources` follow the methods of the extension that `init` and `dispose` call at any depth.
+* The quick fix of `service_closes_resources` releases the field in a method of the extension, such as `closeIsSyncing()`, or `cancelSubscriptions()` for every subscription, and calls it from `dispose`.
+
 ## 1.0.1
 
 * Requires `fiber_lint` 1.0.2, `analysis_server_plugin` 0.3.27, `analyzer` 14.8.0 and `analyzer_plugin` 0.14.21 or later, their latest versions.

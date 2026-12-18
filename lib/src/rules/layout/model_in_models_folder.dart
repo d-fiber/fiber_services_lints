@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/layout/models_folder.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a public declaration of `lib/src/` that is not part of a
@@ -63,13 +64,16 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// A file of `lib/src/` keeps its top-level constants, its group of log
 /// messages, its contract, its implementations and the unnamed extension of
-/// each one, its private declarations and its jobs. Everything else is
+/// each one, its private declarations, its jobs, and the enums of its
+/// service, which `service_enum_in_its_file` keeps to that file. Everything else is
 /// reported: classes, enums, extension types, mixins, named extensions,
 /// typedefs, functions and variables. There is no quick fix, since moving a
 /// declaration means creating a file and changing the imports of every file
 /// that reads it: move it to the same path under `lib/models/`, such as
 /// `lib/models/tasks/task.dart` for `lib/src/tasks/task.dart`, then export it
-/// from the library of the package if the app reads it.
+/// from the library of the package if the app reads it. The functions and
+/// variables of a file that declares no service are left to
+/// `only_service_files_in_src`, which reports the file.
 final class ModelInModelsFolder extends AnalysisRule {
   /// The diagnostic: `{0}` is the declaration.
   static const LintCode code = LintCode(
@@ -105,7 +109,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     final source = ServiceSource.of(node);
     if (source == null || !source.isInSrc) return;
+    final isServiceFile = ServiceDeclaration.inUnit(node).isNotEmpty;
     for (final declaration in ModelsFolder.modelsIn(node)) {
+      final isFunctionOrVariable = declaration is FunctionDeclaration || declaration is TopLevelVariableDeclaration;
+      if (!isServiceFile && isFunctionOrVariable) continue;
       final name = ModelsFolder.nameOf(declaration);
       rule.reportAtToken(name, arguments: <Object>[name.lexeme]);
     }

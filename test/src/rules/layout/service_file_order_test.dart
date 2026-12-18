@@ -77,6 +77,10 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
   void sync() {}
 }''';
 
+  static const String _helpers = 'extension on SyncServiceImpl {\n  void reload() {}\n}';
+
+  static const String _shortcuts = 'extension SyncShortcutsExtension on SyncService {\n  void syncNow() => sync();\n}';
+
   @override
   void setUp() {
     rule = ServiceFileOrder();
@@ -116,6 +120,58 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
 
     // Assert
     await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_extensionsLast() async {
+    // Arrange
+    final code = _fileOf(<String>[
+      _timeout,
+      _retries,
+      _contract,
+      _impl,
+      _helpers,
+      _shortcuts,
+      'enum SyncStep { send }',
+    ]);
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_extensionBetweenTheContractAndItsImplementation() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _contract, _shortcuts, _impl, _helpers]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['class ^SyncServiceImpl^ extends']);
+  }
+
+  Future<void> test_declarationBetweenTheContractAndItsImplementation() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _contract, 'enum SyncStep { send }', _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['class ^SyncServiceImpl^ extends']);
+  }
+
+  Future<void> test_helpersBelowEveryImplementation() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _contract, _impl, _local, _helpers]);
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_fixMovesTheImplementationBelowItsContract() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _contract, _shortcuts, _impl, _helpers]);
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(MoveUpInServiceFile.new);
+
+    // Assert
+    expect(fixed, _fileOf(<String>[_timeout, _retries, _contract, _impl, _shortcuts, _helpers]));
   }
 
   Future<void> test_implementationAboveItsContract() async {

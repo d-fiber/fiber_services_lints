@@ -21,9 +21,12 @@ It reports, in `dart analyze` and in your editor, code of a services package tha
 
 ## Features
 
-- **One file per service.** A service lives in a file named after its contract, `clock_service.dart` for `ClockService`, with its implementation and its helpers right below it.
+- **One file per service.** A service lives in a file named after its contract, `clock_service.dart` for `ClockService`, with its implementation right below it and its helpers at the bottom; `lib/src/` holds nothing else, and its constants and enums stay in that file.
 - **A contract the app can trust.** It only holds models of `lib/models/`, other contracts and read-only `Observable<T>` values, and `lib/services.dart` never exports an implementation.
+- **Overrides that orchestrate.** An override of a service only calls the methods of its extension, each named after what it does: `openDatabase()`, `logLoaded()`, `listenToNetwork()`.
+- **Subscriptions kept and cancelled.** A `listenTo` method holds one subscription, kept in a nullable `_<what>Sub` field at the bottom of the class, and a nested subscription cancels the previous one first.
 - **Resources released.** `dispose()` releases every resource the implementation keeps, and `init()` sets every `late` field.
+- **Typed logs.** A service writes only the messages of its `@LogMessages` group, `log.payment.paying(amountCents: 300)`, never a free text.
 - **Names that tell the owner.** A preference belongs to the service that reads it, and log groups and analytics events are named after their owner.
 - **No silencing.** `no_fiber_ignore` reports an `// ignore:` of a rule of the plugin.
 
@@ -56,9 +59,12 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   Observable<bool> get isSyncing => _isSyncing.toObservable();
 
   @override
-  Future<void> dispose() async {
-    await _isSyncing.close();
-  }
+  Future<void> dispose() => closeIsSyncing();
+}
+
+extension on SyncServiceImpl {
+  Future<void> closeIsSyncing() => _isSyncing.close();
+}
 ```
 
 ## Documentation

@@ -36,6 +36,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// A warning on a public field of a service, and on a parameter of its
 /// constructor that is not a private field: what a service needs, the
@@ -68,14 +69,17 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// One dependency is positional, `this._tasks`; from two on they are named,
 /// `{required this._tasks, required this._clock}`, as `named_parameters_from_two`
 /// asks. A field marked `@override`, which implements a member of the
-/// contract, is part of the contract and not reported. `fields_first`
-/// reports a constructor written above the fields.
+/// contract, is part of the contract and not reported. A field that keeps
+/// the state of the service is private too, `_isSyncing`, and a field that
+/// keeps a subscription is left to `service_stream_subscription_field`.
+/// `fields_first` reports a constructor written above the fields.
 final class PrivateServiceDependencies extends AnalysisRule {
-  /// The diagnostic: `{0}` is the field or the parameter, `{1}` the service.
+  /// The diagnostic: `{0}` is the field or the parameter, `{1}` the service,
+  /// `{2}` what it is, `{3}` how to fix it.
   static const LintCode code = LintCode(
     'private_service_dependencies',
-    "'{0}' of '{1}' is public: a service keeps its dependencies in private fields that its constructor sets.",
-    correctionMessage: "Make it a private field, '_{0}', set by the constructor with 'this._{0}'.",
+    "'{0}' of '{1}' is public: a service keeps {2} to itself, in a private field.",
+    correctionMessage: '{3}',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -120,9 +124,33 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void _checkField({required FieldDeclaration field, required ServiceDeclaration service}) {
     final isOverride = field.metadata.any((meta) => meta.name.name == 'override');
     if (field.isStatic || isOverride) return;
+    final dependencies = _dependenciesOf(service);
     for (final variable in field.fields.variables) {
-      _report(name: variable.name, service: service);
+      if (StreamListen.isSubscription(variable.declaredFragment?.element.type)) continue;
+      final name = variable.name.lexeme;
+      if (name.startsWith('_')) continue;
+      if (dependencies.contains(name)) {
+        _reportAlways(name: variable.name, service: service);
+      } else {
+        rule.reportAtToken(
+          variable.name,
+          arguments: <Object>[name, service.name.lexeme, 'what it holds', "Make it private, '_$name'."],
+        );
+      }
     }
+  }
+
+  static List<String> _dependenciesOf(ServiceDeclaration service) {
+    final body = service.node.body;
+    if (body is! BlockClassBody) return const <String>[];
+    return <String>[
+      for (final constructor in body.members.whereType<ConstructorDeclaration>()) ...<String>[
+        for (final parameter in constructor.parameters.parameters)
+          if (parameter is FieldFormalParameter) parameter.name.lexeme,
+        for (final initializer in constructor.initializers)
+          if (initializer is ConstructorFieldInitializer) initializer.fieldName.name,
+      ],
+    ];
   }
 
   void _checkConstructor({required ConstructorDeclaration constructor, required ServiceDeclaration service}) {
@@ -134,13 +162,16 @@ final class _Visitor extends SimpleAstVisitor<void> {
     }
   }
 
-  void _report({required Token name, required ServiceDeclaration service}) {
-    if (name.lexeme.startsWith('_')) return;
-    _reportAlways(name: name, service: service);
-  }
-
   void _reportAlways({required Token name, required ServiceDeclaration service}) {
     final bare = name.lexeme.startsWith('_') ? name.lexeme.substring(1) : name.lexeme;
-    rule.reportAtToken(name, arguments: <Object>[bare, service.name.lexeme]);
+    rule.reportAtToken(
+      name,
+      arguments: <Object>[
+        bare,
+        service.name.lexeme,
+        'what its constructor receives',
+        "Make it a private field, '_$bare', set by the constructor with 'this._$bare'.",
+      ],
+    );
   }
 }

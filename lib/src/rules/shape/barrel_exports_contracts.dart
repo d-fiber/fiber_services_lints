@@ -82,8 +82,9 @@ final class BarrelExportIssue {
 /// ```
 ///
 /// A file of a service is exported with `show` and the contracts of its
-/// services that are not `internal`; the file of an internal service is not
-/// exported. The models of `lib/models/` are exported, except the rows of
+/// services that are not `internal`, or the service itself when it has no
+/// contract, since the app then reads it as itself; the file of an internal
+/// service is not exported. The models of `lib/models/` are exported, except the rows of
 /// the tables and the preferences, and of `lib/gen/` only `services.g.dart`,
 /// which declares `Services`. The exports of other packages are left alone.
 final class BarrelExportsContracts extends AnalysisRule {
@@ -155,7 +156,7 @@ final class BarrelExportsContracts extends AnalysisRule {
     }
     final contracts = <String>[
       for (final service in services)
-        if (!ServiceDeclaration.isInternal(service)) ?ServiceDeclaration.contractOf(service)?.name,
+        if (!ServiceDeclaration.isInternal(service)) ?(ServiceDeclaration.contractOf(service)?.name ?? service.name),
     ];
     if (contracts.isEmpty) {
       return BarrelExportIssue(

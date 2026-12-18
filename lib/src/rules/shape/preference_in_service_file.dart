@@ -36,6 +36,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 
 /// A warning on a preference declared anywhere else than at the top of the
 /// file of the service that reads it, as a top-level `final`.
@@ -63,8 +64,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// abstract interface class TaskService { ... }
 /// ```
 ///
-/// Moving a preference keeps its key, so the value kept on each device is
-/// read again.
+/// The functions of `lib/init.dart`, which run before any service, keep
+/// their preferences in that file too. Moving a preference keeps its key,
+/// so the value kept on each device is read again.
 final class PreferenceInServiceFile extends AnalysisRule {
   /// The diagnostic: `{0}` is the preference, `{1}` where it is declared.
   static const LintCode code = LintCode(
@@ -103,7 +105,9 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     final source = ServiceSource.of(node);
     if (source == null) return;
-    _isServiceFile = source.isInSrc && ServiceDeclaration.inUnit(node).isNotEmpty;
+    final segments = source.uri.pathSegments;
+    final isInitFile = segments.length == 2 && segments.last == InitializeFunctions.file;
+    _isServiceFile = isInitFile || (source.isInSrc && ServiceDeclaration.inUnit(node).isNotEmpty);
     super.visitCompilationUnit(node);
   }
 

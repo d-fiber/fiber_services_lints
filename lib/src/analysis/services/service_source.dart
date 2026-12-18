@@ -76,6 +76,13 @@ final class ServiceSource {
     return declared != null && _isHandWritten(declared) && declared.pathSegments.first == uri.pathSegments.first;
   }
 
+  /// Whether [element] is declared in a hand-written file of `lib/src/` of
+  /// the same package.
+  bool isOwnSource(Element element) {
+    final declared = element.firstFragment.libraryFragment?.source.uri;
+    return declared != null && isOwnHandWritten(element) && declared.pathSegments[1] == 'src';
+  }
+
   /// Whether [element] is declared in this file.
   bool declares(Element element) => element.firstFragment.libraryFragment?.source.uri == uri;
 
