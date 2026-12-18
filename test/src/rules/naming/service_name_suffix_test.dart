@@ -175,4 +175,19 @@ final class ServiceNameSuffixTest extends ServicesRuleTest {
     expect(producer.fixKind, AddServiceSuffix.kind);
     expect(producer.multiFixKind, AddServiceSuffix.kind);
   }
+
+  Future<void> test_serviceWithTwoInterfacesIsLeftToServiceImplContract() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        'abstract interface class FlagService {}\n'
+        '\n'
+        'abstract interface class Resettable {}\n'
+        '\n'
+        '@Service()\n'
+        'final class FlagServiceImpl extends ServiceImpl implements FlagService, Resettable {}\n';
+
+    // Assert
+    await assertInFile(file: 'src/flags/flag_service.dart', code: code);
+  }
 }

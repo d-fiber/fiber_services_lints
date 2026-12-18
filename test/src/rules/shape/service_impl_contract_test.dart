@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
+import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
@@ -125,5 +126,26 @@ final class ServiceImplContractTest extends ServicesRuleTest {
 
     // Assert
     await assertDiagnosticsInFile(newFile('$testPackageRootPath/test/analytics_test.dart', code).path, []);
+  }
+
+  Future<void> test_twoInterfacesAreNamed() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        'abstract interface class ClockService {}\n'
+        '\n'
+        'abstract interface class Ticker {}\n'
+        '\n'
+        '@Service()\n'
+        'final class ClockServiceImpl extends ServiceImpl implements ClockService, Ticker {}\n';
+
+    // Act
+    final unit = await resolve(file: _file, code: code);
+
+    // Assert
+    expect(
+      unit.diagnostics.map((diagnostic) => diagnostic.message),
+      contains(contains("it implements 'ClockService' and 'Ticker', so none is its contract")),
+    );
   }
 }

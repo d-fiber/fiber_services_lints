@@ -60,6 +60,12 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class AnalyticsServiceImpl extends ServiceImpl implements AnalyticsService {}
 /// ```
 ///
+/// A service that implements several interfaces, as
+/// `implements FlagService, Resettable`, has no contract either: the
+/// builder registers it as itself. This rule alone reports it, and the
+/// rules on the name of the contract and of its file wait for it to have
+/// one.
+///
 /// There is no quick fix: the contract holds what the app reads of the
 /// service, which only the developer can write.
 final class ServiceImplContract extends AnalysisRule {
@@ -91,6 +97,13 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   _Visitor(this.rule);
 
+  /// What a service without a contract lacks: none of [interfaces] is its
+  /// contract when it has several.
+  static String _withoutContract(List<String> interfaces) => interfaces.length < 2
+      ? 'it implements no contract'
+      : "it implements ${interfaces.map((name) => "'$name'").join(' and ')}, so none is its contract and it is "
+            'registered as itself';
+
   @override
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
@@ -98,7 +111,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
       final lacks = !service.isExtendingServiceImpl
           ? "it does not extend 'ServiceImpl'"
           : service.contract == null
-          ? 'it implements no contract'
+          ? _withoutContract(service.interfaceNames)
           : null;
       if (lacks == null) continue;
       rule.reportAtToken(service.name, arguments: <Object>[service.name.lexeme, lacks]);

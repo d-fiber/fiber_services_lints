@@ -1,3 +1,10 @@
+## 1.1.3
+
+* Writes code that compiles with the fix of `service_closes_resources` when it turns a `dispose() async => …` into a block: a call that returns `void` is no longer awaited, and an `await` already written is not doubled.
+* Writes a nullable future, such as `_networkSub?.cancel()`, moved by the fix of `service_overrides_call_extension` as `Future<void> cancelNetworkSub() => _networkSub?.cancel() ?? Future<void>.value();`, rather than a method that returns `Future<void>?` or is `async` and awaits nothing.
+* Names the methods that fix writes after what they do: `incrementAdded` for `_added++`, `increaseTotal` for `_total += count`, `enqueueUploadTask` for `Jobs.enqueue(task: UploadTask(title))`, `toUtcNow` for `DateTime.now().toUtc()`, `readCounts` for `_counts.stream`, and `runSync` rather than `syncSync` when the method repeats the name of what it is called on.
+* Reports a service that implements several interfaces, as `implements FlagService, Resettable`, with `service_impl_contract` alone, which names them: `service_name_suffix` no longer asks to rename it `FlagServiceImplService`, nor `service_file_name` to move it.
+
 ## 1.1.2
 
 * Names the methods the fix of `service_overrides_call_extension` writes after what they do: `setTotal` for a field written, `readEventsLength` for a vague getter read with its owner, `archiveNameOf` for a private function without its `_`, and `delayedFuture` for a named constructor.

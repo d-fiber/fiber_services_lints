@@ -255,6 +255,44 @@ final class ServiceClosesResourcesTest extends ServicesRuleTest {
     );
   }
 
+  Future<void> test_fixDoesNotAwaitAVoidCallOfAnAsyncArrow() async {
+    // Arrange
+    final code = _fileOf(
+      '  final Ticker _ticker = Ticker();\n'
+      '  final Changes _changes = Changes();\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> dispose() async => cancelTicker();\n',
+      below: '\nextension on SyncServiceImpl {\n  void cancelTicker() => _ticker.cancel();\n}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> dispose() async {\n    cancelTicker();\n    await closeChanges();\n  }\n'));
+  }
+
+  Future<void> test_fixDoesNotAwaitTwice() async {
+    // Arrange
+    final code = _fileOf(
+      '  final ObservableBoolean _isSyncing = ObservableBoolean();\n'
+      '  final Changes _changes = Changes();\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> dispose() async => await closeIsSyncing();\n',
+      below: '\nextension on SyncServiceImpl {\n  Future<void> closeIsSyncing() => _isSyncing.close();\n}\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(CloseInDispose.new);
+
+    // Assert
+    expect(fixed, contains('    await closeIsSyncing();\n    await closeChanges();\n'));
+  }
+
   Future<void> test_fixFillsEmptyDispose() async {
     // Arrange
     final code = _fileOf(
