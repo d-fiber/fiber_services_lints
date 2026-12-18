@@ -49,7 +49,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 ///
 /// // becomes
 ///
-/// void listenToUser() => _userSub = sdk.user.listen((User user) => _user.value = user);
+/// void listenToUser() => _userSub = sdk.user.listen((user) => _user.value = user);
 /// ```
 final class InlineHandler extends ResolvedCorrectionProducer {
   /// The fix kind.
@@ -80,13 +80,18 @@ final class InlineHandler extends ResolvedCorrectionProducer {
     final parameters = method?.parameters;
     final extension = method?.parent;
     if (found == null || method == null || parameters == null || extension is! BlockClassBody) return;
+    final names = <String>[
+      for (final parameter in parameters.parameters)
+        if (parameter.isRequiredPositional) parameter.name?.lexeme ?? '_',
+    ];
+    if (names.length != parameters.parameters.length) return;
     final content = unitResult.content;
     final body = method.body;
     final bodyText = content.substring(body.offset, body.end);
     final arrow = body is ExpressionFunctionBody ? bodyText.replaceFirst(RegExp(r';$'), '') : bodyText;
     final from = Indentation.of(content: content, offset: method.offset).length;
     final to = Indentation.of(content: content, offset: found.handler.offset).length;
-    final function = '${parameters.toSource()} ${Indentation.shift(text: arrow, by: to - from)}';
+    final function = '(${names.join(', ')}) ${Indentation.shift(text: arrow, by: to - from)}';
     final members = extension.members;
     final index = members.indexOf(method);
     final source = MemberSource(content);
