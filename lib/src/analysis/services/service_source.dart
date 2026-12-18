@@ -64,6 +64,10 @@ final class ServiceSource {
   /// Whether the file is in `lib/src/`.
   bool get isInSrc => _isIn('src');
 
+  /// Whether the file is `lib/init.dart`, whose `@Initialize()` functions
+  /// run before any service exists.
+  bool get isInitFile => uri.pathSegments.length == 2 && fileName == 'init.dart';
+
   /// Whether the file is in `lib/models/`, where a services package keeps
   /// what is not a service: its models, enums, ids, errors and events.
   bool get isInModels => _isIn('models');

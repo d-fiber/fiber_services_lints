@@ -1,3 +1,7 @@
+## 1.1.1
+
+* `time_from_clock_service` leaves `lib/init.dart` alone: its `@Initialize()` functions run before any service, the `ClockService` included, exists.
+
 ## 1.1.0
 
 * Adds `service_overrides_call_extension`: an override of a service, `init` and `dispose` included, only calls the methods of its extension, with its parameters, local variables, `if`, `return`, `throw` and literals. A field of the class, `log`, `analytika`, `daemon`, a preference or a top-level variable of the file, `.stream`, `.listen`, `.value =`, a static member and a constructor are reported, except a constructor thrown as an `Error` or an `Exception`, a `const` constructor, an enum value and a `static const`. Its quick fix moves the statement into a new method of the extension, named after what it does, such as `openDatabase` or `logLoaded`.

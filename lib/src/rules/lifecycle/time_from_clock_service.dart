@@ -56,6 +56,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The implementation of the contract named `ClockService`, and the
 /// extension of its helpers, are the one place that reads the device.
+/// `lib/init.dart` reads it too: its `@Initialize()` functions run before
+/// any service, the `ClockService` included, exists.
 final class TimeFromClockService extends AnalysisRule {
   /// The diagnostic: `{0}` is the read, such as `DateTime.now()`.
   static const LintCode code = LintCode(
@@ -114,7 +116,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   void _check({required Expression node, required String read}) {
     final unit = node.root;
-    if (unit is! CompilationUnit || ServiceSource.of(unit) == null || _isInClock(node)) return;
+    final source = unit is CompilationUnit ? ServiceSource.of(unit) : null;
+    if (source == null || source.isInitFile || _isInClock(node)) return;
     rule.reportAtNode(node, arguments: <Object>[read]);
   }
 
