@@ -52,6 +52,7 @@ import 'package:fiber_services_lints/src/fixes/shape/return_read_only_view.dart'
 import 'package:fiber_services_lints/src/fixes/shape/toggle_top_level_privacy.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_observable_in_contract.dart';
 import 'package:fiber_services_lints/src/fixes/shape/use_read_only_observable.dart';
+import 'package:fiber_services_lints/src/fixes/shape/write_preference_key.dart';
 import 'package:fiber_services_lints/src/fixes/shape/write_service_class_shape.dart';
 import 'package:fiber_services_lints/src/fixes/streams/cancel_before_resubscribe.dart';
 import 'package:fiber_services_lints/src/fixes/streams/extract_handler.dart';
@@ -98,6 +99,7 @@ import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dar
 import 'package:fiber_services_lints/src/rules/shape/observable_in_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/preference_from_another_service.dart';
 import 'package:fiber_services_lints/src/rules/shape/preference_in_service_file.dart';
+import 'package:fiber_services_lints/src/rules/shape/preference_key.dart';
 import 'package:fiber_services_lints/src/rules/shape/private_service_dependencies.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_service.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_contract.dart';
@@ -158,6 +160,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ReadOnlyObservableFromService(), fixes: <FixFactory>[ReturnReadOnlyView.new]),
   Lint(rule: DocumentedContract()),
   Lint(rule: PreferenceInServiceFile()),
+  Lint(rule: PreferenceKey(), fixes: <FixFactory>[WritePreferenceKey.new]),
   Lint(rule: PreferenceFromAnotherService()),
   Lint(rule: BarrelExportsContracts(), fixes: <FixFactory>[ExportOnlyContracts.new]),
   Lint(rule: ContractExported(), fixes: <FixFactory>[ExportContract.new]),

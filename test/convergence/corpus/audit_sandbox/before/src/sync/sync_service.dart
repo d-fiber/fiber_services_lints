@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:fiber_services/fiber_services.dart';
 
-final PreferenceBoolean _isAutoSyncOn = PreferenceBoolean(key: 'auto_sync');
-final PreferenceInt _syncCount = PreferenceInt(key: 'sync_count');
+final PreferenceBoolean _isAutoSyncOn = PreferenceBoolean(key: 'autoSync');
+final PreferenceInt _syncCount = PreferenceInt(key: 'sync count');
 
 /// Syncs the tasks.
 abstract interface class SyncService {
