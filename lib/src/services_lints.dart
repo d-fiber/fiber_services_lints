@@ -58,6 +58,7 @@ import 'package:fiber_services_lints/src/fixes/streams/cancel_before_resubscribe
 import 'package:fiber_services_lints/src/fixes/streams/extract_handler.dart';
 import 'package:fiber_services_lints/src/fixes/streams/fix_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/inline_handler.dart';
+import 'package:fiber_services_lints/src/fixes/streams/move_cancel_into_listen_to.dart';
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
 import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
@@ -174,7 +175,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceStreamListenerName(), fixes: <FixFactory>[RenameListener.new]),
   Lint(rule: ServiceStreamListenerAlone(), fixes: <FixFactory>[MoveOutOfListener.new]),
   Lint(rule: ServiceStreamListenerHandler(), fixes: <FixFactory>[InlineHandler.new, ExtractHandler.new]),
-  Lint(rule: ServiceStreamResubscribe(), fixes: <FixFactory>[CancelBeforeResubscribe.new]),
+  Lint(rule: ServiceStreamResubscribe(), fixes: <FixFactory>[CancelBeforeResubscribe.new, MoveCancelIntoListenTo.new]),
   Lint(rule: ServiceNoSwallowedCatch()),
   Lint(rule: ServiceAsyncNeedsAwait(), fixes: <FixFactory>[RemoveAsync.new]),
   Lint(rule: ServiceNoStaticState()),

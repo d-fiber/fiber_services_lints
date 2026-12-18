@@ -195,7 +195,8 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
       fixed,
       StreamServiceFile.of(
         _members,
-        extension: '  void listenToUser() => _userSub = _user.stream.listen((bool isSignedIn) => _network.value = isSignedIn);\n',
+        extension:
+            '  void listenToUser() => _userSub = _user.stream.listen((isSignedIn) => _network.value = isSignedIn);\n',
       ),
     );
   }

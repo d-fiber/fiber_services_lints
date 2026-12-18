@@ -1,3 +1,9 @@
+## 1.4.0
+
+* `service_stream_resubscribe` also checks the `listenTo` methods that keep their subscription in a field. One that can run again, called from a handler or from any other method than `init()`, cancels the previous subscription itself, with `_xSub?.cancel();` and `_xSub = null;` then a blank line above `_xSub = ....listen(...)`; its caller never does. One called once from `init()` stays an arrow without them. Its new fix moves the two statements from the caller into the `listenTo`, writes them there, or removes them from a `listenTo` that runs once.
+* The fix of `service_stream_listener_handler` that writes a handler in the `listen` no longer writes the type of its parameter.
+* Depends on fiber_lint 1.2.5, whose `prefer_arrow_body` leaves that three-statement `listenTo` as a block.
+
 ## 1.3.0
 
 * Adds five rules, each a warning:
