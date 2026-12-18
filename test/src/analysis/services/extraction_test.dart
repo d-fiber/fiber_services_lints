@@ -68,6 +68,16 @@ final class ExtractionTest extends ServicesRuleTest {
         '  Future<dynamic> drop() async {}\n'
         '  List<Event> get events => <Event>[];\n'
         '  int indexOf(int value) => value;\n'
+        '  void store() {}\n'
+        '  static void enqueue({required Event task}) {}\n'
+        '}\n'
+        '\n'
+        'final class TasksService {\n'
+        '  Future<void> sync() async {}\n'
+        '}\n'
+        '\n'
+        'final class SyncService {\n'
+        '  Future<void> sync() async {}\n'
         '}\n'
         '\n'
         "String _archiveNameOf(int at) => '\$at';\n"
@@ -87,6 +97,9 @@ final class ExtractionTest extends ServicesRuleTest {
         '  Store? _spare;\n'
         '  final Tracker analytika = Tracker();\n'
         '  int _total = 0;\n'
+        '  final TasksService _sync = TasksService();\n'
+        '  final SyncService _syncer = SyncService();\n'
+        '  final ObservableBoolean _counted = ObservableBoolean();\n'
         '  static int _created = 0;\n'
         '  static int twice(int value) => value * 2;\n'
         '$members'
@@ -112,7 +125,7 @@ final class ExtractionTest extends ServicesRuleTest {
     final extraction = await _ofStatement('    await _spare?.close();\n');
 
     // Assert
-    expect(extraction?.method, '  Future<void> work() async => _spare?.close();');
+    expect(extraction?.method, '  Future<void> work() => _spare?.close() ?? Future<void>.value();');
     expect(extraction?.call, 'await work();');
   }
 
@@ -121,7 +134,20 @@ final class ExtractionTest extends ServicesRuleTest {
     final extraction = await _ofStatement('    _spare?.close();\n');
 
     // Assert
-    expect(extraction?.method, '  Future<void> work() async => _spare?.close();');
+    expect(extraction?.method, '  Future<void> work() => _spare?.close() ?? Future<void>.value();');
+  }
+
+  Future<void> test_nullableFutureReadAsAValue() async {
+    // Arrange
+    final statements = await _statementsOf('    await _spare?.close();\n');
+    final awaited = ((statements.single as ExpressionStatement).expression as AwaitExpression).expression;
+
+    // Act
+    final extraction = Extraction.ofValue(expression: awaited, name: 'work', content: _content);
+
+    // Assert
+    expect(extraction?.method, '  Future<void> work() => _spare?.close() ?? Future<void>.value();');
+    expect(extraction?.call, 'work()');
   }
 
   Future<void> test_dynamicFutureReturnsAFutureOfVoid() async {
@@ -308,6 +334,18 @@ final class ExtractionTest extends ServicesRuleTest {
       '    _store.events.length;\n': 'readEventsLength',
       '    _store.events[0].hashCode;\n': 'readHashCode',
       '    Future<void>.delayed(Duration.zero);\n': 'delayedFuture',
+      '    _total++;\n': 'incrementTotal',
+      '    _total--;\n': 'decrementTotal',
+      '    _total += count;\n': 'increaseTotal',
+      '    Store.open();\n': 'openStore',
+      '    Store.enqueue(task: Event());\n': 'enqueueEvent',
+      '    Store.open().size();\n': 'sizeOpen',
+      '    DateTime.now().toUtc();\n': 'toUtcNow',
+      '    Event().hashCode;\n': 'readHashCode',
+      '    _counted.stream;\n': 'readCounted',
+      '    _store.store();\n': 'runStore',
+      '    _syncer.sync();\n': 'runSync',
+      '    _sync.sync();\n': 'syncTasks',
     };
     for (final MapEntry(key: body, value: expected) in names.entries) {
       final statements = await _statementsOf(body);

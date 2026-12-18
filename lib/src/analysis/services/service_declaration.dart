@@ -156,6 +156,14 @@ final class ServiceDeclaration {
     return false;
   }
 
+  /// The interfaces of the service other than `ServiceImpl`, such as
+  /// `FlagService` and `Resettable`: with more than one, none is its
+  /// contract, and the builder registers it as itself.
+  List<String> get interfaceNames => <String>[
+    for (final interface in element.interfaces)
+      if (!_isServiceImpl(interface)) interface.getDisplayString(),
+  ];
+
   /// The type the service [element] is read as, or null when it is read
   /// as itself.
   static InterfaceElement? contractOf(ClassElement element) {

@@ -82,7 +82,7 @@ final class Extraction {
       final source = captures.textOf(start: future.offset, end: future.end, content: content);
       return Extraction._(
         method: _isNullableFuture(future.staticType)
-            ? '  Future<void> $signature async => $source;'
+            ? '  Future<void> $signature => $source ?? Future<void>.value();'
             : '  ${_futureTextOf(future.staticType) ?? type} $signature => $source;',
         call: 'await ${captures.call(name)}',
         hasArguments: captures.variables.isNotEmpty,
@@ -90,6 +90,14 @@ final class Extraction {
     }
     final type = _typeOf(expression.staticType);
     if (type == null) return null;
+    if (_isNullableFuture(expression.staticType) && !captures.isAsync()) {
+      final source = captures.textOf(start: expression.offset, end: expression.end, content: content);
+      return Extraction._(
+        method: '  Future<void> $signature => $source ?? Future<void>.value();',
+        call: captures.call(name),
+        hasArguments: captures.variables.isNotEmpty,
+      );
+    }
     if (captures.isAsync()) {
       return Extraction._(
         method:
@@ -141,7 +149,7 @@ final class Extraction {
     if (returned == null) return null;
     if (isFuture && _isNullableFuture(type)) {
       return Extraction._(
-        method: '  Future<void> $signature async => $source;',
+        method: '  Future<void> $signature => $source ?? Future<void>.value();',
         call: captures.call(name),
         hasArguments: captures.variables.isNotEmpty,
       );
@@ -218,6 +226,29 @@ final class Extraction {
 
   static String? _nameOfExpression(Expression expression) {
     final bare = _unwrapped(expression);
+    final step = switch (bare) {
+      PostfixExpression(:final operator) || PrefixExpression(:final operator) =>
+        operator.lexeme == '++'
+            ? 'increment'
+            : operator.lexeme == '--'
+            ? 'decrement'
+            : null,
+      _ => null,
+    };
+    final operand = switch (bare) {
+      PostfixExpression(:final operand) => operand,
+      PrefixExpression(:final operand) => operand,
+      _ => null,
+    };
+    if (step != null) return '$step${StreamListen.capitalized(_bareNameOf(_rootNameOf(operand)))}';
+    if (bare is AssignmentExpression && bare.operator.lexeme != '=') {
+      final verb = switch (bare.operator.lexeme) {
+        '+=' => 'increase',
+        '-=' => 'decrease',
+        _ => 'update',
+      };
+      return '$verb${StreamListen.capitalized(_bareNameOf(_rootNameOf(bare.leftHandSide)))}';
+    }
     if (bare is AssignmentExpression) {
       final target = bare.leftHandSide;
       final root = _rootNameOf(target);
@@ -244,9 +275,65 @@ final class Extraction {
         return '$method$eventName';
       }
       final verb = (_verbOf(bare) ?? method).replaceFirst(RegExp('^_+'), '');
-      return root == null || bare.target == null ? verb : '$verb${StreamListen.capitalized(root)}';
+      final target = bare.target;
+      if (root == null || target == null) return verb;
+      if (_isTypeName(target)) {
+        final created = _createdTypeOf(bare.argumentList);
+        return '$verb${created ?? StreamListen.capitalized(root)}';
+      }
+      if (_isStaticCall(target)) {
+        final created = _unwrapped(target);
+        final inner = created is InstanceCreationExpression
+            ? created.constructorName.name?.name ?? created.constructorName.type.name.lexeme
+            : _verbOf(target);
+        return inner == null ? verb : '$verb${StreamListen.capitalized(inner)}';
+      }
+      final owner = _bareNameOf(root);
+      if (!_overlaps(verb, owner)) return '$verb${StreamListen.capitalized(owner)}';
+      final type = _typeNameOf(_rootExpressionOf(target));
+      return type == null || _overlaps(verb, type) ? 'run${StreamListen.capitalized(verb)}' : '$verb$type';
     }
     return _readNameOf(bare);
+  }
+
+  /// Whether one of [first] and [second] holds the other, as `sync` and
+  /// `syncer`: a name made of both says the same word twice.
+  static bool _overlaps(String first, String second) {
+    final a = first.toLowerCase();
+    final b = second.toLowerCase();
+    return a.contains(b) || b.contains(a);
+  }
+
+  /// [name] without its leading `_`, such as `added` for `_added`.
+  static String _bareNameOf(String? name) => (name ?? '').replaceFirst(RegExp('^_+'), '');
+
+  /// Whether [expression] names a class, as `Jobs` in `Jobs.enqueue(...)`.
+  static bool _isTypeName(Expression expression) => expression is Identifier && expression.element is InterfaceElement;
+
+  /// The class the first argument of [arguments] creates, `UploadTask` for
+  /// `enqueue(task: UploadTask(title))`, or null.
+  static String? _createdTypeOf(ArgumentList arguments) {
+    final first = arguments.arguments.firstOrNull?.argumentExpression;
+    return first is InstanceCreationExpression ? first.constructorName.type.name.lexeme : null;
+  }
+
+  /// The expression a chain of reads starts from, `_sync` for `_sync.tasks`.
+  static Expression? _rootExpressionOf(Expression? expression) => switch (expression) {
+    PropertyAccess(:final target) => _rootExpressionOf(target),
+    PrefixedIdentifier(:final prefix) => prefix,
+    MethodInvocation(:final target?) => _rootExpressionOf(target),
+    IndexExpression(:final target) => _rootExpressionOf(target),
+    ParenthesizedExpression(:final expression) => _rootExpressionOf(expression),
+    _ => expression,
+  };
+
+  /// The name of the type of [expression] without `Service` or `Impl`,
+  /// `Tasks` for a `TasksService`, or null.
+  static String? _typeNameOf(Expression? expression) {
+    final type = expression?.staticType;
+    if (type is! InterfaceType) return null;
+    final name = type.element.name?.replaceFirst(RegExp(r'(Service)?(Impl)?$'), '');
+    return name == null || name.isEmpty ? null : name;
   }
 
   /// The properties that say little on their own, named with what they
@@ -280,6 +367,10 @@ final class Extraction {
     return 'read${StreamListen.capitalized(owner)}$propertyName';
   }
 
+  /// Whether reading [property] reads what it is on, as `.value` and
+  /// `.stream` of an observable: `readCounts` for `_counts.stream`.
+  static bool _isTransparent(String property) => property == 'value' || property == 'stream';
+
   /// What the last property of [expression] is read on.
   static Expression? _targetOf(Expression expression) => switch (expression) {
     PropertyAccess(:final target) => target,
@@ -291,8 +382,8 @@ final class Extraction {
 
   static String? _lastPropertyOf(Expression? expression) => switch (expression) {
     PropertyAccess(:final propertyName, :final target) =>
-      propertyName.name == 'value' ? _lastPropertyOf(target) : propertyName.name,
-    PrefixedIdentifier(:final identifier) => identifier.name == 'value' ? null : identifier.name,
+      _isTransparent(propertyName.name) ? _lastPropertyOf(target) : propertyName.name,
+    PrefixedIdentifier(:final identifier) => _isTransparent(identifier.name) ? null : identifier.name,
     IndexExpression(:final target) => _lastPropertyOf(target),
     PostfixExpression(:final operand) => _lastPropertyOf(operand),
     ParenthesizedExpression(:final expression) => _lastPropertyOf(expression),

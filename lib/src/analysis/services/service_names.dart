@@ -58,6 +58,7 @@ abstract final class ServiceNames {
     final names = <Token>[];
     for (final service in ServiceDeclaration.inUnit(unit)) {
       final contract = service.contract;
+      if (contract == null && service.interfaceNames.length > 1) continue;
       final element = contract ?? service.node.declaredFragment?.element;
       if (element == null || named.contains(element) || (contract != null && !source.declares(contract))) continue;
       final name = contract == null ? service.name : _nameOf(unit: unit, element: contract);

@@ -231,9 +231,10 @@ final class CloseInDispose extends ResolvedCorrectionProducer {
     required bool isAsync,
   }) {
     final expression = body.expression;
-    final isAwaited = body.isAsynchronous || _isAwaitable(expression);
-    final first = '${isAwaited ? 'await ' : ''}${expression.toSource()};';
-    final isBlockAsync = isAwaited || isAsync;
+    final inner = expression is AwaitExpression ? expression.expression : expression;
+    final isAwaited = _isAwaitable(inner);
+    final first = '${isAwaited ? 'await ' : ''}${inner.toSource()};';
+    final isBlockAsync = isAwaited || isAsync || body.isAsynchronous;
     builder.addSimpleReplacement(
       SourceRange(body.offset, body.length),
       '${isBlockAsync ? 'async ' : ''}{\n    $first\n    ${isAsync ? 'await ' : ''}$call;\n  }',
