@@ -84,7 +84,6 @@ final class DropSubscriptionField extends ResolvedCorrectionProducer {
     final assignments = <AssignmentExpression>[];
     for (final use in FieldUses.of(unit: unit, field: element)) {
       final parent = use.parent;
-      if (use == variable?.name) continue;
       if (parent is! AssignmentExpression || parent.leftHandSide != use) return;
       assignments.add(parent);
     }

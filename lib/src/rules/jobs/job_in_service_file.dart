@@ -43,8 +43,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// A job is a step of its service that runs later: it reads what the
 /// service reads, and the service is the only one that enqueues it. Kept
-/// in the file of the service, below its extension, the job is found where
-/// its service is, and nothing else depends on it.
+/// in the file of the service, above its contract, the job is found where
+/// its service is, and nothing else depends on it; `service_file_order`
+/// places it after the log messages.
 ///
 /// Bad:
 ///
@@ -58,12 +59,17 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// // lib/src/photos/photo_service.dart
+/// @Job('upload_photo')
+/// final class UploadPhoto extends JobTask { ... }
+///
+/// abstract interface class PhotoService { ... }
+///
+/// @Service()
+/// final class PhotoServiceImpl extends ServiceImpl implements PhotoService { ... }
+///
 /// extension on PhotoServiceImpl {
 ///   Future<JobId> enqueueUploadPhoto(PhotoId photo) => Jobs.enqueue(task: UploadPhoto(photo: photo));
 /// }
-///
-/// @Job('upload_photo')
-/// final class UploadPhoto extends JobTask { ... }
 /// ```
 ///
 /// A job that runs on a schedule, `@Job('…', every: …)`, is enqueued by no
@@ -73,8 +79,8 @@ final class JobInServiceFile extends AnalysisRule {
   /// The diagnostic: `{0}` is the job, `{1}` where it is.
   static const LintCode code = LintCode(
     'job_in_service_file',
-    "'{0}' {1}: a job is declared at the end of the file of the service that enqueues it.",
-    correctionMessage: "Move '{0}' below the extension of the service that enqueues it.",
+    "'{0}' {1}: a job is declared in the file of the service that enqueues it, above its contract.",
+    correctionMessage: "Move '{0}' above the contract of the service that enqueues it.",
     severity: DiagnosticSeverity.WARNING,
   );
 

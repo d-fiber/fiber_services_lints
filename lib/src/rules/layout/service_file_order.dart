@@ -38,13 +38,16 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a declaration of a file of services written below one that
 /// comes after it: the file reads from the top, its constants, the log
-/// messages it writes, the contract the rest of the app sees, then how the
-/// contract is done.
+/// messages it writes, the jobs it queues, the contract the rest of the app
+/// sees, then how the contract is done.
 ///
 /// Bad:
 ///
 /// ```dart
 /// abstract interface class SyncService { ... }
+///
+/// @Job('upload_tasks')
+/// final class UploadTasks extends JobTask { ... }
 ///
 /// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
@@ -60,6 +63,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
+/// @Job('upload_tasks')
+/// final class UploadTasks extends JobTask { ... }
+///
 /// abstract interface class SyncService { ... }
 ///
 /// @Service()
@@ -68,12 +74,15 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The implementation follows its contract directly, with nothing in
 /// between, and its unnamed extension comes after it, at the bottom of the
-/// file; `contract_without_extension` reports an extension on the contract. A constant is a top-level `const` or `final` variable; a
+/// file; `contract_without_extension` reports an extension on the contract.
+/// Several jobs keep the order they were written in. A constant is a
+/// top-level `const` or `final` variable; a
 /// `static const` of the implementation stays in it. The other
 /// declarations, such as an enum the logs use, may sit anywhere but
-/// between the contract and its implementation. The quick fix moves the declaration,
-/// with its comments, above the first one that comes after it, so the
-/// constants keep the order they were written in.
+/// between the contract and its implementation. The quick fix moves the
+/// declaration, with its comments and annotations, above the first one that
+/// comes after it, so the constants and the jobs keep the order they were
+/// written in.
 final class ServiceFileOrder extends AnalysisRule {
   /// The diagnostic: `{0}` is the declaration, `{1}` what it is, `{2}` the
   /// declaration above it, `{3}` what that one is.
@@ -81,8 +90,8 @@ final class ServiceFileOrder extends AnalysisRule {
     'service_file_order',
     "'{0}' is {1}, so it comes before '{2}', {3}.",
     correctionMessage:
-        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its contract, its "
-        'implementation right below it, then the extension of the implementation.',
+        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its jobs, its "
+        'contract, its implementation right below it, then the extension of the implementation.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -91,8 +100,8 @@ final class ServiceFileOrder extends AnalysisRule {
     : super(
         name: 'service_file_order',
         description:
-            'A service file declares its constants, its log messages, its contract, its implementation right below '
-            'it, then the extension of the implementation.',
+            'A service file declares its constants, its log messages, its jobs, its contract, its implementation '
+            'right below it, then the extension of the implementation.',
       );
 
   @override

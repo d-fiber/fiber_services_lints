@@ -100,8 +100,8 @@ final class JobInServiceFileTest extends ServicesRuleTest {
     // Assert
     expect(
       message,
-      "'UploadPhoto' is declared in a file without service: a job is declared at the end of the file of the service "
-      'that enqueues it.',
+      "'UploadPhoto' is declared in a file without service: a job is declared in the file of the service that "
+      'enqueues it, above its contract.',
     );
   }
 }

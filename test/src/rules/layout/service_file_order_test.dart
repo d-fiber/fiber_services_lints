@@ -57,6 +57,19 @@ abstract final class SyncLogs {
   void synced();
 }''';
 
+  static const String _upload = '''
+/// Sends the tasks.
+@Job('upload_tasks')
+final class UploadTasks extends JobTask {
+  const UploadTasks();
+}''';
+
+  static const String _clean = '''
+@Job('clean_tasks')
+final class CleanTasks extends JobTask {
+  const CleanTasks();
+}''';
+
   static const String _contract = '''
 /// What the app reads of the sync.
 abstract interface class SyncService {
@@ -256,5 +269,50 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
 
     // Assert
     expect(fixed, _fileOf(<String>[_timeout, _retries, _logs, _contract, _impl]));
+  }
+
+  Future<void> test_inOrderWithJobs() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _upload, _clean, _contract, _impl, _helpers]);
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_jobBelowTheExtension() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _contract, _impl, _helpers, _upload]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['class ^UploadTasks^ extends']);
+  }
+
+  Future<void> test_jobAboveTheLogs() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _upload, _logs, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['SyncLogs']);
+  }
+
+  Future<void> test_constantBelowAJob() async {
+    // Arrange
+    final code = _fileOf(<String>[_upload, _timeout, _retries, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^_timeout^ =', '^_retries^ =']);
+  }
+
+  Future<void> test_fixMovesTheJobsAboveTheContractInTheirOrder() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _contract, _impl, _helpers, _upload, _clean]);
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final once = await FixRunner(unit).fix(MoveUpInServiceFile.new);
+    final twice = await FixRunner(await resolve(file: _file, code: once)).fix(MoveUpInServiceFile.new);
+
+    // Assert
+    expect(twice, _fileOf(<String>[_timeout, _retries, _logs, _upload, _clean, _contract, _impl, _helpers]));
   }
 }
