@@ -80,7 +80,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// alone. The private constants of the keys that only these functions read
 /// are named in the message, since they go with them. There is no quick
 /// fix: the names of the keys the build writes may differ from those
-/// already stored, which a model keeps with `@JsonKey`.
+/// already stored, which a model keeps with `@JsonName`.
 final class ServiceJsonByHand extends AnalysisRule {
   /// The diagnostic: `{0}` is the function, `{1}` what it does, `{2}` the
   /// model, `{3}` the keys that go with it.
