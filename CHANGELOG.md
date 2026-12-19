@@ -1,3 +1,13 @@
+## 2.1.0
+
+* Adds three order rules, each a warning with a fix:
+  * `contract_member_order`: a contract declares its observables, its other getters, its methods that return a value, then its methods that change something (those that return `void` or `Future<void>`), each group in the order it is written. Its fix writes the members again in that order; `service_impl_member_order` then orders the implementation alike.
+  * `service_dependency_order`: the fields the constructor sets, and the parameters that set them, are sorted by the name of their type, `_clock` (`ClockService`) above `_task` (`TaskService`). Its fix sorts the fields and the parameters of each constructor.
+  * `service_extension_member_order`: the helpers of the extension come in the order the class first calls them, its members read from the top, depth first, so a helper is followed by the helpers it calls and an `on<X>` comes right below its `listenTo<X>`; the helpers the class never calls come last. Its fix writes the helpers again in that order.
+* Adds `service_hook_signature`, a warning with a fix: `init()` is `void init() => ...` when nothing is awaited, `Future<void> init() => ...` for one step that is, and `Future<void> init() async { ... }` for several. `FutureOr<void>`, an `async` arrow, a block of one `await`, or a `void init()` whose arrow returns a `Future` are reported. Its fix writes the form, removing `async` and the `await` of a single step.
+* Adds `service_no_services_facade`, a warning without a fix: a file of `lib/src/` that declares a service or a job never reads `Services` or `FiberServices`, and a service receives the services it needs in its constructor. The `run` of a job is left alone, since the queue creates a job with no service to give it.
+* The convergence corpus has an `order` case and runs on fiber_services 2.1.1.
+
 ## 2.0.0
 
 * **Breaking:** follows fiber_services 2.0.0, where a service has no `dispose()` and lives as long as the app:
