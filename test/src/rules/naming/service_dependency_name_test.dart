@@ -219,6 +219,43 @@ final class ServiceDependencyNameTest extends ServicesRuleTest {
     expect(fixed, code('_task'));
   }
 
+  Future<void> test_fixRenamesTheLabelOfTheCallsInThePackage() async {
+    // Arrange
+    write(
+      file: 'src/clock/clock_service.dart',
+      code: _dependency(contract: 'ClockService'),
+    );
+    String bed(String label) =>
+        "import 'src/clock/clock_service.dart';\n"
+        "import 'src/cloud/sync_service.dart';\n"
+        "import 'src/tasks/task_service.dart';\n"
+        '\n'
+        'SyncServiceImpl start({required ClockService clock, required TaskService tasks}) =>\n'
+        '    SyncServiceImpl(clock: clock, $label: tasks);\n';
+    final written = newFile('$testPackageLibPath/testing.dart', bed('tasks'));
+    final unit = await resolve(
+      file: _file,
+      code: _sync(
+        imports: "import '../clock/clock_service.dart';\nimport '../tasks/task_service.dart';\n",
+        members:
+            '  final ClockService _clock;\n'
+            '  final TaskService _tasks;\n'
+            '\n'
+            '  SyncServiceImpl({required this._clock, required this._tasks});\n'
+            '\n'
+            '  @override\n'
+            '  int count() => _clock.hashCode + _tasks.hashCode;\n',
+      ),
+    );
+
+    // Act
+    final fixed = await FixRunner(unit)
+        .fixIn(factory: RenameServiceDependency.new, path: written.path, content: bed('tasks'));
+
+    // Assert
+    expect(fixed, bed('task'));
+  }
+
   Future<void> test_fixLeavesANameAlreadyTaken() async {
     // Arrange
     final code = _sync(

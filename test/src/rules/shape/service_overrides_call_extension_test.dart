@@ -60,6 +60,8 @@ final class Store {
   int count() => 0;
 
   Future<void> close() async {}
+
+  Future<void> keep(String title) async {}
 }
 
 abstract interface class TaskService {
@@ -359,6 +361,31 @@ $_contractMembers  @override
     // Assert
     expect(fixed, contains('Future<void> setDoneShown({required bool isShown}) => saveIsDoneShown(isShown);\n'));
     expect(fixed, endsWith('  Future<bool> saveIsDoneShown(bool isShown) => _isDoneShown.set(isShown);\n}\n'));
+  }
+
+  Future<void> test_fixReturnsTheFutureOfAnAsyncArrow() async {
+    // Arrange
+    final code = _fileOf(
+      '''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async => _store.keep(await _ask(title));
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''',
+      below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n\nFuture<String> _ask(String title) async => title;\n',
+    );
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('  Future<void> add(String title) async => '));
+    expect(fixed, isNot(contains('async => await ')));
   }
 
   Future<void> test_fixNamesASubscriptionListenTo() async {
