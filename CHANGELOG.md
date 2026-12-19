@@ -1,3 +1,9 @@
+## 3.0.0
+
+* **Breaking:** follows fiber_services 3.0.0, where a `PreferenceObject` or a `PreferenceObjectOrNull` of a model takes no `toJson` and no `fromJson`: the build reads them from the model.
+* Adds `service_json_by_hand`, a warning without a fix: a function or a method of a file of `lib/src/` that writes a model of the package as JSON (it takes the model and returns a map or a list it builds) or reads it from JSON (it takes an `Object?` or a `Map` and returns the model, reading keys or testing against `Map`). The model carries its JSON with `@Json()`. The message names the private constants of the keys that only these functions read, which go with them. A call to `Cost.fromJson(json)` or `cost.toJson()` is left alone. There is no fix: the keys the build writes may differ from those already stored.
+* The convergence corpus runs on fiber_services 3.0.0 and has a `json_model` case.
+
 ## 2.1.0
 
 * Adds three order rules, each a warning with a fix:
