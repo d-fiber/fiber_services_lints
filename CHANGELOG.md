@@ -1,3 +1,7 @@
+## 3.1.4
+
+* `service_json_by_hand` reads a `List` or a `Map` as JSON only when its elements, or its keys and values, are JSON too: a helper that builds a `List<SettingsNotice>` from a model is left alone.
+
 ## 3.1.3
 
 * Requires `fiber_lint` 1.2.8 or later, its latest version, whose fixer no longer writes two members of the same name in one pass.
