@@ -127,6 +127,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_enum_in_its_file.da
 import 'package:fiber_services_lints/src/rules/shape/service_getter_no_work.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_json_by_hand.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_mutable_state_observable.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_no_services_facade.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_no_shadowing.dart';
@@ -210,6 +211,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceNoEmptyInit(), fixes: <FixFactory>[RemoveEmptyInit.new]),
   Lint(rule: ServiceNoShadowing()),
   Lint(rule: ServiceNoServicesFacade()),
+  Lint(rule: ServiceJsonByHand()),
   Lint(rule: ServiceOverrideSingleGuard()),
   Lint(rule: ServiceDocSentence(), fixes: <FixFactory>[EndDocSentence.new]),
   Lint(
