@@ -199,8 +199,27 @@ final class _Candidate {
 
   /// Whether [type] is what JSON is held in: `Object`, `dynamic`, a `Map`
   /// or a `List`.
-  static bool _isJson(DartType type) =>
-      type is DynamicType || type.isDartCoreObject || type.isDartCoreMap || type.isDartCoreList;
+  ///
+  /// A `List` or a `Map` holds JSON only when its elements, or its keys and
+  /// values, are JSON too: a `List<SettingsNotice>` is a list of models,
+  /// not JSON.
+  static bool _isJson(DartType type) {
+    if (type is DynamicType || type.isDartCoreObject) return true;
+    if (type is! InterfaceType || !(type.isDartCoreMap || type.isDartCoreList)) return false;
+    return type.typeArguments.every(_isJsonValue);
+  }
+
+  /// Whether [type] is a value JSON holds: `Object`, `dynamic`, a `String`,
+  /// a number, a `bool`, or a `List` or a `Map` of them.
+  static bool _isJsonValue(DartType type) =>
+      type is DynamicType ||
+      type.isDartCoreObject ||
+      type.isDartCoreString ||
+      type.isDartCoreNum ||
+      type.isDartCoreInt ||
+      type.isDartCoreDouble ||
+      type.isDartCoreBool ||
+      _isJson(type);
 }
 
 /// What a body does with JSON: builds a map or a list, reads keys of a map,

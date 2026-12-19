@@ -168,6 +168,16 @@ final class ServiceJsonByHandTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
+  Future<void> test_listOfModelsIsLeftAlone() async {
+    // Arrange
+    final code = _fileOf(
+      helpers: '\n  List<Cost> costsIn(Cost total) => <Cost>[for (var index = 0; index < 2; index++) total];\n',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
   Future<void> test_fileOutOfSrcIsLeftAlone() async {
     // Arrange
     final code =
