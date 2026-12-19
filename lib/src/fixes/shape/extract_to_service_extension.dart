@@ -99,7 +99,10 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final setter = _setterOf(statement: statement, works: works, extension: extension);
     if (setter != null) {
       await builder.addDartFileEdit(file, (builder) {
-        builder.addSimpleReplacement(SourceRange(statement.offset, statement.length), setter.call);
+        builder.addSimpleReplacement(
+          SourceRange(statement.offset, statement.length),
+          _isReturned(statement) ? setter.call.replaceFirst(RegExp('^await '), '') : setter.call,
+        );
         if (!setter.isReused) {
           extension.addMember(builder: builder, member: setter.method);
         }
@@ -129,8 +132,9 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final extraction = _extract(replaced: target, name: name);
     if (extraction == null) return;
     final replacedNode = target;
+    final call = _isReturned(replacedNode) ? extraction.call.replaceFirst(RegExp('^await '), '') : extraction.call;
     await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(replacedNode.offset, replacedNode.length), extraction.call);
+      builder.addSimpleReplacement(SourceRange(replacedNode.offset, replacedNode.length), call);
       if (same == null) {
         extension.addMember(builder: builder, member: extraction.method);
       }
@@ -211,6 +215,13 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
 
   /// Whether [element] is a field of the service or a variable of its file,
   /// such as a preference.
+  /// Whether [node] is what an arrow body or a `return` gives back, where
+  /// the future of the call is returned as it is, with no `await`.
+  static bool _isReturned(AstNode node) {
+    final parent = node.parent;
+    return parent is ExpressionFunctionBody || parent is ReturnStatement;
+  }
+
   static bool _isOwnVariable(Element? element) {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     return (variable is FieldElement && !variable.isStatic) || variable is TopLevelVariableElement;

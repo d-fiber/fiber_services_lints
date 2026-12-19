@@ -1,3 +1,8 @@
+## 3.1.1
+
+* The fix of `service_dependency_name` renames the label of a named `this._x` in every call of the constructor in the package, such as `SyncServiceImpl(tasks: tasks)` in a test bed, so the package still compiles.
+* The fix of `service_overrides_call_extension` returns the future of the new method from an arrow body or a `return`, with no `await`: `Future<void> refresh() async => keepEntries();`.
+
 ## 3.1.0
 
 * The rules read the services of `fiber_web_services`, the services side of the web projects, as those of `fiber_services`: its `@Service`, `ServiceImpl`, `@Job` and `@Initialize`. A web project turns them on with the plugin of `fiber_web_services/lints.yaml`, which no longer keeps its own copy of the rules.
