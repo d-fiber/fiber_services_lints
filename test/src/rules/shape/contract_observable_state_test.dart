@@ -97,4 +97,67 @@ final class ContractObservableStateTest extends ServicesRuleTest {
     // Assert
     await assertInFile(file: _file, code: code);
   }
+
+  static String _accessFileOf({required String accessFields, String annotation = '@Service()'}) =>
+      '${ServicesRuleTest.import}'
+      'final class Access {\n'
+      '$accessFields'
+      '\n'
+      '  Access({required this.name, required this.capability, required this.switchOn});\n'
+      '}\n'
+      '\n'
+      'abstract interface class LocationService {\n'
+      '  Access get access;\n'
+      '\n'
+      '  List<int> get places;\n'
+      '}\n'
+      '\n'
+      '$annotation\n'
+      'final class LocationServiceImpl extends ServiceImpl implements LocationService {\n'
+      '  @override\n'
+      "  late final Access access = Access(name: 'gps', capability: ObservableBoolean(), switchOn: () {});\n"
+      '\n'
+      '  @override\n'
+      '  final List<int> places = <int>[];\n'
+      '}\n';
+
+  Future<void> test_finalFieldOfAFixedType() async {
+    // Arrange
+    final code = _accessFileOf(
+      accessFields:
+          '  final String name;\n'
+          '  final Observable<bool> capability;\n'
+          '  final void Function() switchOn;\n',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^places^']);
+  }
+
+  Future<void> test_finalFieldOfATypeWithAFieldThatChanges() async {
+    // Arrange
+    final code = _accessFileOf(
+      accessFields:
+          '  String name;\n'
+          '  final Observable<bool> capability;\n'
+          '  final void Function() switchOn;\n',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^access^', '^places^']);
+  }
+
+  Future<void> test_internalContract() async {
+    // Arrange
+    final code = _accessFileOf(
+      accessFields:
+          '  String name;\n'
+          '  final Observable<bool> capability;\n'
+          '  final void Function() switchOn;\n',
+      annotation: '@Service(isInternal: true)',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
 }

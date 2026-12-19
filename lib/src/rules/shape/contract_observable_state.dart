@@ -33,9 +33,11 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
@@ -62,8 +64,18 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// }
 /// ```
 ///
-/// A getter gives an `Observable`, a `Stream` or a `Future`. Methods, which
-/// the app calls when it needs an answer, are not read.
+/// A getter gives an `Observable`, a `Stream` or a `Future`. Two kinds of
+/// getters are left alone, as they never change:
+///
+/// * a getter that every implementation keeps in a `final` or `late final`
+///   field, whose type is not a collection and has only `final` fields
+///   itself, down to the types of the package: an `Observable`, a function
+///   or a type of another package counts as fixed, as
+///   `late final CapabilityAccess access = CapabilityAccess(...)`;
+/// * every getter of an internal contract, `@Service(isInternal: true)`,
+///   which only other services read, never a screen.
+///
+/// Methods, which the app calls when it needs an answer, are not read.
 final class ContractObservableState extends AnalysisRule {
   /// The diagnostic: `{0}` is the getter, `{1}` the contract, `{2}` its
   /// type, `{3}` the observable that keeps it.
@@ -96,6 +108,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     for (final contract in ContractDeclaration.inUnit(node)) {
+      if (contract.services.every((service) => ServiceDeclaration.isInternal(service.element))) continue;
       for (final member in contract.members) {
         switch (member) {
           case MethodDeclaration(isGetter: true, isStatic: false, :final name, :final returnType):
@@ -118,8 +131,55 @@ final class _Visitor extends SimpleAstVisitor<void> {
     required Token at,
   }) {
     if (type == null || type is DynamicType || type is InvalidType || _isFollowed(type)) return;
+    if (_isFixed(contract: contract, name: name, type: type)) return;
     final arguments = <Object>[name, contract.name.lexeme, type.getDisplayString(), ServiceTypes.observableFor(type)];
     rule.reportAtToken(at, arguments: arguments);
+  }
+
+  /// Whether every service of [contract] keeps [name] in a `final` field,
+  /// set once, of a [type] that cannot change either: its value is the
+  /// same for as long as the service lives.
+  static bool _isFixed({required ContractDeclaration contract, required String name, required DartType type}) {
+    for (final service in contract.services) {
+      final field = service.element.getField(name);
+      if (field == null || !field.isOriginDeclaration || field.isStatic || !field.isFinal) return false;
+    }
+    final package = _packageOf(contract.element.library);
+    return package != null && _isImmutable(type: type, package: package, seen: <InterfaceElement>{});
+  }
+
+  /// Whether a value of [type] cannot change once built: a value of
+  /// `dart:core` that is not a collection, an observable, a function, a
+  /// type of another package, or a class or a record of [package] whose
+  /// fields are all `final` and of such types.
+  static bool _isImmutable({required DartType type, required String package, required Set<InterfaceElement> seen}) {
+    if (type is FunctionType || ServiceTypes.isObservable(type) || _isFollowed(type)) return true;
+    if (type is RecordType) {
+      return <DartType>[
+        for (final field in type.positionalFields) field.type,
+        for (final field in type.namedFields) field.type,
+      ].every((field) => _isImmutable(type: field, package: package, seen: seen));
+    }
+    if (type is! InterfaceType) return false;
+    if (type.isDartCoreIterable || type.isDartCoreList || type.isDartCoreSet || type.isDartCoreMap) return false;
+    final element = type.element;
+    if (_packageOf(element.library) != package) return true;
+    if (element is EnumElement || !seen.add(element)) return true;
+    for (final field in element.fields) {
+      if (field.isStatic || !field.isOriginDeclaration) continue;
+      if (!field.isFinal || !_isImmutable(type: field.type, package: package, seen: seen)) return false;
+    }
+    return true;
+  }
+
+  /// The package of [library], or null when it is not in a package.
+  static String? _packageOf(LibraryElement library) {
+    final uri = library.uri;
+    return uri.isScheme('package')
+        ? uri.pathSegments.first
+        : uri.isScheme('dart')
+        ? 'dart:${uri.path}'
+        : null;
   }
 
   static bool _isFollowed(DartType type) =>
