@@ -23,19 +23,19 @@ final class ChatServiceImpl extends ServiceImpl implements ChatService {
   void open(String room) => listenToCounts();
 
   @override
-  Future<void> init() async => listenToNetwork();
+  void init() => listenToNetwork();
 
   StreamSubscription<int>? _countsSub;
 }
 
 extension on ChatServiceImpl {
-  void listenToNetwork() =>
-      daemon.network.stream.listen((network) => _unread.value = network.isOnline ? _unread.value : 0);
-
   void listenToCounts() {
     _countsSub?.cancel();
     _countsSub = null;
 
     _countsSub = _counts.stream.listen((count) => _unread.value = count);
   }
+
+  void listenToNetwork() =>
+      daemon.network.stream.listen((network) => _unread.value = network.isOnline ? _unread.value : 0);
 }

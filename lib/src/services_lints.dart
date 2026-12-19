@@ -32,11 +32,15 @@ import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_n
 import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/jobs/add_job_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
+import 'package:fiber_services_lints/src/fixes/layout/order_contract_members.dart';
+import 'package:fiber_services_lints/src/fixes/layout/order_service_extension_members.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_impl_members.dart';
+import 'package:fiber_services_lints/src/fixes/layout/sort_service_dependencies.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/delete_service_constructor.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/fix_timer_field.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/write_hook_signature.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
 import 'package:fiber_services_lints/src/fixes/logs/rename_log_group.dart';
 import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
@@ -71,10 +75,13 @@ import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.d
 import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_annotation.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_in_service_file.dart';
+import 'package:fiber_services_lints/src/rules/layout/contract_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
 import 'package:fiber_services_lints/src/rules/layout/one_service_per_file.dart';
 import 'package:fiber_services_lints/src/rules/layout/only_service_files_in_src.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_dependency_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_extension_layout.dart';
+import 'package:fiber_services_lints/src/rules/layout/service_extension_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_file_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_impl_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.dart';
@@ -82,6 +89,7 @@ import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_hook_signature.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_init_only.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database_open.dart';
@@ -120,6 +128,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_getter_no_work.dart
 import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_mutable_state_observable.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_no_services_facade.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_no_shadowing.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_no_static_state.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_overrides_call_extension.dart';
@@ -166,6 +175,9 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServicePrivateConstants(), fixes: <FixFactory>[ToggleTopLevelPrivacy.new]),
   Lint(rule: ServiceEnumInItsFile(), fixes: <FixFactory>[ToggleTopLevelPrivacy.new]),
   Lint(rule: ServiceImplMemberOrder(), fixes: <FixFactory>[OrderServiceImplMembers.new]),
+  Lint(rule: ContractMemberOrder(), fixes: <FixFactory>[OrderContractMembers.new]),
+  Lint(rule: ServiceDependencyOrder(), fixes: <FixFactory>[SortServiceDependencies.new]),
+  Lint(rule: ServiceExtensionMemberOrder(), fixes: <FixFactory>[OrderServiceExtensionMembers.new]),
   Lint(rule: ServiceContractTypes()),
   Lint(rule: ReadOnlyObservableInContract(), fixes: <FixFactory>[UseReadOnlyObservable.new]),
   Lint(rule: ReadOnlyObservableFromService(), fixes: <FixFactory>[ReturnReadOnlyView.new]),
@@ -194,8 +206,10 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceGetterNoWork()),
   Lint(rule: ServiceMutableStateObservable()),
   Lint(rule: ServiceInitOnly()),
+  Lint(rule: ServiceHookSignature(), fixes: <FixFactory>[WriteHookSignature.new]),
   Lint(rule: ServiceNoEmptyInit(), fixes: <FixFactory>[RemoveEmptyInit.new]),
   Lint(rule: ServiceNoShadowing()),
+  Lint(rule: ServiceNoServicesFacade()),
   Lint(rule: ServiceOverrideSingleGuard()),
   Lint(rule: ServiceDocSentence(), fixes: <FixFactory>[EndDocSentence.new]),
   Lint(

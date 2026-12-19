@@ -17,7 +17,7 @@ final class MessageServiceImpl extends ServiceImpl implements MessageService {
   Observable<int> get pending => _pending.observable();
 
   @override
-  Future<void> init() async => listenToNetwork();
+  void init() => listenToNetwork();
 
   StreamSubscription<int>? _pendingSub;
 }

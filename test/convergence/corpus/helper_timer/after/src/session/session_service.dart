@@ -34,9 +34,9 @@ extension on SessionServiceImpl {
     _expiryTimer = null;
   }
 
-  Future<bool> saveToken(String value) => _token.set(value);
+  void createExpiryTimer(Duration lifetime) => _expiryTimer = Timer(lifetime, expire);
 
   void expire() => unawaited(_token.set(null));
 
-  void createExpiryTimer(Duration lifetime) => _expiryTimer = Timer(lifetime, expire);
+  Future<bool> saveToken(String value) => _token.set(value);
 }

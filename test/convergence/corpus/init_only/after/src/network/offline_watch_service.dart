@@ -8,7 +8,7 @@ final class OfflineWatchServiceImpl extends ServiceImpl implements OfflineWatchS
   final ObservableBoolean _isOffline = ObservableBoolean();
 
   @override
-  Future<void> init() async => listenToNetwork();
+  void init() => listenToNetwork();
 }
 
 extension on OfflineWatchServiceImpl {
