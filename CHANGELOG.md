@@ -6,7 +6,7 @@
   * `service_extension_member_order`: the helpers of the extension come in the order the class first calls them, its members read from the top, depth first, so a helper is followed by the helpers it calls and an `on<X>` comes right below its `listenTo<X>`; the helpers the class never calls come last. Its fix writes the helpers again in that order.
 * Adds `service_hook_signature`, a warning with a fix: `init()` is `void init() => ...` when nothing is awaited, `Future<void> init() => ...` for one step that is, and `Future<void> init() async { ... }` for several. `FutureOr<void>`, an `async` arrow, a block of one `await`, or a `void init()` whose arrow returns a `Future` are reported. Its fix writes the form, removing `async` and the `await` of a single step.
 * Adds `service_no_services_facade`, a warning without a fix: a file of `lib/src/` that declares a service or a job never reads `Services` or `FiberServices`, and a service receives the services it needs in its constructor. The `run` of a job is left alone, since the queue creates a job with no service to give it.
-* The convergence corpus has an `order` case.
+* The convergence corpus has an `order` case and runs on fiber_services 2.1.1.
 
 ## 2.0.0
 
