@@ -5,10 +5,7 @@ environment:
   sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
-  fiber_services:
-    git:
-      url: https://github.com/d-fiber/fiber_services.git
-      ref: 7b160bc
+  fiber_services: ^3.0.0
 
 hooks:
   user_defines:
