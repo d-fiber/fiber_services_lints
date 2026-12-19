@@ -1,3 +1,15 @@
+## 2.0.0
+
+* **Breaking:** follows fiber_services 2.0.0, where a service has no `dispose()` and lives as long as the app:
+  * Removes `service_closes_resources` and its fix: what a service opens stays open, and nothing releases it.
+  * `service_impl_member_order` orders the hooks of `ServiceImpl` without `dispose`: `init`, `log`, `analytika`, `daemon`, then the timers and the subscriptions.
+  * The fix of `service_overrides_call_extension` no longer gathers the cancels of `dispose()` into `cancelSubscriptions()`.
+* **Breaking:** follows fiber_log 2.0.0 and fiber_observable 2.0.0: a group of log messages is a class annotated with `@Log` (the `@LogMessages` of fiber_log 1 is still read), the free text of `Logan.info(...)` is reported by `typed_log_messages_only` like the one of `Log.info(...)` before, and `read_only_observable_from_service`, `read_only_observable_in_contract`, `observable_in_contract` and `contract_observable_state` ask for `observable()`, which the fixes now write, instead of `toObservable()`. The fix of `typed_log_messages_only` writes `@Log(tag: ...)`.
+* **Breaking:** `service_stream_subscription_field` keeps a subscription in a field only when it can run again. A service lives as long as the app, so a subscription that runs once, from `init()` or a `listenTo` that only `init()` calls, is never cancelled: it is kept in no field, `void listenToNetwork() => daemon.network.stream.listen(onNetwork);`. One that can run again, from a handler, an override the app calls or a `listenTo` called from there, is kept in `StreamSubscription<T>? _<what>Sub;` at the bottom of the class, and `service_stream_resubscribe` cancels it first. Two new fixes remove the field and the assignment of a subscription that runs once, or declare the field of one that can run again and write the subscription to it, adding or removing the import of `dart:async` as needed.
+* `service_file_order` places the jobs of a service file, the classes annotated with `@Job`, after its log messages and before its contract, in the order they were written; its fix moves a job with its doc comment and annotations.
+* Adds `service_init_only`, a warning without a fix: a service whose contract has no member and whose implementation holds nothing and only overrides `init()` is an `@Initialize()` function of `lib/init.dart`. A service that receives another service, keeps a field, overrides another member, declares a job in its file, or whose work reads `log`, `analytika` or `daemon`, is left alone.
+* The convergence corpus runs on fiber_services 2.0.0.
+
 ## 1.5.0
 
 * Adds three rules, each a warning with a fix:

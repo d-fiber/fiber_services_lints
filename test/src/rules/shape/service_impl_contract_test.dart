@@ -90,25 +90,6 @@ final class ServiceImplContractTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['ClockServiceImpl']);
   }
 
-  Future<void> test_implementsServiceImpl() async {
-    // Arrange
-    const code =
-        '${ServicesRuleTest.import}'
-        'abstract class ClockService {}\n'
-        '\n'
-        '@Service()\n'
-        'final class ClockServiceImpl extends ClockService implements ServiceImpl {\n'
-        '  @override\n'
-        '  Future<void> init() async {}\n'
-        '\n'
-        '  @override\n'
-        '  void dispose() {}\n'
-        '}\n';
-
-    // Assert
-    await assertInFile(file: _file, code: code, at: <String>['ClockServiceImpl']);
-  }
-
   Future<void> test_notAService() async {
     // Arrange
     const code = 'abstract interface class ClockService {}\n\nfinal class FakeClock implements ClockService {}\n';

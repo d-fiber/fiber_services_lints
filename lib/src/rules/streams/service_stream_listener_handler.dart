@@ -51,7 +51,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 ///   void showUser(User user) => _user.value = user;
 ///
-///   void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+///   void listenToNetwork() => daemon.network.stream.listen((network) {
 ///     for (final task in _tasks.value) { ... }
 ///   });
 /// }
@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// extension on SyncServiceImpl {
 ///   void listenToUser() => _userSub = sdk.user.listen((user) => _user.value = user);
 ///
-///   void listenToNetwork() => _networkSub = daemon.network.stream.listen(onNetwork);
+///   void listenToNetwork() => daemon.network.stream.listen(onNetwork);
 ///
 ///   void onNetwork(NetworkState network) {
 ///     for (final task in _tasks.value) { ... }

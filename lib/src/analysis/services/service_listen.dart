@@ -39,10 +39,10 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 ///
 /// ```dart
 /// extension on SyncServiceImpl {
-///   void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+///   void listenToNetwork() => daemon.network.stream.listen((network) {
 ///     _userSub?.cancel();
 ///     _userSub = null;
-///     _userSub = sdk.user.listen(showUser); // nested in the handler of _networkSub
+///     _userSub = sdk.user.listen(showUser); // nested in the handler of listenToNetwork
 ///   });
 /// }
 /// ```

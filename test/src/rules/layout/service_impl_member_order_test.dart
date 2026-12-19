@@ -70,7 +70,7 @@ abstract interface class TaskService {
 
   static const String _init = '  @override\n  Future<void> init() async {}\n';
 
-  static const String _dispose = '  @override\n  void dispose() {}\n';
+  static const String _timer = '  Timer? _syncTimer;\n';
 
   static const String _subscription = '  StreamSubscription<int>? _countSub;\n';
 
@@ -83,6 +83,7 @@ abstract interface class TaskService {
   /// The file whose `TaskServiceImpl` declares [members], each separated by
   /// a blank line.
   static String _fileOf(List<String> members) =>
+      "${members.any((member) => member.contains('Timer') || member.contains('Stream')) ? "import 'dart:async';\n\n" : ''}"
       '${ServicesRuleTest.import}$_contract'
       '@Service()\n'
       'final class TaskServiceImpl extends ServiceImpl implements TaskService {\n'
@@ -91,7 +92,7 @@ abstract interface class TaskService {
 
   Future<void> test_inOrder() async {
     // Arrange
-    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _init, _dispose]);
+    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _init, _timer]);
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -109,7 +110,7 @@ abstract interface class TaskService {
       _remove,
       '  @override\n  String toString() => "tasks";\n',
       _init,
-      _dispose,
+      _timer,
     ]);
 
     // Assert
@@ -134,17 +135,35 @@ abstract interface class TaskService {
 
   Future<void> test_subscriptionLast() async {
     // Arrange
-    final code =
-        "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _init, _dispose, _subscription])}";
+    final code = _fileOf(<String>[
+      _dependency,
+      _constructor,
+      _field,
+      _count,
+      _add,
+      _remove,
+      _init,
+      _timer,
+      _subscription,
+    ]);
 
     // Assert
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_subscriptionAboveDisposeIsLeftToItsOwnRule() async {
+  Future<void> test_subscriptionAboveTheTimerIsLeftToItsOwnRule() async {
     // Arrange
-    final code =
-        "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _field, _subscription, _count, _add, _remove, _init, _dispose])}";
+    final code = _fileOf(<String>[
+      _dependency,
+      _constructor,
+      _field,
+      _subscription,
+      _count,
+      _add,
+      _remove,
+      _init,
+      _timer,
+    ]);
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -178,9 +197,9 @@ abstract interface class TaskService {
     );
   }
 
-  Future<void> test_disposeAboveInit() async {
+  Future<void> test_timerAboveInit() async {
     // Arrange
-    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _dispose, _init]);
+    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _timer, _init]);
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^init^()']);
@@ -214,7 +233,7 @@ abstract interface class TaskService {
     // Arrange
     final code = _fileOf(<String>[
       '  late final int _database;\n  int _count = 0;\n',
-      _dispose,
+      _timer,
       _constructor,
       _remove,
       _init,
@@ -238,24 +257,20 @@ abstract interface class TaskService {
         _add,
         _remove,
         _init,
-        _dispose,
+        _timer,
       ]),
     );
   }
 
   Future<void> test_fixKeepsTheSubscriptionsLast() async {
     // Arrange
-    final code =
-        "import 'dart:async';\n\n${_fileOf(<String>[_subscription, _dependency, _constructor, _count, _add, _remove, _dispose, _init])}";
+    final code = _fileOf(<String>[_subscription, _dependency, _constructor, _count, _add, _remove, _timer, _init]);
     final unit = await resolve(file: _file, code: code);
 
     // Act
     final fixed = await FixRunner(unit).fix(OrderServiceImplMembers.new);
 
     // Assert
-    expect(
-      fixed,
-      "import 'dart:async';\n\n${_fileOf(<String>[_dependency, _constructor, _count, _add, _remove, _init, _dispose, _subscription])}",
-    );
+    expect(fixed, _fileOf(<String>[_dependency, _constructor, _count, _add, _remove, _init, _timer, _subscription]));
   }
 }

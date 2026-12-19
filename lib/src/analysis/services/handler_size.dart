@@ -40,7 +40,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// _userSub = sdk.user.listen((user) => _user.value = user);
 ///
 /// // complex: a method of the extension
-/// _networkSub = daemon.network.stream.listen(syncWhenOnline);
+/// daemon.network.stream.listen(syncWhenOnline);
 /// ```
 ///
 /// A handler is simple when it holds at most [maxSimpleStatements]

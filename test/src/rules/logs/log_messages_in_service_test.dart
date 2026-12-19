@@ -41,7 +41,7 @@ void main() {
 @reflectiveTest
 final class LogMessagesInServiceTest extends ServicesRuleTest {
   static const String _logs = '''
-@LogMessages(tag: 'sync')
+@Log(tag: 'sync')
 abstract final class SyncLogs {
   @InfoLog('Tasks synced.')
   void synced();
@@ -104,7 +104,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_logs\n\n'
-        "@LogMessages(tag: 'tasks')\n"
+        "@Log(tag: 'tasks')\n"
         'abstract final class TaskLogs {}\n';
 
     // Assert
@@ -115,7 +115,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
     // Arrange
     const code =
         '${ServicesRuleTest.import}$_logs\n\n'
-        "@LogMessages(tag: 'network')\n"
+        "@Log(tag: 'network')\n"
         'abstract final class NetworkLogs {}\n\n'
         '$_contract\n\n$_service\n';
 

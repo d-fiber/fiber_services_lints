@@ -68,7 +68,7 @@ final class ReadOnlyObservableFromServiceTest extends ServicesRuleTest {
       members:
           '  final ObservableBoolean _isSyncing = ObservableBoolean();\n\n'
           '  @override\n'
-          '  Observable<bool> get isSyncing => _isSyncing.toObservable();\n',
+          '  Observable<bool> get isSyncing => _isSyncing.observable();\n',
     );
 
     // Assert
@@ -123,7 +123,7 @@ final class ReadOnlyObservableFromServiceTest extends ServicesRuleTest {
         members:
             '  final ObservableBoolean _isSyncing = ObservableBoolean();\n\n'
             '  @override\n'
-            '  Observable<bool> get isSyncing => _isSyncing.toObservable();\n',
+            '  Observable<bool> get isSyncing => _isSyncing.observable();\n',
       ),
     );
   }
@@ -148,7 +148,7 @@ final class ReadOnlyObservableFromServiceTest extends ServicesRuleTest {
         members:
             '  final ObservableBoolean _isSyncing = ObservableBoolean();\n\n'
             '  @override\n'
-            '  Observable<bool> get isSyncing => (_isSyncing as ObservableBoolean).toObservable();\n',
+            '  Observable<bool> get isSyncing => (_isSyncing as ObservableBoolean).observable();\n',
       ),
     );
   }

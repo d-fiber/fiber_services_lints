@@ -67,7 +67,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
         'const int maxTitle = 120;\n'
         'final Duration _timeout = Duration(seconds: 1);\n'
         '\n'
-        "@LogMessages(tag: 'tasks')\n"
+        "@Log(tag: 'tasks')\n"
         'abstract final class TaskLogs {\n'
         "  @InfoLog('Task added.')\n"
         '  void added();\n'

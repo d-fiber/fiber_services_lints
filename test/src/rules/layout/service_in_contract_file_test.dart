@@ -82,28 +82,6 @@ abstract interface class ClockService {
     await assertInFile(file: 'src/clock/system_clock_service.dart', code: code, at: <String>['SystemClockService']);
   }
 
-  Future<void> test_abstractSuperclassInAnotherFile() async {
-    // Arrange
-    write(file: 'src/clock/clock_service.dart', code: 'abstract class ClockService {\n  DateTime now();\n}\n');
-    const code =
-        '${ServicesRuleTest.import}'
-        "import 'clock_service.dart';\n\n"
-        '@Service()\n'
-        'final class SystemClockService extends ClockService implements ServiceImpl {\n'
-        '  @override\n'
-        '  DateTime now() => DateTime.now();\n'
-        '\n'
-        '  @override\n'
-        '  Future<void> init() async {}\n'
-        '\n'
-        '  @override\n'
-        '  void dispose() {}\n'
-        '}\n';
-
-    // Assert
-    await assertInFile(file: 'src/clock/system_clock_service.dart', code: code, at: <String>['SystemClockService']);
-  }
-
   Future<void> test_everyImplementationInAnotherFile() async {
     // Arrange
     write(file: 'src/clock/clock_service.dart', code: _contract);

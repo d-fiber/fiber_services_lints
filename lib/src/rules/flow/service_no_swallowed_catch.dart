@@ -138,9 +138,14 @@ final class _Handling extends RecursiveAstVisitor<void> {
   @override
   void visitThrowExpression(ThrowExpression node) => isHandled = true;
 
+  /// The names that write a log: the `log` of the service, and `Logan` or
+  /// the `Log` of fiber_log 1.
+  static const List<String> _loggers = <String>['log', 'Logan', 'Log'];
+
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    if ((node.name == 'log' || node.name == 'Log') && !node.inDeclarationContext()) isHandled = true;
+    if (!_loggers.contains(node.name) || node.inDeclarationContext()) return;
+    isHandled = true;
   }
 
   @override

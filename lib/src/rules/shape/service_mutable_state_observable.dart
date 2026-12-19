@@ -36,7 +36,6 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
-import 'package:fiber_services_lints/src/analysis/services/owned_resource.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
@@ -173,7 +172,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
       ServiceTypes.isPreference(type) ||
       ServiceScope.isDartType(type, 'StreamSubscription') ||
       ServiceScope.isDartType(type, 'Timer') ||
-      OwnedResource.isResource(type);
+      ServiceTypes.isResource(type);
 }
 
 /// Finds the fields changed in place, with the first method that changes

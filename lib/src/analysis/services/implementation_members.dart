@@ -56,14 +56,14 @@ enum ImplementationPart {
   /// moves to the extension of the service.
   helper('a helper'),
 
-  /// An override of a hook of `ServiceImpl`, such as `init` or `dispose`.
+  /// An override of a hook of `ServiceImpl`, such as `init` or `log`.
   lifecycle("a hook of 'ServiceImpl'"),
 
   /// A field that keeps a `Timer`, `_expiryTimer`, below the hooks.
   timer('a timer'),
 
-  /// A field that keeps a subscription to a stream, `_networkSub`, which
-  /// comes last, below `dispose`.
+  /// A field that keeps a subscription to a stream, `_pendingSub`, which
+  /// comes last, below the timers.
   subscription('a subscription to a stream');
 
   /// How a diagnostic names the part.
@@ -91,7 +91,7 @@ final class MisplacedMember {
 /// The members of the implementation of a service, in the order the class
 /// declares them: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order of the contract,
-/// then the hooks of `ServiceImpl`, `init` first and `dispose` last, its
+/// then the hooks of `ServiceImpl`, `init` first, its
 /// timers, and its subscriptions to streams at the very bottom. Its helpers live in the
 /// unnamed extension right below it.
 ///
@@ -110,12 +110,9 @@ final class MisplacedMember {
 ///   @override
 ///   Future<void> init() async { ... } // ImplementationPart.lifecycle
 ///
-///   @override
-///   Future<void> dispose() async { ... } // ImplementationPart.lifecycle
-///
 ///   Timer? _reloadTimer; // ImplementationPart.timer
 ///
-///   StreamSubscription<bool>? _networkSub; // ImplementationPart.subscription
+///   StreamSubscription<bool>? _pendingSub; // ImplementationPart.subscription
 /// }
 ///
 /// extension on TaskServiceImpl {
@@ -124,9 +121,8 @@ final class MisplacedMember {
 /// ```
 final class ImplementationMembers {
   /// The hooks of `ServiceImpl` a service overrides, in the order the class
-  /// declares them: `init` first, what the service reads in between, and
-  /// `dispose` last.
-  static const List<String> hooks = <String>['init', 'log', 'analytika', 'daemon', 'dispose'];
+  /// declares them: `init` first, then what the service reads.
+  static const List<String> hooks = <String>['init', 'log', 'analytika', 'daemon'];
 
   /// The members of the class, in the order of the file.
   final List<ClassMember> members;

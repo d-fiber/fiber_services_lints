@@ -35,7 +35,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 /// with the three statements `service_stream_resubscribe` asks, in order:
 ///
 /// ```dart
-/// _networkSub = daemon.network.stream.listen((network) {
+/// daemon.network.stream.listen((network) {
 ///   _userSub?.cancel();
 ///   _userSub = null;
 ///   _userSub = sdk.user.listen(showUser);

@@ -47,7 +47,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Bad:
 ///
 /// ```dart
-/// void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+/// void listenToNetwork() => daemon.network.stream.listen((network) {
 ///   _userSub = sdk.user.listen(showUser);
 /// });
 /// ```
@@ -55,7 +55,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+/// void listenToNetwork() => daemon.network.stream.listen((network) {
 ///   _userSub?.cancel();
 ///   _userSub = null;
 ///   _userSub = sdk.user.listen(showUser);

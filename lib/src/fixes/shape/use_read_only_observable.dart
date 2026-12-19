@@ -41,7 +41,7 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_con
 /// ObservableBoolean get isSyncing; // becomes Observable<bool> get isSyncing;
 /// ```
 ///
-/// The implementation then returns `toObservable()`, by hand.
+/// The implementation then returns `observable()`, by hand.
 final class UseReadOnlyObservable extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind(

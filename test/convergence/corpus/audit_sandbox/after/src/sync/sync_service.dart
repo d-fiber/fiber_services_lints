@@ -23,7 +23,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   final StreamController<int> _counts = StreamController<int>.broadcast();
 
   @override
-  Observable<bool> get isSyncing => _isSyncing.toObservable();
+  Observable<bool> get isSyncing => _isSyncing.observable();
 
   @override
   Stream<int> get counts => readCounts();
@@ -45,13 +45,6 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
     }
   }
 
-  @override
-  Future<void> dispose() async {
-    cancelSyncTimer();
-    await closeIsSyncing();
-    await closeCounts();
-  }
-
   Timer? _syncTimer;
 }
 
@@ -67,10 +60,4 @@ extension on SyncServiceImpl {
   void createSyncTimer() => _syncTimer = Timer.periodic(const Duration(minutes: 5), (_) => sync());
 
   Future<DeviceNetwork?> readNetwork() => daemon.network.read();
-
-  Future<void> closeIsSyncing() => _isSyncing.close();
-
-  void cancelSyncTimer() => _syncTimer?.cancel();
-
-  Future<void> closeCounts() => _counts.close();
 }

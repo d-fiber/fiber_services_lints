@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dar
 /// value `T`. A stream alone, with no value next to it, is not reported.
 /// The quick fix changes the contract only: the implementation then keeps
 /// a private observable, such as an `ObservableBoolean`, and returns its
-/// `toObservable()`.
+/// `observable()`.
 final class ObservableInContract extends AnalysisRule {
   /// The diagnostic: `{0}` is the value, `{1}` the stream, `{2}` the type.
   static const LintCode code = LintCode(
@@ -71,7 +71,7 @@ final class ObservableInContract extends AnalysisRule {
     "'{0}' and '{1}' give the same state as a value and as a stream: give one 'Observable<{2}> get {0}' instead.",
     correctionMessage:
         "Replace both by 'Observable<{2}> get {0};', then make the implementation keep a private observable and "
-        "return its 'toObservable()', whose 'value' and 'stream' replace them.",
+        "return its 'observable()', whose 'value' and 'stream' replace them.",
     severity: DiagnosticSeverity.WARNING,
   );
 

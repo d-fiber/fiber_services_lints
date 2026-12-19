@@ -155,8 +155,7 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
       '  @override\n'
       '  Future<void> init() async {}\n'
       '\n'
-      '  @override\n'
-      '  Future<void> dispose() async {\n'
+      '  void reset() {\n'
       '    _count = 0;\n'
       '  }\n',
     );

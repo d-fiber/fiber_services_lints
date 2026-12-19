@@ -40,10 +40,10 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A warning on a member of a service written out of the order of an
 /// implementation: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order the contract
-/// declares them, the hooks of `ServiceImpl`, `init` first and `dispose`
-/// last, then the fields that keep a subscription to a stream. What the
+/// declares them, the hooks of `ServiceImpl`, `init` first, the timers,
+/// then the fields that keep a subscription to a stream. What the
 /// service needs reads first, next to the constructor that receives it,
-/// the members read as the contract does, how the service starts and ends,
+/// the members read as the contract does, how the service starts,
 /// and the subscriptions it holds while it runs close the class.
 ///
 /// Bad:
@@ -97,7 +97,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The hooks of `ServiceImpl` come in the order `init`, `log`,
-/// `analytika`, `daemon`, `dispose`. A member written below one that comes
+/// `analytika`, `daemon`. A member written below one that comes
 /// after it is reported, with the first such member. The order of the
 /// contract is read when the contract is declared in the same file; an
 /// override of another supertype, such as `toString`, comes after the
@@ -114,7 +114,7 @@ final class ServiceImplMemberOrder extends AnalysisRule {
     "'{0}' is {1}, so it comes above '{2}'.",
     correctionMessage:
         'Order the class: the fields its constructor sets, its constructors, its other fields, the members of its '
-        "contract in the order of the contract, 'init' and 'dispose', then its subscriptions to streams.",
+        "contract in the order of the contract, 'init' and the other hooks, its timers, then its subscriptions to streams.",
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -124,7 +124,7 @@ final class ServiceImplMemberOrder extends AnalysisRule {
         name: 'service_impl_member_order',
         description:
             'A service declares the fields its constructor sets, its constructors, its other fields, the members of '
-            "its contract in their order, 'init' and 'dispose', then its subscriptions.",
+            "its contract in their order, 'init' and the other hooks, its timers, then its subscriptions.",
       );
 
   @override

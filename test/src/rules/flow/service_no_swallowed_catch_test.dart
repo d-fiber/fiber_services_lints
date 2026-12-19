@@ -48,14 +48,13 @@ import 'dart:async';
 
 import 'package:fiber_log/fiber_log.dart';
 
-abstract class ServiceImpl {
+abstract base class ServiceImpl {
   const ServiceImpl();
 
   LogWriter get log => const LogWriter();
 
-  Future<void> init() async {}
+  FutureOr<void> init() {}
 
-  FutureOr<void> dispose() {}
 }
 ''';
 

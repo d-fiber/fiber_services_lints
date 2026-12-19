@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// A constructor thrown as an `Error` or an `Exception`, a `const`
 /// constructor, an enum value and a `static const` are written in place,
 /// as literals are. A getter that only exposes a field, `=> _tasks` or
-/// `=> _tasks.toObservable()`, is not read.
+/// `=> _tasks.observable()`, is not read.
 final class OverrideWork {
   /// The names of the getters of `ServiceImpl` that write or read outside
   /// the service, which a diagnostic names as they are.
@@ -116,7 +116,7 @@ final class OverrideWork {
     final expression = body.expression;
     if (expression is SimpleIdentifier) return true;
     return expression is MethodInvocation &&
-        expression.methodName.name == 'toObservable' &&
+        (expression.methodName.name == 'observable' || expression.methodName.name == 'toObservable') &&
         expression.argumentList.arguments.isEmpty &&
         expression.target is SimpleIdentifier;
   }

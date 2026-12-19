@@ -31,13 +31,13 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
-/// A hook of an implementation, such as `init` or `dispose`, read with the
+/// A hook of an implementation, such as `init`, read with the
 /// helpers it calls: the methods of the unnamed extension below the class
 /// that its body calls by name, and those they call in turn.
 ///
-/// The rules that ask a hook to do something, set a `late` field in
-/// `init()` or release a resource in `dispose()`, read these bodies, so the
-/// work can move to a helper with a name:
+/// The rules that ask a hook to do something, such as set a `late` field
+/// in `init()`, read these bodies, so the work can move to a helper with a
+/// name:
 ///
 /// ```dart
 /// @override

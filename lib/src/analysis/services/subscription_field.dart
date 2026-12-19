@@ -44,10 +44,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// @Service()
 /// final class SyncServiceImpl extends ServiceImpl implements SyncService {
 ///   ...
-///   @override
-///   Future<void> dispose() => cancelSubscriptions();
-///
-///   StreamSubscription<NetworkState>? _networkSub;
+///   StreamSubscription<User>? _userSub;
 /// }
 /// ```
 final class SubscriptionField {

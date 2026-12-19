@@ -1,6 +1,16 @@
 import 'package:fiber_services/fiber_services.dart';
 import 'package:services/src/sync/sync_service.dart';
 
+@Job('upload_task')
+final class UploadTask extends JobTask {
+  final String title;
+
+  const UploadTask(this.title);
+
+  @override
+  Future<JobOutcome> run(JobContext context) async => const JobOutcome.done();
+}
+
 /// The tasks of the user.
 abstract interface class TaskService {
   /// Adds a task.
@@ -24,14 +34,4 @@ extension on TaskServiceImpl {
   Future<void> runSync() => _sync.sync();
 
   Future<JobId> enqueueUploadTask(String title) => Jobs.enqueue(task: UploadTask(title));
-}
-
-@Job('upload_task')
-final class UploadTask extends JobTask {
-  final String title;
-
-  const UploadTask(this.title);
-
-  @override
-  Future<JobOutcome> run(JobContext context) async => const JobOutcome.done();
 }

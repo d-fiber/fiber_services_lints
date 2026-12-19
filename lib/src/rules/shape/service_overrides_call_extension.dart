@@ -79,7 +79,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// }
 /// ```
 ///
-/// An override, `init` and `dispose` included, calls the members of the
+/// An override, `init` included, calls the members of the
 /// extension, and uses its parameters, its local variables, `if`, `return`,
 /// `throw` and literals. It reports a field of the class, `log`,
 /// `analytika` and `daemon` included, a preference, a top-level variable or
@@ -88,7 +88,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `throw TaskTitleEmptyError()`, a `const` constructor, an enum value and
 /// a `static const` or a top-level `const` are written in place, as
 /// literals are. A getter that only exposes a field,
-/// `=> _tasks.toObservable()`, is not read.
+/// `=> _tasks.observable()`, is not read.
 ///
 /// One diagnostic is reported per statement, on the first work it holds.
 /// The quick fix moves the statement into a new method of the extension,

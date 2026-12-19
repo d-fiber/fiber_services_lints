@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Bad:
 ///
 /// ```dart
-/// @LogMessages(tag: 'tasks')
+/// @Log(tag: 'tasks')
 /// abstract final class TodoLogs { ... }
 ///
 /// abstract interface class TaskService { ... }
@@ -54,7 +54,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// @LogMessages(tag: 'task')
+/// @Log(tag: 'task')
 /// abstract final class TaskLogs { ... }
 ///
 /// abstract interface class TaskService { ... }

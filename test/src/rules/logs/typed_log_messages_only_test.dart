@@ -58,14 +58,13 @@ import 'dart:async';
 
 import 'package:fiber_log/fiber_log.dart';
 
-abstract class ServiceImpl {
+abstract base class ServiceImpl {
   const ServiceImpl();
 
   LogWriter get log => const LogWriter();
 
-  Future<void> init() async {}
+  FutureOr<void> init() {}
 
-  FutureOr<void> dispose() {}
 }
 ''';
 
@@ -92,7 +91,7 @@ abstract class ServiceImpl {
       '}\n';
 
   static const String _group =
-      "@LogMessages(tag: 'payment')\n"
+      "@Log(tag: 'payment')\n"
       'abstract final class PaymentLogs {\n'
       "  @InfoLog('Paid.')\n"
       '  void paid();\n'
@@ -112,19 +111,19 @@ abstract class ServiceImpl {
 
   Future<void> test_freeTextOfTheWriterAndOfLog() async {
     // Arrange
-    final code = _fileOf("    log.info(message: 'Paying.');\n    Log.info(message: 'Paid.');\n");
+    final code = _fileOf("    log.info(message: 'Paying.');\n    Logan.info(message: 'Paid.');\n");
 
     // Assert
     await assertInFile(
       file: _file,
       code: code,
-      at: <String>["^log.info(message: 'Paying.')^", "^Log.info(message: 'Paid.')^"],
+      at: <String>["^log.info(message: 'Paying.')^", "^Logan.info(message: 'Paid.')^"],
     );
   }
 
   Future<void> test_freeTextOutsideSrc() async {
     // Arrange
-    const code = "import 'package:fiber_log/fiber_log.dart';\n\nvoid report() => Log.info(message: 'Paid.');\n";
+    const code = "import 'package:fiber_log/fiber_log.dart';\n\nvoid report() => Logan.info(message: 'Paid.');\n";
 
     // Assert
     await assertInFile(file: 'models/payments/report.dart', code: code);
@@ -155,7 +154,7 @@ abstract class ServiceImpl {
 
   Future<void> test_fixCreatesTheGroupAndItsPart() async {
     // Arrange
-    final code = _fileOf("    Log.info(message: 'Paid.');\n    log.error(message: 'Paid.', error: amountCents);\n");
+    final code = _fileOf("    Logan.info(message: 'Paid.');\n    log.error(message: 'Paid.', error: amountCents);\n");
     final unit = await resolve(file: _file, code: code);
 
     // Act
@@ -166,7 +165,7 @@ abstract class ServiceImpl {
       fixed,
       startsWith(
         "${_imports.trimRight()}\n\npart '../../gen/log/payments/payment_service.g.dart';\n\n"
-        "@LogMessages(tag: 'payment')\n"
+        "@Log(tag: 'payment')\n"
         'abstract final class PaymentLogs {\n'
         "  @InfoLog('Paid.')\n"
         '  void paid();\n'

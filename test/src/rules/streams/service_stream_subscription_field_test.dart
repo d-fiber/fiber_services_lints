@@ -26,8 +26,9 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
-
+import 'package:fiber_services_lints/src/fixes/streams/drop_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/fix_subscription_field.dart';
+import 'package:fiber_services_lints/src/fixes/streams/keep_subscription_in_field.dart';
 import 'package:fiber_services_lints/src/rules/streams/service_stream_subscription_field.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
@@ -46,10 +47,19 @@ void main() {
 final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   static const String _hooks =
       '  @override\n'
-      '  Future<void> init() async => listenToNetwork();\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> dispose() async => _networkSub?.cancel();\n';
+      '  void init() => listenToNetwork();\n';
+
+  /// `listenToNetwork`, called once from `init()`, whose handler calls
+  /// `listenToUser`, which runs again on each value.
+  static String _again({required String user, String fields = ''}) => StreamServiceFile.of(
+    '$_hooks$fields',
+    extension:
+        '  void listenToNetwork() => _network.stream.listen(onNetwork);\n'
+        '\n'
+        '  void onNetwork(bool isOnline) => listenToUser();\n'
+        '\n'
+        '$user',
+  );
 
   @override
   void setUp() {
@@ -57,7 +67,18 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  Future<void> test_privateNullableAndLast() async {
+  Future<void> test_runsOnceInNoField() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      _hooks,
+      extension: '  void listenToNetwork() => _network.stream.listen(print);\n',
+    );
+
+    // Assert
+    await assertInFile(file: StreamServiceFile.path, code: code);
+  }
+
+  Future<void> test_runsOnceInAField() async {
     // Arrange
     final code = StreamServiceFile.of(
       '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
@@ -65,43 +86,174 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     );
 
     // Assert
-    await assertInFile(file: StreamServiceFile.path, code: code);
-  }
-
-  Future<void> test_keptNowhere() async {
-    // Arrange
-    final code = StreamServiceFile.of(
-      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
-      extension:
-          '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n'
-          '\n'
-          '  void listenToUser() => _user.stream.listen(print);\n',
+    await assertInFile(
+      file: StreamServiceFile.path,
+      code: code,
+      at: <String>['StreamSubscription<bool>? ^_networkSub^;'],
     );
-
-    // Assert
-    await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
   }
 
-  Future<void> test_badlyNamedLateAndAbove() async {
+  Future<void> test_runsOnceFromInitInAField() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '  late StreamSubscription<bool> _networkChanges;\n\n${_hooks.replaceAll('_networkSub?', '_networkChanges')}',
-      extension: '  void listenToNetwork() => _networkChanges = _network.stream.listen(print);\n',
+      '  @override\n'
+      '  void init() {\n'
+      '    _networkSub = _network.stream.listen(print);\n'
+      '  }\n'
+      '\n'
+      '  StreamSubscription<bool>? _networkSub;\n',
     );
 
     // Assert
     await assertInFile(
       file: StreamServiceFile.path,
       code: code,
-      at: <String>['StreamSubscription<bool> ^_networkChanges^;'],
+      at: <String>['StreamSubscription<bool>? ^_networkSub^;'],
+    );
+  }
+
+  Future<void> test_runsAgainInAField() async {
+    // Arrange
+    final code = _again(
+      user: '  void listenToUser() => _userSub = _user.stream.listen(print);\n',
+      fields: '\n  StreamSubscription<bool>? _userSub;\n',
+    );
+
+    // Assert
+    await assertInFile(file: StreamServiceFile.path, code: code);
+  }
+
+  Future<void> test_runsAgainInNoField() async {
+    // Arrange
+    final code = _again(user: '  void listenToUser() => _user.stream.listen(print);\n');
+
+    // Assert
+    await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
+  }
+
+  Future<void> test_overrideRunsAgain() async {
+    // Arrange
+    final code = StreamServiceFile.of('  void watch() => _user.stream.listen(print);\n');
+
+    // Assert
+    await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
+  }
+
+  Future<void> test_runsAgainBadlyNamedLateAndAbove() async {
+    // Arrange
+    final code = _again(
+      user: '  void listenToUser() => _userChanges = _user.stream.listen(print);\n',
+      fields: '\n  late StreamSubscription<bool> _userChanges;\n\n  int get count => 0;\n',
+    );
+
+    // Assert
+    await assertInFile(
+      file: StreamServiceFile.path,
+      code: code,
+      at: <String>['StreamSubscription<bool> ^_userChanges^;'],
+    );
+  }
+
+  Future<void> test_messagesNameTheCode() async {
+    // Arrange
+    final once = await resolve(
+      file: StreamServiceFile.path,
+      code: StreamServiceFile.of(
+        '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+        extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
+      ),
+    );
+    final again = await resolve(
+      file: 'src/sync/other.dart',
+      code: _again(user: '  void listenToUser() => _user.stream.listen(print);\n'),
+    );
+
+    // Act
+    final onceDiagnostic = once.diagnostics
+        .where((diagnostic) => diagnostic.diagnosticCode.lowerCaseName == 'service_stream_subscription_field')
+        .single;
+    final againDiagnostic = again.diagnostics
+        .where((diagnostic) => diagnostic.diagnosticCode.lowerCaseName == 'service_stream_subscription_field')
+        .single;
+
+    // Assert
+    expect(
+      onceDiagnostic.message,
+      "'_networkSub' keeps the subscription of 'listenToNetwork', which runs once: a subscription that runs once is "
+      'never cancelled, so it is kept in no field.',
+    );
+    expect(onceDiagnostic.correctionMessage, "Remove '_networkSub' and its assignment.");
+    expect(
+      againDiagnostic.message,
+      "The subscription of 'listenToUser' can run again and is kept in no field: a subscription that can run again "
+      'is kept in a field, to cancel it before it subscribes again.',
+    );
+    expect(
+      againDiagnostic.correctionMessage,
+      "Declare 'StreamSubscription<T>? _userSub;' at the bottom of 'SyncServiceImpl', and write the subscription to "
+      'it.',
+    );
+  }
+
+  Future<void> test_fixDropsTheFieldOfASubscriptionThatRunsOnce() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+      extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
+    );
+    final unit = await resolve(file: StreamServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(DropSubscriptionField.new);
+
+    // Assert
+    expect(
+      fixed,
+      StreamServiceFile.of(_hooks, extension: '  void listenToNetwork() => _network.stream.listen(print);\n'),
+    );
+  }
+
+  Future<void> test_fixLeavesAFieldReadElsewhere() async {
+    // Arrange
+    final code = StreamServiceFile.of(
+      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+      extension:
+          '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n'
+          '\n'
+          '  void cancelNetwork() => _networkSub?.cancel();\n',
+    );
+    final unit = await resolve(file: StreamServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(DropSubscriptionField.new);
+
+    // Assert
+    expect(fixed, code);
+  }
+
+  Future<void> test_fixKeepsASubscriptionThatRunsAgain() async {
+    // Arrange
+    final code = _again(user: '  void listenToUser() => _user.stream.listen(print);\n');
+    final unit = await resolve(file: StreamServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(KeepSubscriptionInField.new);
+
+    // Assert
+    expect(
+      fixed,
+      _again(
+        user: '  void listenToUser() => _userSub = _user.stream.listen(print);\n',
+        fields: '\n  StreamSubscription<bool>? _userSub;\n',
+      ),
     );
   }
 
   Future<void> test_fixRenamesMakesNullableAndMovesDown() async {
     // Arrange
-    final code = StreamServiceFile.of(
-      '  late StreamSubscription<bool> _networkChanges;\n\n${_hooks.replaceAll('_networkSub', '_networkChanges')}',
-      extension: '  void listenToNetwork() => _networkChanges = _network.stream.listen(print);\n',
+    final code = _again(
+      user: '  void listenToUser() => _userChanges = _user.stream.listen(print);\n',
+      fields: '\n  late StreamSubscription<bool> _userChanges;\n\n  int get count => 0;\n',
     );
     final unit = await resolve(file: StreamServiceFile.path, code: code);
 
@@ -111,21 +263,21 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     // Assert
     expect(
       fixed,
-      StreamServiceFile.of(
-        '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
-        extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
+      _again(
+        user: '  void listenToUser() => _userSub = _user.stream.listen(print);\n',
+        fields: '\n  int get count => 0;\n\n  StreamSubscription<bool>? _userSub;\n',
       ),
     );
   }
 
   Future<void> test_fixReadsTheFieldWithQuestionMarks() async {
     // Arrange
-    final code = StreamServiceFile.of(
-      '  late StreamSubscription<bool> _networkSub;\n\n$_hooks',
-      extension:
-          '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n'
+    final code = _again(
+      user:
+          '  void listenToUser() => _userSub = _user.stream.listen(print);\n'
           '\n'
-          '  Future<void> cancelNetwork() => _networkSub.cancel();\n',
+          '  Future<void> cancelUser() => _userSub.cancel();\n',
+      fields: '\n  late StreamSubscription<bool> _userSub;\n\n  int get count => 0;\n',
     );
     final unit = await resolve(file: StreamServiceFile.path, code: code);
 
@@ -133,6 +285,6 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     final fixed = await FixRunner(unit).fix(FixSubscriptionField.new);
 
     // Assert
-    expect(fixed, contains('  Future<void> cancelNetwork() async => _networkSub?.cancel();\n'));
+    expect(fixed, contains('  Future<void> cancelUser() async => _userSub?.cancel();\n'));
   }
 }

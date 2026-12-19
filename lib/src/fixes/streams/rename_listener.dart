@@ -44,11 +44,11 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// `listenTo` and what its stream gives, and its uses in the file.
 ///
 /// ```dart
-/// void followNetwork() => _networkSub = daemon.network.stream.listen(syncWhenOnline);
+/// void followNetwork() => daemon.network.stream.listen(syncWhenOnline);
 ///
 /// // becomes
 ///
-/// void listenToNetwork() => _networkSub = daemon.network.stream.listen(syncWhenOnline);
+/// void listenToNetwork() => daemon.network.stream.listen(syncWhenOnline);
 /// ```
 final class RenameListener extends ResolvedCorrectionProducer {
   /// The fix kind.

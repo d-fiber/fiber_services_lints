@@ -54,7 +54,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 ///
 /// // becomes
 ///
-/// @LogMessages(tag: 'payment')
+/// @Log(tag: 'payment')
 /// abstract final class PaymentLogs {
 ///   @InfoLog('Paying {amountCents} cents for {lineCount} lines.')
 ///   void paying({required int amountCents, required int lineCount});
@@ -139,7 +139,7 @@ final class DeclareTypedLogMessage extends ResolvedCorrectionProducer {
       }
       builder.addSimpleInsertion(
         anchor!.offset,
-        "@LogMessages(tag: '$tag')\nabstract final class ${base}Logs {\n$declaration\n}\n\n",
+        "@${LogGroups.annotation}(tag: '$tag')\nabstract final class ${base}Logs {\n$declaration\n}\n\n",
       );
       if (!_hasLogPart(unit)) {
         final part = "part '${_partPathOf(unitResult.uri)}';";
@@ -214,7 +214,7 @@ final class DeclareTypedLogMessage extends ResolvedCorrectionProducer {
 
   static String? _getterOf(ClassDeclaration group) {
     for (final meta in group.metadata) {
-      if (meta.name.name != LogGroups.annotation) continue;
+      if (!LogGroups.isGroup(meta)) continue;
       String? tag;
       String? name;
       for (final argument in meta.arguments?.arguments ?? const <Argument>[]) {

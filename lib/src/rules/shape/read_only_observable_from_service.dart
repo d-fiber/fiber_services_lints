@@ -43,7 +43,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 ///
 /// An `ObservableBoolean` or a `PreferenceBoolean` returned as an
 /// `Observable<bool>` is still an `ObservableBoolean`: a cast gives the app
-/// its `set`. Its `toObservable()` is a view that can only be read.
+/// its `set`. Its `observable()` is a view that can only be read.
 ///
 /// Bad:
 ///
@@ -56,17 +56,17 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 ///
 /// ```dart
 /// @override
-/// Observable<bool> get showDone => _showDone.toObservable();
+/// Observable<bool> get showDone => _showDone.observable();
 /// ```
 ///
-/// The quick fix adds `.toObservable()`.
+/// The quick fix adds `.observable()`.
 final class ReadOnlyObservableFromService extends AnalysisRule {
   /// The diagnostic: `{0}` is the member, `{1}` the type returned.
   static const LintCode code = LintCode(
     'read_only_observable_from_service',
     "'{0}' returns a '{1}', which the app could cast and change: a service returns the read-only view of its "
         'observables and of its preferences.',
-    correctionMessage: "Return its 'toObservable()'.",
+    correctionMessage: "Return its 'observable()'.",
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -74,7 +74,7 @@ final class ReadOnlyObservableFromService extends AnalysisRule {
   ReadOnlyObservableFromService()
     : super(
         name: 'read_only_observable_from_service',
-        description: 'A service returns the toObservable() of its observables and preferences.',
+        description: 'A service returns the observable() of its observables and preferences.',
       );
 
   @override

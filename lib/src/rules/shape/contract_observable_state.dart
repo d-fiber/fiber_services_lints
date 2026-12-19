@@ -70,7 +70,7 @@ final class ContractObservableState extends AnalysisRule {
   static const LintCode code = LintCode(
     'contract_observable_state',
     "'{0}' of '{1}' gives a '{2}' the app cannot follow: a screen reads it once and never learns it changed.",
-    correctionMessage: "Give 'Observable<{2}>', the 'toObservable()' of a private '{3}' the service keeps.",
+    correctionMessage: "Give 'Observable<{2}>', the 'observable()' of a private '{3}' the service keeps.",
     severity: DiagnosticSeverity.WARNING,
   );
 
