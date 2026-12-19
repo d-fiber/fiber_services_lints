@@ -37,7 +37,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// A method of the extension of a service that subscribes to a stream, and
 /// the statements it holds besides that subscription, which
 /// `service_stream_listener_alone` reports: a `listenTo` method is the
-/// subscription alone, `_networkSub = daemon.network.stream.listen(...)`.
+/// subscription alone, `daemon.network.stream.listen(...)`.
 final class ListenerMethod {
   /// The method.
   final MethodDeclaration method;

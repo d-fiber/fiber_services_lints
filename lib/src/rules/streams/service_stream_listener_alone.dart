@@ -39,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a statement that a method of a service holds besides its
 /// subscription to a stream: a `listenTo` method is one statement,
-/// `_networkSub = stream.listen(handler)` or `stream.listen(handler)`, so
+/// `stream.listen(handler)` or `stream.listen(handler)`, so
 /// its name says all it does, and each other step is a method of its own.
 ///
 /// Bad:
@@ -47,7 +47,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// extension on SyncServiceImpl {
 ///   void listenToNetwork() {
-///     _networkSub = daemon.network.stream.listen(syncWhenOnline);
+///     daemon.network.stream.listen(syncWhenOnline);
 ///     log.sync.following();
 ///     _userSub = sdk.user.listen((user) => _user.value = user);
 ///   }
@@ -65,7 +65,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// }
 ///
 /// extension on SyncServiceImpl {
-///   void listenToNetwork() => _networkSub = daemon.network.stream.listen(syncWhenOnline);
+///   void listenToNetwork() => daemon.network.stream.listen(syncWhenOnline);
 ///
 ///   void logFollowing() => log.sync.following();
 ///

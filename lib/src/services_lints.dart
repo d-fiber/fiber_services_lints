@@ -57,9 +57,11 @@ import 'package:fiber_services_lints/src/fixes/shape/use_read_only_observable.da
 import 'package:fiber_services_lints/src/fixes/shape/write_preference_key.dart';
 import 'package:fiber_services_lints/src/fixes/shape/write_service_class_shape.dart';
 import 'package:fiber_services_lints/src/fixes/streams/cancel_before_resubscribe.dart';
+import 'package:fiber_services_lints/src/fixes/streams/drop_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/extract_handler.dart';
 import 'package:fiber_services_lints/src/fixes/streams/fix_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/inline_handler.dart';
+import 'package:fiber_services_lints/src/fixes/streams/keep_subscription_in_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/move_cancel_into_listen_to.dart';
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
@@ -196,5 +198,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceNoShadowing()),
   Lint(rule: ServiceOverrideSingleGuard()),
   Lint(rule: ServiceDocSentence(), fixes: <FixFactory>[EndDocSentence.new]),
-  Lint(rule: ServiceStreamSubscriptionField(), fixes: <FixFactory>[FixSubscriptionField.new]),
+  Lint(
+    rule: ServiceStreamSubscriptionField(),
+    fixes: <FixFactory>[DropSubscriptionField.new, KeepSubscriptionInField.new, FixSubscriptionField.new],
+  ),
 ];

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fiber_services/fiber_services.dart';
 
 /// Follows the network while the services run.
@@ -11,11 +9,8 @@ final class OfflineWatchServiceImpl extends ServiceImpl implements OfflineWatchS
 
   @override
   Future<void> init() async => listenToNetwork();
-
-  StreamSubscription<DeviceNetwork>? _networkSub;
 }
 
 extension on OfflineWatchServiceImpl {
-  void listenToNetwork() =>
-      _networkSub = daemon.network.stream.listen((network) => _isOffline.value = !network.isOnline);
+  void listenToNetwork() => daemon.network.stream.listen((network) => _isOffline.value = !network.isOnline);
 }

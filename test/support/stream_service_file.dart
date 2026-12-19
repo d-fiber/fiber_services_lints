@@ -33,13 +33,16 @@ import 'services_rule_test_base.dart';
 /// rules of the streams: a `SyncServiceImpl` with two observables to listen
 /// to, `_network` and `_user`.
 abstract final class StreamServiceFile {
+  /// The types of `dart:async` a file may name, which import it.
+  static final RegExp _async = RegExp(r'\b(StreamSubscription|StreamController|Timer|FutureOr|Completer)\b');
+
   /// Where the file is written.
   static const String path = 'src/sync/sync_service.dart';
 
   /// The file of [members], the body of `SyncServiceImpl`, and of
   /// [extension], the body of its extension, which is left out when null.
   static String of(String members, {String? extension}) =>
-      "import 'dart:async';\n\n"
+      "${'$members${extension ?? ''}'.contains(_async) ? "import 'dart:async';\n\n" : ''}"
       '${ServicesRuleTest.import}'
       'abstract interface class SyncService {}\n'
       '\n'

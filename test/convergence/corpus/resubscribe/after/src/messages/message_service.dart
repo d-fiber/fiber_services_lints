@@ -19,12 +19,11 @@ final class MessageServiceImpl extends ServiceImpl implements MessageService {
   @override
   Future<void> init() async => listenToNetwork();
 
-  StreamSubscription<DeviceNetwork>? _networkSub;
   StreamSubscription<int>? _pendingSub;
 }
 
 extension on MessageServiceImpl {
-  void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+  void listenToNetwork() => daemon.network.stream.listen((network) {
     if (!network.isOnline) return;
     listenToMessages();
   });

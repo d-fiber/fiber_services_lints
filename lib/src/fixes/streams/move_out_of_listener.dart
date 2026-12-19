@@ -51,7 +51,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_extension.dar
 /// listenToNetwork();
 ///
 /// void listenToNetwork() {
-///   _networkSub = daemon.network.stream.listen(syncWhenOnline);
+///   daemon.network.stream.listen(syncWhenOnline);
 ///   log.sync.following();
 /// }
 ///
@@ -61,7 +61,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_extension.dar
 /// logFollowing();
 ///
 /// void listenToNetwork() {
-///   _networkSub = daemon.network.stream.listen(syncWhenOnline);
+///   daemon.network.stream.listen(syncWhenOnline);
 /// }
 ///
 /// void logFollowing() => log.sync.following();

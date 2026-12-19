@@ -44,7 +44,7 @@ Future<void> init() async {
 }
 ```
 
-`dart analyze` reports `service_overrides_call_extension` on each statement, and `service_stream_subscription_field` on the `listen` whose subscription is kept nowhere. Once fixed, each step is a method of the extension, and the subscription is kept in a field at the bottom of the class, where a `listenTo` that runs again finds it to cancel:
+`dart analyze` reports `service_overrides_call_extension` on each statement. Once fixed, each step is a method of the extension. The subscription runs once, from `init()`, so it is kept in no field; a `listenTo` that can run again keeps it in a `_<what>Sub` field and cancels it first:
 
 ```dart
 @override
@@ -52,13 +52,11 @@ Future<void> init() async {
   await openDatabase();
   listenToNetwork();
 }
-
-StreamSubscription<NetworkState>? _networkSub;
 }
 
 extension on SyncServiceImpl {
   Future<void> openDatabase() async => _database = await ServicesTables.open();
 
-  void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) => log.sync.networkChanged());
+  void listenToNetwork() => daemon.network.stream.listen((network) => log.sync.networkChanged());
 }
 ```

@@ -46,13 +46,13 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// stream gives, and gives that method to the `listen` by name.
 ///
 /// ```dart
-/// void listenToNetwork() => _networkSub = daemon.network.stream.listen((network) {
+/// void listenToNetwork() => daemon.network.stream.listen((network) {
 ///   for (final task in _tasks.value) { ... }
 /// });
 ///
 /// // becomes
 ///
-/// void listenToNetwork() => _networkSub = daemon.network.stream.listen(onNetwork);
+/// void listenToNetwork() => daemon.network.stream.listen(onNetwork);
 ///
 /// void onNetwork(NetworkState network) {
 ///   for (final task in _tasks.value) { ... }

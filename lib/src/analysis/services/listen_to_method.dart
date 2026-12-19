@@ -35,6 +35,7 @@ import 'package:fiber_services_lints/src/analysis/services/listener_method.dart'
 import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 
 /// A `listenTo` method of a service that keeps its subscription in a
 /// field, with where it is called and whether it can run again while the
@@ -108,6 +109,47 @@ final class ListenToMethod {
       );
     }
     return result;
+  }
+
+  /// Whether [listen], a subscription of [service] declared in [unit],
+  /// runs at most once: it is written in no handler and no other function,
+  /// and its method runs at most once, from the start of the service. Such
+  /// a subscription is kept in no field, since nothing cancels it; one that
+  /// can run again is kept in `_<what>Sub`, so that it cancels the previous
+  /// one first.
+  ///
+  /// A member of the class other than `init()` and `start()` runs each time
+  /// the app calls it, and a method of the extension called nowhere is
+  /// taken to run once.
+  static bool runsOnce({
+    required ServiceListen listen,
+    required ServiceDeclaration service,
+    required CompilationUnit unit,
+  }) {
+    final method = listen.method;
+    final closure = listen.node.thisOrAncestorOfType<FunctionExpression>();
+    if (listen.outer != null || (closure != null && closure.offset > method.offset)) return false;
+    final extension = ServiceExtension(service: service, unit: unit, content: '');
+    final extensionMethods = extension.methods;
+    final isInClass = !extensionMethods.contains(method);
+    if (isInClass) return startMethods.contains(method.name.lexeme);
+    final body = service.node.body;
+    final calls = <Element, List<MethodInvocation>>{};
+    final tornOff = <Element>{};
+    final finder = _CallFinder(calls: calls, tornOff: tornOff);
+    for (final declared in <MethodDeclaration>[
+      if (body is BlockClassBody) ...body.members.whereType<MethodDeclaration>(),
+      ...extensionMethods,
+    ]) {
+      declared.body.accept(finder);
+    }
+    return _isStartOnly(
+      method: method,
+      calls: calls,
+      tornOff: tornOff,
+      extensionMethods: extensionMethods,
+      visited: <MethodDeclaration>{},
+    );
   }
 
   /// The method.

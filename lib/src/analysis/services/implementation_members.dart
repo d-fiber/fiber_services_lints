@@ -62,7 +62,7 @@ enum ImplementationPart {
   /// A field that keeps a `Timer`, `_expiryTimer`, below the hooks.
   timer('a timer'),
 
-  /// A field that keeps a subscription to a stream, `_networkSub`, which
+  /// A field that keeps a subscription to a stream, `_pendingSub`, which
   /// comes last, below the timers.
   subscription('a subscription to a stream');
 
@@ -112,7 +112,7 @@ final class MisplacedMember {
 ///
 ///   Timer? _reloadTimer; // ImplementationPart.timer
 ///
-///   StreamSubscription<bool>? _networkSub; // ImplementationPart.subscription
+///   StreamSubscription<bool>? _pendingSub; // ImplementationPart.subscription
 /// }
 ///
 /// extension on TaskServiceImpl {
