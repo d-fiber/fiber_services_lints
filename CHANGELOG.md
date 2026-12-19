@@ -1,3 +1,7 @@
+## 3.1.2
+
+* `contract_observable_state` leaves alone the getters that never change: one that every implementation keeps in a `final` or `late final` field whose type is not a collection and has only `final` fields, down to the types of the package (an `Observable`, a function or a type of another package counts as fixed), such as `late final CapabilityAccess access = CapabilityAccess(...)`, and every getter of an internal contract, `@Service(isInternal: true)`, which only other services read.
+
 ## 3.1.1
 
 * The fix of `service_dependency_name` renames the label of a named `this._x` in every call of the constructor in the package, such as `SyncServiceImpl(tasks: tasks)` in a test bed, so the package still compiles.
