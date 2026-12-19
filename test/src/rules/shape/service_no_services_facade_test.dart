@@ -127,6 +127,24 @@ final class ServiceNoServicesFacadeTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['^Services.initialize()^.then']);
   }
 
+  Future<void> test_readStopsAtTheService() async {
+    // Arrange
+    final code = _fileOf(pay: 'Services.payments.payment.charge(1).then((value) => _payment.hashCode)');
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^Services.payments.payment^.charge(1).then']);
+  }
+
+  Future<void> test_fileWithoutAServiceIsLeftAlone() async {
+    // Arrange
+    final code =
+        "import '../../gen/services.g.dart';\n\n"
+        'Future<void> start() => Services.initialize();\n';
+
+    // Assert
+    await assertInFile(file: 'src/app/start.dart', code: code);
+  }
+
   Future<void> test_runOfAJobIsLeftAlone() async {
     // Arrange
     final code = _fileOf(

@@ -39,9 +39,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on `Services` or `FiberServices`, the classes the builder
-/// generates, read in a file of `lib/src/`: a service asks for the
-/// services it needs in its constructor, so the builder knows what to
-/// create first and a test passes a fake.
+/// generates, read in a file of `lib/src/` that declares a service or a
+/// job: a service asks for the services it needs in its constructor, so
+/// the builder knows what to create first and a test passes a fake.
 ///
 /// Bad:
 ///
@@ -128,6 +128,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     final source = ServiceSource.of(node);
     if (source == null || !source.isInSrc) return;
+    if (ServiceDeclaration.inUnit(node).isEmpty && JobDeclaration.inUnit(node).isEmpty) return;
     node.accept(_Reads(rule));
   }
 }
@@ -157,23 +158,30 @@ final class _Reads extends RecursiveAstVisitor<void> {
   void visitSimpleIdentifier(SimpleIdentifier node) {
     if (!ServiceNoServicesFacade.isFacade(node.element)) return;
     final read = _outermost(node);
-    final type = read.staticType;
-    final element = type?.element;
-    final isService = element is InterfaceElement && ServiceDeclaration.isContract(element);
+    final element = read.staticType?.element;
+    final isService = _isService(read);
     rule.reportAtNode(
       read,
       arguments: <Object>[
         read.toSource(),
         isService
-            ? "receive the '${element.name}' in the constructor"
+            ? "receive the '${element?.name}' in the constructor"
             : 'a service only reads the services it receives in its constructor',
       ],
     );
   }
 
+  static bool _isService(Expression read) {
+    final element = read.staticType?.element;
+    return element is InterfaceElement && ServiceDeclaration.isContract(element);
+  }
+
+  /// The read of the facade up to the service it reaches, such as
+  /// `Services.tasks.task`, or up to the call of a member of the facade,
+  /// such as `Services.initialize()`.
   static Expression _outermost(SimpleIdentifier node) {
     Expression read = node;
-    while (true) {
+    while (!_isService(read)) {
       final parent = read.parent;
       if (parent is PrefixedIdentifier && parent.prefix == read) {
         read = parent;
@@ -185,6 +193,7 @@ final class _Reads extends RecursiveAstVisitor<void> {
         return read;
       }
     }
+    return read;
   }
 
   static bool _isRunOfJob(MethodDeclaration method) {
