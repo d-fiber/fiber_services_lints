@@ -1,3 +1,7 @@
+## 3.1.0
+
+* The rules read the services of `fiber_web_services`, the services side of the web projects, as those of `fiber_services`: its `@Service`, `ServiceImpl`, `@Job` and `@Initialize`. A web project turns them on with the plugin of `fiber_web_services/lints.yaml`, which no longer keeps its own copy of the rules.
+
 ## 3.0.0
 
 * **Breaking:** follows fiber_services 3.0.0, where a `PreferenceObject` or a `PreferenceObjectOrNull` of a model takes no `toJson` and no `fromJson`: the build reads them from the model.

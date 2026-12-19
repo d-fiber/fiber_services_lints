@@ -52,8 +52,16 @@ import 'package:analyzer/dart/element/type.dart';
 /// }
 /// ```
 final class ServiceDeclaration {
-  /// The package that declares `@Service` and `ServiceImpl`.
+  /// The package that declares `@Service` and `ServiceImpl` for the apps.
   static const String fiberServices = 'fiber_services';
+
+  /// The package that declares them for the services of the web projects,
+  /// such as fiber forge, which these rules read alike.
+  static const String fiberWebServices = 'fiber_web_services';
+
+  /// The packages whose `@Service`, `ServiceImpl`, `@Job` and
+  /// `@Initialize` the rules read.
+  static const List<String> servicePackages = <String>[fiberServices, fiberWebServices];
 
   /// The declaration of the service.
   final ClassDeclaration node;
@@ -93,10 +101,10 @@ final class ServiceDeclaration {
   /// contract followed by `Impl`, as `ClockServiceImpl` for `ClockService`.
   static String implementationNameOf(String contract) => '${contract}Impl';
 
-  /// Whether [element] comes from `fiber_services`.
+  /// Whether [element] comes from `fiber_services` or `fiber_web_services`.
   static bool isFromFiberServices(Element? element) {
     final uri = element?.library?.uri;
-    return uri != null && uri.isScheme('package') && uri.pathSegments.first == fiberServices;
+    return uri != null && uri.isScheme('package') && servicePackages.contains(uri.pathSegments.first);
   }
 
   /// Whether the service is annotated with `@Service()`, which the builder
