@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_overrides_call_exte
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
@@ -82,6 +83,8 @@ abstract interface class TaskService {
   String get serviceImpl => '''
 import 'dart:async';
 
+import '../events/events.dart';
+
 final class LogWriter {
   const LogWriter();
 
@@ -95,6 +98,7 @@ abstract base class ServiceImpl {
 
   LogWriter get log => const LogWriter();
 
+  EventsWriter get events => const EventsWriter();
 }
 ''';
 
@@ -700,5 +704,21 @@ $_contractMembers  @override
     // Assert
     expect(fixed, contains('    await clearToken();\n'));
     expect(fixed, contains('  Future<bool> clearToken() => _token.set(null);\n'));
+  }
+
+  Future<void> test_fixSendsWithTheNameOfTheEvent() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    final code = EventServiceFile.emitter(
+      contract: '  void pay(String orderId);\n',
+      members: '  @override\n  void pay(String orderId) {\n    events.payments.paymentSucceeded.send(PaymentSucceeded(orderId: orderId.trim()));\n  }\n',
+    );
+    final unit = await resolve(file: EventServiceFile.path, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(ExtractToServiceExtension.new);
+
+    // Assert
+    expect(fixed, contains('    sendPaymentSucceeded(orderId);\n'));
   }
 }

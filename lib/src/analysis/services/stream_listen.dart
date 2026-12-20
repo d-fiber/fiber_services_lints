@@ -42,10 +42,30 @@ import 'package:analyzer/dart/element/type.dart';
 ///
 /// `daemon.network.stream` gives `listenToNetwork`, `_user.stream` gives
 /// `listenToUser`, and a field that is a stream, `_changes`, gives
-/// `listenToChanges`.
+/// `listenToChanges`. A `listen` after `where`, `map` or another of
+/// [steps] is named after the stream before them:
+/// `events.payments.paymentSucceeded.where(...).listen(...)` gives
+/// `listenToPaymentSucceeded`.
 abstract final class StreamListen {
   /// The start of the name of a method that subscribes to a stream.
   static const String prefix = 'listenTo';
+
+  /// The methods of `Stream` that give another stream of the same events,
+  /// so that a `listen` after them is named after the stream before them.
+  static const List<String> steps = <String>[
+    'asBroadcastStream',
+    'cast',
+    'distinct',
+    'handleError',
+    'map',
+    'skip',
+    'skipWhile',
+    'take',
+    'takeWhile',
+    'timeout',
+    'where',
+    'whereType',
+  ];
 
   /// Whether a property [name] of [type] is the stream of an observable,
   /// `.stream`.
@@ -70,7 +90,7 @@ abstract final class StreamListen {
   /// The name of the method that holds [listen]: `listenTo` and the name of
   /// the stream, or of the observable whose `.stream` it is.
   static String nameOf(MethodInvocation listen) {
-    var source = listen.realTarget;
+    var source = _withoutSteps(listen.realTarget);
     final streamOf = switch (source) {
       PropertyAccess(:final propertyName, :final target) when propertyName.name == 'stream' => target,
       PrefixedIdentifier(:final identifier, :final prefix) when identifier.name == 'stream' => prefix,
@@ -86,6 +106,14 @@ abstract final class StreamListen {
   static String capitalized(String name) {
     final bare = name.replaceFirst(RegExp('^_+'), '');
     return bare.isEmpty ? bare : '${bare[0].toUpperCase()}${bare.substring(1)}';
+  }
+
+  static Expression? _withoutSteps(Expression? expression) {
+    var current = expression;
+    while (current is MethodInvocation && steps.contains(current.methodName.name) && current.realTarget != null) {
+      current = current.realTarget;
+    }
+    return current;
   }
 
   static String? _lastNameOf(Expression? expression) => switch (expression) {

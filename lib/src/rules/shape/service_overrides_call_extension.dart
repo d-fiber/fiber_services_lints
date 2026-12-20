@@ -82,7 +82,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// An override, `init` included, calls the members of the
 /// extension, and uses its parameters, its local variables, `if`, `return`,
 /// `throw` and literals. It reports a field of the class, `log`,
-/// `analytika` and `daemon` included, a preference, a top-level variable or
+/// `analytika`, `daemon` and `events` included, a preference, a top-level variable or
 /// function of the file, `.stream`, `.listen`, `.value =`, a static member
 /// and a constructor. A constructor thrown as an `Error` or an `Exception`,
 /// `throw TaskTitleEmptyError()`, a `const` constructor, an enum value and

@@ -33,6 +33,7 @@ import 'package:fiber_services_lints/src/rules/streams/service_stream_subscripti
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
@@ -286,5 +287,21 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
 
     // Assert
     expect(fixed, contains('  Future<void> cancelUser() async => _userSub?.cancel();\n'));
+  }
+
+  Future<void> test_eventListenThatRunsAgainIsLeftToTheEventRule() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    write(file: EventServiceFile.path, code: EventServiceFile.emitter());
+    final code = EventServiceFile.listener(
+      members: '  @override\n  void init() => _network.stream.listen(onNetwork);\n\n  final ObservableBoolean _network = ObservableBoolean();\n',
+      extension:
+          '  void onNetwork(bool isOnline) => listenToPaymentSucceeded();\n'
+          '\n'
+          '  void listenToPaymentSucceeded() => events.payments.paymentSucceeded.listen(print);\n',
+    );
+
+    // Assert
+    await assertInFile(file: EventServiceFile.listenerPath, code: code);
   }
 }

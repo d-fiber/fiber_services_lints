@@ -31,13 +31,14 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// What a declaration of a file of services is, in the order the file
-/// declares them: its constants, its log messages, its jobs, its contract,
-/// its implementation right below it, then the extension of the
-/// implementation.
+/// declares them: its constants, its log messages, its jobs, its events,
+/// its contract, its implementation right below it, then the extension of
+/// the implementation.
 enum ServicePart {
   /// A top-level `const` or `final` variable.
   constant('a constant'),
@@ -47,6 +48,9 @@ enum ServicePart {
 
   /// A job, a class annotated with `@Job` that extends `JobTask`.
   job('a job'),
+
+  /// An event, a class annotated with `@Event`.
+  event('an event'),
 
   /// The contract of a service of the file.
   contract('the contract'),
@@ -106,7 +110,7 @@ final class MisplacedDeclaration {
 }
 
 /// The order of a file of services: its constants first, then its group of
-/// log messages, its jobs, its contract, its implementation right below it, and the
+/// log messages, its jobs, its events, its contract, its implementation right below it, and the
 /// unnamed extension of the implementation last. The other declarations of the file, such as an enum its
 /// logs use, are not ordered, but never sit between the contract and its
 /// implementation.
@@ -119,6 +123,9 @@ final class MisplacedDeclaration {
 ///
 /// @Job('upload_tasks')
 /// final class UploadTasks extends JobTask { ... }
+///
+/// @Event('tasks_synced')
+/// final class TasksSynced { ... }
 ///
 /// abstract interface class SyncService { ... }
 ///
@@ -222,6 +229,7 @@ abstract final class ServiceFileLayout {
     if (declaration is! ClassDeclaration) return null;
     if (groups.contains(declaration)) return ServicePart.logMessages;
     if (JobDeclaration.of(declaration) != null) return ServicePart.job;
+    if (EventDeclaration.of(declaration) != null) return ServicePart.event;
     final element = declaration.declaredFragment?.element;
     if (implementations.contains(element)) return ServicePart.implementation;
     if (contracts.contains(element)) return ServicePart.contract;

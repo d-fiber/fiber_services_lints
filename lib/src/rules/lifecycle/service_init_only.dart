@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
@@ -76,9 +77,10 @@ import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.da
 /// A service is left alone when its constructor receives another service,
 /// when it declares a field, such as an observable, a timer or a
 /// subscription, when it overrides another member than `init()`, when its
-/// file declares a job, or when its work reads what `ServiceImpl` gives,
-/// such as `log`, `analytika` or `daemon`, which an `@Initialize()`
-/// function does not have. The functions of `lib/init.dart` run in the
+/// file declares a job or an event, or when its work reads what
+/// `ServiceImpl` gives, such as `log`, `analytika`, `daemon` or `events`,
+/// which an `@Initialize()` function does not have: a service that only
+/// listens to an event keeps its `init()`. The functions of `lib/init.dart` run in the
 /// order of the file, before every service, so the `order` of `@Service`
 /// has nothing to carry over. There is no quick fix: the build writes the
 /// service in `lib/gen/services.g.dart`, so the service file, the function
@@ -197,7 +199,11 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    if (ServiceSource.of(node) == null || JobDeclaration.inUnit(node).isNotEmpty) return;
+    if (ServiceSource.of(node) == null ||
+        JobDeclaration.inUnit(node).isNotEmpty ||
+        EventDeclaration.inUnit(node).isNotEmpty) {
+      return;
+    }
     for (final contract in ContractDeclaration.inUnit(node)) {
       if (contract.members.isNotEmpty || contract.services.length != 1) continue;
       final service = contract.services.single;
