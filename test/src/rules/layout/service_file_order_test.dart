@@ -315,4 +315,35 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
     // Assert
     expect(twice, _fileOf(<String>[_timeout, _retries, _logs, _upload, _clean, _contract, _impl, _helpers]));
   }
+
+  static const String _synced = '''
+/// Tells that the tasks are synced.
+@Event('tasks_synced')
+final class TasksSynced {
+  const TasksSynced();
+}''';
+
+  Future<void> test_eventsAfterTheJobsAndBeforeTheContract() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _upload, _synced, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_eventBelowTheContract() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _contract, _impl, _synced]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['class ^TasksSynced^ {']);
+  }
+
+  Future<void> test_eventAboveAJob() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _synced, _upload, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['class ^UploadTasks^ extends']);
+  }
 }

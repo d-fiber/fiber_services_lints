@@ -33,6 +33,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -172,7 +173,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
           }
           continue;
         }
-        if (!listenTo.hasCancel) {
+        if (!listenTo.hasCancel && !EventDeclaration.isEventListen(listenTo.listener.listen.node)) {
           rule.reportAtNode(
             listenTo.listener.listen.node.methodName,
             arguments: ServiceStreamResubscribe.missing(method: method, field: field),

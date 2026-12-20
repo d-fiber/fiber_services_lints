@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/package_barrel.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -84,7 +85,8 @@ final class BarrelExportIssue {
 /// A file of a service is exported with `show` and the contracts of its
 /// services that are not `internal`, or the service itself when it has no
 /// contract, since the app then reads it as itself; the file of an internal
-/// service is not exported. The models of `lib/models/` are exported, except the rows of
+/// service is not exported, nor its events, which the services alone send and
+/// listen to. The models of `lib/models/` are exported, except the rows of
 /// the tables and the preferences, and of `lib/gen/` only `services.g.dart`,
 /// which declares `Services`. The exports of other packages are left alone.
 final class BarrelExportsContracts extends AnalysisRule {
@@ -167,6 +169,19 @@ final class BarrelExportsContracts extends AnalysisRule {
       );
     }
     final shown = PackageBarrel.namesOf<ShowCombinator>(directive);
+    final events = <String>[
+      for (final element in library.classes)
+        if (EventDeclaration.isEventElement(element) && (shown?.contains(element.name) ?? false)) ?element.name,
+    ];
+    if (events.isNotEmpty) {
+      return BarrelExportIssue(
+        directive: directive,
+        reason: <String>[for (final event in events) "the event '$event'"].join(', '),
+        advice:
+            "Write 'show ${contracts.join(', ')}': the app neither sends nor listens to the events of the services.",
+        contracts: contracts,
+      );
+    }
     if (shown != null && shown.isNotEmpty && shown.every(contracts.contains)) return null;
     return BarrelExportIssue(
       directive: directive,

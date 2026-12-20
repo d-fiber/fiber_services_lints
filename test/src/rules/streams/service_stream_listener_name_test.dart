@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/rules/streams/service_stream_listener_n
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
@@ -111,5 +112,38 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
 
     // Assert
     expect(fixed, code.replaceAll('follow()', 'listenToNetwork()'));
+  }
+
+  Future<void> test_eventAfterCastNamedAfterTheEvent() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    write(file: EventServiceFile.path, code: EventServiceFile.emitter());
+    final code = EventServiceFile.listener(
+      members: '  @override\n  void init() => listenToPaymentSucceeded();\n',
+      extension:
+          '  void listenToPaymentSucceeded() => events.payments.paymentSucceeded\n'
+          '      .cast<PaymentSucceeded>()\n'
+          '      .listen(print);\n',
+    );
+
+    // Assert
+    await assertInFile(file: EventServiceFile.listenerPath, code: code);
+  }
+
+  Future<void> test_fixNamesAnEventAfterCastAfterTheEvent() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    write(file: EventServiceFile.path, code: EventServiceFile.emitter());
+    final code = EventServiceFile.listener(
+      members: '  @override\n  void init() => follow();\n',
+      extension: '  void follow() => events.payments.paymentSucceeded.cast<PaymentSucceeded>().listen(print);\n',
+    );
+    final unit = await resolve(file: EventServiceFile.listenerPath, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(RenameListener.new);
+
+    // Assert
+    expect(fixed, code.replaceAll('follow()', 'listenToPaymentSucceeded()'));
   }
 }

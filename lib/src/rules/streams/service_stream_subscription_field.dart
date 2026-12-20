@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
@@ -145,11 +146,15 @@ final class ServiceStreamSubscriptionField extends AnalysisRule {
   }
 
   /// The subscriptions of [service] that can run again and are kept in no
-  /// field.
+  /// field. A listen of an event that can run again is left to
+  /// `event_listen_in_init`.
   static List<ServiceListen> unkeptOf({required ServiceDeclaration service, required CompilationUnit unit}) =>
       <ServiceListen>[
         for (final listen in ServiceListen.of(service: service, unit: unit))
-          if (listen.field == null && !ListenToMethod.runsOnce(listen: listen, service: service, unit: unit)) listen,
+          if (listen.field == null &&
+              !EventDeclaration.isEventListen(listen.node) &&
+              !ListenToMethod.runsOnce(listen: listen, service: service, unit: unit))
+            listen,
       ];
 
   /// The name of the field that keeps [listen], `_networkSub` for

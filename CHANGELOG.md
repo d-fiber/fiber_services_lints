@@ -1,3 +1,15 @@
+## 4.1.0
+
+* Reads the events of fiber_services 5.1.0, the classes annotated with `@Event` that a service sends with `events.<folders>.<event>.send(...)` and any service listens to with `events.<folders>.<event>.listen(...)`:
+  * `service_file_order` places the events after the jobs and before the contract: constants, log messages, jobs, events, contract, implementation, extension.
+  * `model_in_models_folder` keeps an event in the file of its service.
+  * `service_init_only` leaves alone a service whose file declares an event, or that reads `events`: a service that only listens keeps its `init()`.
+  * `service_overrides_call_extension` reads `events` as a tool, like `log`, and its fix names the helper of a send `send` and the event, such as `sendPaymentSucceeded`; `service_helper_name` asks for the same name.
+  * `service_impl_member_order` and `service_no_shadowing` know `events`, and a local of a service named `log`, `analytika`, `daemon` or `events` is reported, since it hides the tool.
+  * `service_stream_listener_name` names a `listen` after `where`, `map`, `cast` and the other steps of a stream after the stream before them: `events.payments.paymentSucceeded.where(...).listen(...)` gives `listenToPaymentSucceeded`.
+  * `service_stream_subscription_field` and `service_stream_resubscribe` leave a listen of an event that can run again to the rules of the events.
+  * `barrel_exports_contracts` reports an event shown by the library of the package, and `service_contract_types` an event named by a contract: the app neither sends nor listens to the events of the services.
+
 ## 4.0.1
 
 * Adds `service_helper_inline`, a warning with a fix: a helper of the extension of a service whose body is one call of a field, or of `log`, `analytika`, `jobs`, `events` or `daemon`, given only its parameters, getters of them, literals or enum values, and that the file calls once as a statement, is written where it is called. `void removeAt(int index) => _drafts.removeAt(index);` and `void logDiscarded(DraftId id) => log.draft.discarded(id: id);` go; a helper whose call holds a closure, a condition, an operator or an object built in place, one of several statements and one called twice stay. The fix writes the call in place, its parameters replaced by their arguments, and deletes the helper.

@@ -223,4 +223,19 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
     // Assert
     await assertInFile(file: 'src/tasks/task_row.g.dart', code: code);
   }
+
+  Future<void> test_eventStays() async {
+    // Arrange
+    const code =
+        '${ServicesRuleTest.import}'
+        "@Event('task_added')\n"
+        'final class TaskAdded {\n'
+        '  const TaskAdded();\n'
+        '}\n'
+        '\n'
+        '$_service';
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
 }

@@ -264,4 +264,19 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     // Assert
     expect(correction, startsWith("Write '@Initialize() void initializeAnalytics()'"));
   }
+
+  Future<void> test_fileWithAnEvent() async {
+    // Arrange
+    final code = _service(
+      more:
+          '\n'
+          "@Event('analytics_ready')\n"
+          'final class AnalyticsReady {\n'
+          '  const AnalyticsReady();\n'
+          '}\n',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
 }

@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.da
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
@@ -160,5 +161,15 @@ final class BarrelExportsContractsTest extends ServicesRuleTest {
 
     // Assert
     expect(fixed, "export 'package:test/models/tasks/task.dart';\n");
+  }
+
+  Future<void> test_eventShown() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    write(file: EventServiceFile.path, code: EventServiceFile.emitter());
+    const code = "export 'package:test/src/payments/payment_service.dart' show PaymentService, PaymentSucceeded;\n";
+
+    // Assert
+    await assertInFile(file: _barrel, code: code, at: <String>["'package:test/src/payments/payment_service.dart'"]);
   }
 }
