@@ -90,6 +90,14 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// literals are. A getter that only exposes a field,
 /// `=> _tasks.observable()`, is not read.
 ///
+/// A statement that is one call of a field, or of `log`, `analytika`,
+/// `jobs`, `events` or `daemon`, reached through getters and given only
+/// parameters, local variables, getters of them, literals or enum values,
+/// such as `_drafts.removeAt(index);` or `log.draft.discarded(id: id);`, is
+/// written in place: `service_helper_inline` asks for it, so this rule
+/// never asks for the helper back. `log.task.loaded(count: _tasks.value.length)`
+/// reads a field in its argument, so it stays in the extension.
+///
 /// One diagnostic is reported per statement, on the first work it holds.
 /// The quick fix moves the statement into a new method of the extension,
 /// named after what it does, `openDatabase`, `logLoaded`, `closeTasks`, or

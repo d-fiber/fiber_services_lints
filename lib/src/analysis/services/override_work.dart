@@ -36,6 +36,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/services/trivial_call.dart';
 
 /// Work written directly in an override of a service, rather than called
 /// from its extension: what `service_overrides_call_extension` reports.
@@ -57,7 +58,10 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// A constructor thrown as an `Error` or an `Exception`, a `const`
 /// constructor, an enum value and a `static const` are written in place,
 /// as literals are. A getter that only exposes a field, `=> _tasks` or
-/// `=> _tasks.observable()`, is not read.
+/// `=> _tasks.observable()`, is not read. A statement that is a
+/// [TrivialCall] on the parameters and local variables of the override,
+/// `_drafts.removeAt(index);` or `log.draft.discarded(id: id);`, is no
+/// work either: `service_helper_inline` writes it there.
 final class OverrideWork {
   /// The names of the getters of `ServiceImpl` that write or read outside
   /// the service, which a diagnostic names as they are.
@@ -90,6 +94,7 @@ final class OverrideWork {
     final work = <OverrideWork>[];
     for (final member in members.members) {
       if (member is! MethodDeclaration || !members.isOverride(member) || _isExposingField(member)) continue;
+      if (_isTrivialArrow(member: member, service: service)) continue;
       member.body.accept(_Finder(member: member, extension: extension, service: service, work: work));
     }
     return work;
@@ -108,6 +113,13 @@ final class OverrideWork {
       for (final entry in sorted)
         if (seen.add(entry.statement)) entry,
     ];
+  }
+
+  static bool _isTrivialArrow({required MethodDeclaration member, required ServiceDeclaration service}) {
+    final body = member.body;
+    return body is ExpressionFunctionBody &&
+        member.returnType?.toSource() == 'void' &&
+        TrivialCall.of(expression: body.expression, service: service, isValue: TrivialCall.isLocal) != null;
   }
 
   static bool _isExposingField(MethodDeclaration member) {
@@ -130,6 +142,12 @@ final class _Finder extends RecursiveAstVisitor<void> {
   final List<OverrideWork> work;
 
   _Finder({required this.member, required this.extension, required this.service, required this.work});
+
+  @override
+  void visitExpressionStatement(ExpressionStatement node) {
+    if (TrivialCall.of(expression: node.expression, service: service, isValue: TrivialCall.isLocal) != null) return;
+    super.visitExpressionStatement(node);
+  }
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {

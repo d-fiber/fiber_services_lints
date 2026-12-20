@@ -128,6 +128,17 @@ final class ServiceHelperNameTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['Future<void> ^end^']);
   }
 
+  Future<void> test_helperToInlineIsNotNamed() async {
+    // Arrange
+    final code = _service(
+      call: 'stopAll()',
+      helper: '  void stopAll() {\n    end();\n  }\n\n  Future<void> end() => _isOn.close();',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
   Future<void> test_timer() async {
     // Arrange
     final code = _service(
