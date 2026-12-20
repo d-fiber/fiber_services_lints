@@ -6,6 +6,7 @@ Every name written as text in an annotation is in snake_case, and the build writ
 * Adds `log_name_format`, a warning with a fix: the `tag` and the `name` of a `@Log` are in snake_case, as fiber_log 3.0.0 requires. The fix writes them in snake_case; the getter on `log` stays the same. The entries written before keep their old tag.
 * Adds `table_name_format`, a warning with a fix: the `name` of a `@Table` or of a `@DatabaseView`, and the name of a `@ColumnName`, are in snake_case. The fix writes the name in snake_case, and keeps the old name of a table or a column the devices may hold in `renamedFrom:` or `@RenamedFrom`, so the next version renames them and keeps their rows.
 * `job_name_format` gets a fix that writes the name in snake_case. The build never accepted another form, so no job is saved under the old name.
+* The rules on the shape and the layout of a file of services already read the `@Event` classes of an upcoming fiber_services, so they report nothing on them.
 
 ## 4.0.1
 
