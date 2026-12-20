@@ -26,6 +26,7 @@ It reports, in `dart analyze` and in your editor, code of a services package tha
 - **Overrides that orchestrate.** An override of a service only calls the methods of its extension, each named after what it does: `openDatabase()`, `logLoaded()`, `listenToNetwork()`.
 - **Subscriptions kept only when they restart.** A `listenTo` method holds one subscription. Called once from `init()`, it keeps no field; when it can run again, it keeps its subscription in a nullable `_<what>Sub` field at the bottom of the class and cancels the previous one first.
 - **Work at start in its place.** `init()` sets every `late` field, and a service that only runs work once at start is an `@Initialize()` function of `lib/init.dart`.
+- **Jobs that belong to their service.** A job lives in the file of the service that adds it through `jobs`, reads that service with `context.service`, keeps only fields the queue stores, and a background task reaches nothing of the main isolate.
 - **Typed logs.** A service writes only the messages of its `@Log` group, `log.payment.paying(amountCents: 300)`, never a free text.
 - **Names that tell the owner.** A preference belongs to the service that reads it, and log groups and analytics events are named after their owner.
 - **No silencing.** `no_fiber_ignore` reports an `// ignore:` of a rule of the plugin.

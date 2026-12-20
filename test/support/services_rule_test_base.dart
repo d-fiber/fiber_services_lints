@@ -83,16 +83,97 @@ abstract final class Logan {
 ''';
 
 const String _jobTask = '''
+import 'package:fiber_log/fiber_log.dart';
+
+extension type const JobKey(String value) implements Object {}
+
+extension type const JobId(int value) implements Object {}
+
+final class RetryPolicy {
+  const RetryPolicy.none();
+
+  const RetryPolicy.exponential({Duration first = const Duration(seconds: 1), int attempts = 5});
+}
+
+final class JobOutcome {
+  const JobOutcome.done();
+
+  const JobOutcome.retry([Duration? after]);
+
+  const JobOutcome.fail(String reason);
+}
+
+final class JobContext {
+  const JobContext();
+
+  T service<T extends Object>() => throw UnimplementedError();
+}
+
+final class AnalytikaWriter {
+  const AnalytikaWriter();
+
+  void track(Object event) {}
+}
+
+final class Daemon {
+  static const Daemon instance = Daemon._();
+
+  const Daemon._();
+}
+
 abstract class JobTask {
   const JobTask();
+
+  Duration? get every => null;
+
+  JobKey? get unique => null;
+
+  RetryPolicy? get retry => null;
+
+  LogWriter get log => const LogWriter();
+
+  AnalytikaWriter get analytika => const AnalytikaWriter();
+
+  Daemon get daemon => Daemon.instance;
+
+  Future<JobOutcome> run(JobContext context) async => const JobOutcome.done();
 }
 
 final class Job {
   final String name;
 
-  final Duration? every;
+  final bool isBackground;
 
-  const Job(this.name, {this.every});
+  const Job(this.name, {this.isBackground = false});
+}
+
+final class JobQueue<T extends JobTask> {
+  const JobQueue.internal();
+
+  Future<JobId> add(T task, {List<JobId> after = const [], DateTime? runAt}) async => const JobId(1);
+}
+
+final class JobsWriter {
+  const JobsWriter();
+
+  Future<bool> cancel(JobId id) async => true;
+
+  Future<void> retry(JobId id) async {}
+
+  Object get pending => Object();
+}
+
+abstract final class Jobs {
+  static Future<JobId> enqueue({required JobTask task, List<JobId> after = const [], DateTime? runAt}) async =>
+      const JobId(1);
+
+  static Future<bool> cancel(JobId id) async => true;
+
+  static Future<void> retry(JobId id) async {}
+
+  static Object get pending => Object();
+
+  static void pause() {}
 }
 ''';
 
@@ -109,10 +190,14 @@ abstract base class AnalytikaEvent {
 const String _serviceImpl = '''
 import 'dart:async';
 
+import '../jobs/job_task.dart';
+
 abstract base class ServiceImpl {
   const ServiceImpl();
 
   FutureOr<void> init() {}
+
+  JobsWriter get jobs => const JobsWriter();
 }
 ''';
 

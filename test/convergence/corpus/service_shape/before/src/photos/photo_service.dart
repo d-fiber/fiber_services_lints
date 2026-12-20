@@ -1,5 +1,7 @@
 import 'package:fiber_services/fiber_services.dart';
 
+part '../../gen/jobs/photos/photo_service.g.dart';
+
 /// The photos of the user.
 abstract class PhotoService {
   /// Uploads the photo at [path].

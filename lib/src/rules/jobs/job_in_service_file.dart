@@ -39,10 +39,11 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a job declared anywhere else than in the file of the
-/// service that enqueues it.
+/// service that adds it.
 ///
 /// A job is a step of its service that runs later: it reads what the
-/// service reads, and the service is the only one that enqueues it. Kept
+/// service reads, and the service is the only one that adds it, through
+/// the `jobs` the build writes for the jobs of its file. Kept
 /// in the file of the service, above its contract, the job is found where
 /// its service is, and nothing else depends on it; `service_file_order`
 /// places it after the log messages.
@@ -68,25 +69,26 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class PhotoServiceImpl extends ServiceImpl implements PhotoService { ... }
 ///
 /// extension on PhotoServiceImpl {
-///   Future<JobId> enqueueUploadPhoto(PhotoId photo) => Jobs.enqueue(task: UploadPhoto(photo: photo));
+///   Future<JobId> enqueueUploadPhoto(PhotoId photo) => jobs.photos.uploadPhoto.add(UploadPhoto(photo));
 /// }
 /// ```
 ///
-/// A job that runs on a schedule, `@Job('…', every: …)`, is enqueued by no
-/// one: it stays in the file of the service whose work it does. There is
-/// no quick fix: only the developer knows which service it belongs to.
+/// A periodic job, which overrides `every`, is added by the queue: it stays
+/// in the file of the service whose work it does, the one it reads with
+/// `context.service`, even though no service adds it. There is no quick
+/// fix: only the developer knows which service it belongs to.
 final class JobInServiceFile extends AnalysisRule {
   /// The diagnostic: `{0}` is the job, `{1}` where it is.
   static const LintCode code = LintCode(
     'job_in_service_file',
-    "'{0}' {1}: a job is declared in the file of the service that enqueues it, above its contract.",
-    correctionMessage: "Move '{0}' above the contract of the service that enqueues it.",
+    "'{0}' {1}: a job is declared in the file of the service that adds it, above its contract.",
+    correctionMessage: "Move '{0}' above the contract of the service that adds it.",
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
   JobInServiceFile()
-    : super(name: 'job_in_service_file', description: 'A job is declared in the file of the service that enqueues it.');
+    : super(name: 'job_in_service_file', description: 'A job is declared in the file of the service that adds it.');
 
   @override
   LintCode get diagnosticCode => code;
@@ -111,7 +113,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
     for (final job in jobs) {
       final where = !hasService
           ? 'is declared in a file without service'
-          : (job.isScheduled || _isUsed(unit: node, job: job) ? null : 'is not enqueued in the file of its service');
+          : (job.isPeriodic || _isUsed(unit: node, job: job) ? null : 'is not added in the file of its service');
       if (where == null) continue;
       rule.reportAtToken(job.node.namePart.typeName, arguments: <Object>[job.name, where]);
     }

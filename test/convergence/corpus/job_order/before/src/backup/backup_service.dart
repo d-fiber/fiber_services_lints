@@ -1,5 +1,7 @@
 import 'package:fiber_services/fiber_services.dart';
 
+part '../../gen/jobs/backup/backup_service.g.dart';
+
 final PreferenceDateTimeOrNull _lastBackupAt = PreferenceDateTimeOrNull(key: 'last_backup_at');
 
 /// Saves an archive of the app, and sends it to the server.
@@ -39,9 +41,15 @@ final class UploadBackup extends JobTask {
 }
 
 /// Removes the archives older than a week.
-@Job('clean_backups', every: Duration(days: 1))
+@Job('clean_backups')
 final class CleanBackups extends JobTask {
   const CleanBackups();
+
+  @override
+  Duration? get every => const Duration(days: 1);
+
+  @override
+  JobKey? get unique => const JobKey('clean_backups');
 
   @override
   Future<JobOutcome> run(JobContext context) async => const JobOutcome.done();

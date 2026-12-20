@@ -1,6 +1,8 @@
 import 'package:fiber_services/fiber_services.dart';
 import 'package:services/src/sync/sync_service.dart';
 
+part '../../gen/jobs/tasks/task_service.g.dart';
+
 @Job('upload_task')
 final class UploadTask extends JobTask {
   final String title;
@@ -33,5 +35,5 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 extension on TaskServiceImpl {
   Future<void> runSync() => _sync.sync();
 
-  Future<JobId> enqueueUploadTask(String title) => Jobs.enqueue(task: UploadTask(title));
+  Future<JobId> enqueueUploadTask(String title) => jobs.tasks.uploadTask.add(UploadTask(title));
 }

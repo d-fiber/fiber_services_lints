@@ -189,7 +189,8 @@ final class Extraction {
   }
 
   /// The name of a method that does [node]: `listenTo` and the stream when
-  /// it subscribes to one, `log` and the message when it logs, the verb of
+  /// it subscribes to one, `log` and the message when it logs, `enqueue`
+  /// and the job when it adds one through `jobs`, the verb of
   /// the call and what it acts on otherwise, as `openDatabase` for
   /// `_database = await ServicesTables.open()` and `closeTasks` for
   /// `_tasks.close()`.
@@ -278,6 +279,10 @@ final class Extraction {
         final eventName = event is InstanceCreationExpression ? event.constructorName.type.name.lexeme : '';
         return '$method$eventName';
       }
+      if (root == 'jobs' && method == 'add') {
+        final created = _createdTypeOf(bare.argumentList);
+        if (created != null) return 'enqueue$created';
+      }
       final verb = (_verbOf(bare) ?? method).replaceFirst(RegExp('^_+'), '');
       final target = bare.target;
       if (root == null || target == null) return verb;
@@ -315,7 +320,7 @@ final class Extraction {
   static bool _isTypeName(Expression expression) => expression is Identifier && expression.element is InterfaceElement;
 
   /// The class the first argument of [arguments] creates, `UploadTask` for
-  /// `enqueue(task: UploadTask(title))`, or null.
+  /// `enqueue(task: UploadTask(title))` or `add(UploadTask(title))`, or null.
   static String? _createdTypeOf(ArgumentList arguments) {
     final first = arguments.arguments.firstOrNull?.argumentExpression;
     return first is InstanceCreationExpression ? first.constructorName.type.name.lexeme : null;

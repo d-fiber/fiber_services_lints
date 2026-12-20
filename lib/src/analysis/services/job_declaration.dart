@@ -32,8 +32,8 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// A job of a services package: a concrete class that extends `JobTask` of
-/// fiber_services, which `Jobs.enqueue` runs once the builder registered it
-/// from its `@Job` annotation.
+/// fiber_services, which the queue runs once the builder registered it from
+/// its `@Job` annotation.
 ///
 /// ```dart
 /// @Job('upload_photo')
@@ -69,9 +69,7 @@ final class JobDeclaration {
   }
 
   /// Whether [element] extends `JobTask`.
-  static bool isJob(InterfaceElement element) => element.allSupertypes.any(
-    (type) => type.element.name == jobTask && ServiceDeclaration.isFromFiberServices(type.element),
-  );
+  static bool isJob(InterfaceElement element) => element.allSupertypes.any((type) => _isJobTask(type.element));
 
   /// The name of the job class, where a diagnostic about it goes.
   String get name => node.namePart.typeName.lexeme;
@@ -86,11 +84,61 @@ final class JobDeclaration {
     return null;
   }
 
-  /// Whether the job runs on a schedule, `@Job('…', every: …)`, so no
-  /// service has to enqueue it.
-  bool get isScheduled =>
-      annotation?.arguments?.arguments.any(
-        (argument) => argument is NamedArgument && argument.name.lexeme == 'every',
-      ) ??
-      false;
+  /// Whether the job is periodic: it overrides `every`, here or in a
+  /// class it extends, so the queue adds it on its own and no service has
+  /// to.
+  bool get isPeriodic => isPeriodicElement(element);
+
+  /// Whether the job class [element] overrides `JobTask.every`.
+  static bool isPeriodicElement(InterfaceElement element) {
+    final getter = element.lookUpGetter(name: 'every', library: element.library);
+    final owner = getter?.enclosingElement;
+    return owner is InterfaceElement && !_isJobTask(owner);
+  }
+
+  /// Whether the `@Job` of the job sets `isBackground: true`, so that its
+  /// task runs in a worker isolate.
+  bool get isBackground => isBackgroundElement(element);
+
+  /// Whether the job class [element] is annotated `@Job(..., isBackground: true)`.
+  static bool isBackgroundElement(ClassElement element) {
+    for (final annotation in element.metadata.annotations) {
+      final annotated = annotation.element;
+      final type = annotated is ConstructorElement ? annotated.enclosingElement : annotated;
+      if (type?.name != job || !ServiceDeclaration.isFromFiberServices(type)) continue;
+      return annotation.computeConstantValue()?.getField('isBackground')?.toBoolValue() ?? false;
+    }
+    return false;
+  }
+
+  /// The getter [name] the job class declares itself, or null.
+  MethodDeclaration? getterOf(String name) {
+    final body = node.body;
+    if (body is! BlockClassBody) return null;
+    for (final member in body.members) {
+      if (member is MethodDeclaration && member.isGetter && member.name.lexeme == name) return member;
+    }
+    return null;
+  }
+
+  /// The unnamed constructor the job class declares, or null.
+  ConstructorDeclaration? get unnamedConstructor {
+    final body = node.body;
+    if (body is! BlockClassBody) return null;
+    for (final member in body.members) {
+      if (member is ConstructorDeclaration && member.name == null) return member;
+    }
+    return null;
+  }
+
+  /// The job class that holds [node], or null outside a job.
+  static JobDeclaration? enclosing(AstNode node) {
+    for (AstNode? parent = node; parent != null; parent = parent.parent) {
+      if (parent is ClassDeclaration) return of(parent);
+    }
+    return null;
+  }
+
+  static bool _isJobTask(InterfaceElement element) =>
+      element.name == jobTask && ServiceDeclaration.isFromFiberServices(element);
 }

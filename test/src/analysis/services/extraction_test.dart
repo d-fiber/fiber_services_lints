@@ -88,6 +88,14 @@ final class ExtractionTest extends ServicesRuleTest {
         '  void track(Event event) {}\n'
         '}\n'
         '\n'
+        'final class EventQueue {\n'
+        '  void add(Event event) {}\n'
+        '}\n'
+        '\n'
+        'final class Writer {\n'
+        '  EventQueue get events => EventQueue();\n'
+        '}\n'
+        '\n'
         'class Base {\n'
         '  void reset() {}\n'
         '}\n'
@@ -96,6 +104,7 @@ final class ExtractionTest extends ServicesRuleTest {
         '  final Store _store = Store();\n'
         '  Store? _spare;\n'
         '  final Tracker analytika = Tracker();\n'
+        '  final Writer jobs = Writer();\n'
         '  int _total = 0;\n'
         '  final TasksService _sync = TasksService();\n'
         '  final SyncService _syncer = SyncService();\n'
@@ -317,6 +326,7 @@ final class ExtractionTest extends ServicesRuleTest {
     // Arrange
     final names = <String, String>{
       '    analytika.track(Event());\n': 'trackEvent',
+      '    jobs.events.add(Event());\n': 'enqueueEvent',
       '    print(Event());\n': 'print',
       '    _total = _store.orThrow().size();\n': 'setTotal',
       '    _total = count;\n': 'setTotal',

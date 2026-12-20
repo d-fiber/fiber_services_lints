@@ -1,3 +1,20 @@
+## 4.0.0
+
+* **Breaking:** follows fiber_services 4.0.0, where `@Job` takes `isBackground` instead of `Job.background`, a periodic job overrides `JobTask.every` instead of `@Job(every:)`, and a service adds its jobs through `jobs`. `job_in_service_file` accepts a periodic job, which no service adds, in the file of the service it reads with `context.service`; a job that is neither added nor periodic is still reported. Run `dart run fiber_services:fix` on a package of fiber_services 3 first: it moves the jobs to the new shape.
+* Adds ten rules on the jobs, each a warning:
+  * `service_no_jobs_facade`: a service reads and changes the jobs through `jobs`, never through the static `Jobs`, which the screens read. Its fix writes `jobs.cancel(id)`, `jobs.pending` and the other reads, and `jobs.<folders>.<job>.add(X(...), after: ..., runAt: ...)` for a job of the file built in place.
+  * `job_service_scope`: a job reads only the service of its file with `context.service`, and a service builds only the jobs of its own file.
+  * `background_job_access`: a task of `@Job('…', isBackground: true)` reaches neither `context.service`, `log`, `analytika`, `daemon`, nor `Services`, `Logan`, `Analytika`, `Jobs` or a widget: it returns what is worth logging in its result.
+  * `periodic_job_constructor`: a periodic job has a const unnamed constructor without parameters, which the queue builds it with. Its fix makes a constructor without parameters const.
+  * `periodic_job_unique`: a periodic job does not override `unique`, which counts for nothing. Its fix deletes the getter.
+  * `job_every_constant`: `every` returns a constant, positive `Duration`, or `null`.
+  * `job_field_type`: each field of a job is `final`, and an `int`, `double`, `bool`, `String`, `DateTime`, `Duration`, `Uint8List`, an enum, an extension type over one of them, nullable or not, or a type of `@Convert`: the types the build stores.
+  * `job_name_format`: the name of a `@Job` is in snake_case, starts with a letter, and is not taken by another job of the file; the build refuses two jobs of one name across files.
+  * `job_retry_without_attempts`: a job whose `retry` is `RetryPolicy.none()` does not answer `JobOutcome.retry()`.
+  * `job_param_needs_default`: a parameter that the part of a job does not read yet, so that the jobs already saved do not have it, is nullable or has a default value.
+* The method the extraction fixes write for `jobs.<folders>.<job>.add(...)` is named `enqueue` and the job, as it was for `Jobs.enqueue`.
+* The convergence corpus runs on fiber_services 4.0.0, and its jobs cases go through `jobs`.
+
 ## 3.1.4
 
 * `service_json_by_hand` reads a `List` or a `Map` as JSON only when its elements, or its keys and values, are JSON too: a helper that builds a `List<SettingsNotice>` from a model is left alone.
