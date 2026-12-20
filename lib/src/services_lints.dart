@@ -31,6 +31,9 @@ import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
 import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/jobs/add_job_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/jobs/delete_unique_getter.dart';
+import 'package:fiber_services_lints/src/fixes/jobs/make_periodic_constructor_const.dart';
+import 'package:fiber_services_lints/src/fixes/jobs/use_jobs_writer.dart';
 import 'package:fiber_services_lints/src/fixes/layout/move_up_in_service_file.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_contract_members.dart';
 import 'package:fiber_services_lints/src/fixes/layout/order_service_extension_members.dart';
@@ -73,8 +76,18 @@ import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.da
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
+import 'package:fiber_services_lints/src/rules/jobs/background_job_access.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_annotation.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_every_constant.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_field_type.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_in_service_file.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_name_format.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_param_needs_default.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_retry_without_attempts.dart';
+import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';
+import 'package:fiber_services_lints/src/rules/jobs/periodic_job_constructor.dart';
+import 'package:fiber_services_lints/src/rules/jobs/periodic_job_unique.dart';
+import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart';
 import 'package:fiber_services_lints/src/rules/layout/contract_member_order.dart';
 import 'package:fiber_services_lints/src/rules/layout/model_in_models_folder.dart';
 import 'package:fiber_services_lints/src/rules/layout/one_service_per_file.dart';
@@ -164,6 +177,16 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceConstructor(), fixes: <FixFactory>[DeleteServiceConstructor.new]),
   Lint(rule: JobAnnotation(), fixes: <FixFactory>[AddJobAnnotation.new]),
   Lint(rule: JobInServiceFile()),
+  Lint(rule: JobServiceScope()),
+  Lint(rule: BackgroundJobAccess()),
+  Lint(rule: PeriodicJobConstructor(), fixes: <FixFactory>[MakePeriodicConstructorConst.new]),
+  Lint(rule: PeriodicJobUnique(), fixes: <FixFactory>[DeleteUniqueGetter.new]),
+  Lint(rule: JobEveryConstant()),
+  Lint(rule: JobFieldType()),
+  Lint(rule: JobNameFormat()),
+  Lint(rule: JobParamNeedsDefault()),
+  Lint(rule: JobRetryWithoutAttempts()),
+  Lint(rule: ServiceNoJobsFacade(), fixes: <FixFactory>[UseJobsWriter.new]),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),

@@ -38,8 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart'
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a job without `@Job`: the builder registers only the jobs
-/// annotated with it, so `Jobs.enqueue` would throw `unknownJob` when it
-/// runs.
+/// annotated with it, and writes no `jobs` member to add it.
 ///
 /// Bad:
 ///
@@ -61,7 +60,7 @@ final class JobAnnotation extends AnalysisRule {
   /// The diagnostic: `{0}` is the job, `{1}` its name in snake_case.
   static const LintCode code = LintCode(
     'job_annotation',
-    "'{0}' extends 'JobTask' without '@Job', so the builder never registers it and 'Jobs.enqueue' throws.",
+    "'{0}' extends 'JobTask' without '@Job', so the builder never registers it and no service can add it.",
     correctionMessage: "Annotate it with '@Job('{1}')'.",
     severity: DiagnosticSeverity.WARNING,
   );

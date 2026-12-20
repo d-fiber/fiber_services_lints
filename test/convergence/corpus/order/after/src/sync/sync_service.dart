@@ -6,6 +6,8 @@ import '../../gen/services.g.dart';
 import '../clock/clock_service.dart';
 import '../tasks/task_service.dart';
 
+part '../../gen/jobs/sync/sync_service.g.dart';
+
 /// Adds a task each time the device comes back online.
 @Job('add_sync_task')
 final class AddSyncTask extends JobTask {
@@ -58,7 +60,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
 extension on SyncServiceImpl {
   DateTime nowClock() => _clock.now();
 
-  Future<JobId> enqueueTask() => Jobs.enqueue(task: const AddSyncTask());
+  Future<JobId> enqueueTask() => jobs.sync.addSyncTask.add(const AddSyncTask());
 
   Future<void> uploadTasks() async {
     _isSyncing.value = true;

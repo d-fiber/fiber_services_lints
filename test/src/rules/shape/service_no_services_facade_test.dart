@@ -154,7 +154,11 @@ final class ServiceNoServicesFacadeTest extends ServicesRuleTest {
           "@Job('charge_cart')\n"
           'final class ChargeCart extends JobTask {\n'
           '  const ChargeCart();\n\n'
-          '  Future<void> run() => Services.payments.payment.charge(1);\n'
+          '  @override\n'
+          '  Future<JobOutcome> run(JobContext context) async {\n'
+          '    await Services.payments.payment.charge(1);\n'
+          '    return const JobOutcome.done();\n'
+          '  }\n'
           '}\n',
     );
 

@@ -67,10 +67,13 @@ final class JobInServiceFileTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_scheduled() async {
+  Future<void> test_periodicReadingItsService() async {
     // Arrange
     const code =
-        "${_service}@Job('clean_photos', every: Duration(days: 1))\nfinal class CleanPhotos extends JobTask {}\n";
+        "${_service}@Job('clean_photos')\nfinal class CleanPhotos extends JobTask {\n  const CleanPhotos();\n\n"
+        '  @override\n  Duration? get every => const Duration(days: 1);\n\n'
+        '  @override\n  Future<JobOutcome> run(JobContext context) async {\n'
+        '    context.service<PhotoService>();\n    return const JobOutcome.done();\n  }\n}\n';
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -101,7 +104,7 @@ final class JobInServiceFileTest extends ServicesRuleTest {
     expect(
       message,
       "'UploadPhoto' is declared in a file without service: a job is declared in the file of the service that "
-      'enqueues it, above its contract.',
+      'adds it, above its contract.',
     );
   }
 }

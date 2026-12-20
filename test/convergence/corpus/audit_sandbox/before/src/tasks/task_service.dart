@@ -1,6 +1,8 @@
 import 'package:fiber_services/fiber_services.dart';
 import 'package:services/src/sync/sync_service.dart';
 
+part '../../gen/jobs/tasks/task_service.g.dart';
+
 /// The tasks of the user.
 abstract interface class TaskService {
   /// Adds a task.
