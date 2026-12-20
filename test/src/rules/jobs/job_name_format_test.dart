@@ -27,9 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_services_lints/src/fixes/naming/write_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_name_format.dart';
+import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
 void main() {
@@ -85,5 +88,32 @@ final class JobNameFormatTest extends ServicesRuleTest {
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>["^'upload'^)\nfinal class UploadVideo"]);
+  }
+
+  Future<void> test_fixWritesTheSnakeCase() async {
+    // Arrange
+    final unit = await resolve(
+      file: _file,
+      code: '${ServicesRuleTest.import}${_jobOf(name: 'uploadPhoto')}',
+    );
+
+    // Act
+    final fixed = await FixRunner(unit).fix(WriteNameInSnakeCase.new);
+
+    // Assert
+    expect(fixed, '${ServicesRuleTest.import}${_jobOf(name: 'upload_photo')}');
+  }
+
+  Future<void> test_fixLeavesANameTwiceInAFile() async {
+    // Arrange
+    final code =
+        '${ServicesRuleTest.import}${_jobOf(name: 'upload')}\n${_jobOf(name: 'upload', className: 'UploadVideo')}';
+    final unit = await resolve(file: _file, code: code);
+
+    // Act
+    final fixed = await FixRunner(unit).fix(WriteNameInSnakeCase.new);
+
+    // Assert
+    expect(fixed, code);
   }
 }

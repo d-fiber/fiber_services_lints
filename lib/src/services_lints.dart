@@ -29,6 +29,7 @@
 
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
+import 'package:fiber_services_lints/src/fixes/database/write_table_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/fixes/events/add_event_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/events/freeze_event.dart';
 import 'package:fiber_services_lints/src/fixes/events/name_event_after_class.dart';
@@ -54,6 +55,7 @@ import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_dependency.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_helper.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
+import 'package:fiber_services_lints/src/fixes/naming/write_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/shape/end_doc_sentence.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_contract.dart';
@@ -78,6 +80,7 @@ import 'package:fiber_services_lints/src/fixes/streams/move_cancel_into_listen_t
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
 import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
+import 'package:fiber_services_lints/src/rules/database/table_name_format.dart';
 import 'package:fiber_services_lints/src/rules/events/event_annotation.dart';
 import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
 import 'package:fiber_services_lints/src/rules/events/event_in_service.dart';
@@ -121,11 +124,13 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_timer_field.dar
 import 'package:fiber_services_lints/src/rules/lifecycle/time_from_clock_service.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_messages_in_service.dart';
+import 'package:fiber_services_lints/src/rules/logs/log_name_format.dart';
 import 'package:fiber_services_lints/src/rules/logs/typed_log_messages_only.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_dependency_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_file_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_helper_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
+import 'package:fiber_services_lints/src/rules/naming/service_name_format.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_reserved_names.dart';
 import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.dart';
@@ -176,6 +181,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceFileName()),
   Lint(rule: ServiceImplName(), fixes: <FixFactory>[RenameServiceImpl.new]),
   Lint(rule: ServiceReservedNames()),
+  Lint(rule: ServiceNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
   Lint(rule: ServiceDependencyName(), fixes: <FixFactory>[RenameServiceDependency.new]),
   Lint(rule: ServiceHelperName(), fixes: <FixFactory>[RenameServiceHelper.new]),
   Lint(rule: ServiceTimerField(), fixes: <FixFactory>[FixTimerField.new]),
@@ -194,7 +200,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: PeriodicJobUnique(), fixes: <FixFactory>[DeleteUniqueGetter.new]),
   Lint(rule: JobEveryConstant()),
   Lint(rule: JobFieldType()),
-  Lint(rule: JobNameFormat()),
+  Lint(rule: JobNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
   Lint(rule: JobParamNeedsDefault()),
   Lint(rule: JobRetryWithoutAttempts()),
   Lint(rule: ServiceNoJobsFacade(), fixes: <FixFactory>[UseJobsWriter.new]),
@@ -231,6 +237,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: LateFieldSetInInit()),
   Lint(rule: TimeFromClockService()),
   Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),
+  Lint(rule: LogNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
+  Lint(rule: TableNameFormat(), fixes: <FixFactory>[WriteTableNameInSnakeCase.new]),
   Lint(rule: AnalyticsEventName(), fixes: <FixFactory>[WriteAnalyticsEventName.new]),
   Lint(rule: ServiceOverridesCallExtension(), fixes: <FixFactory>[ExtractToServiceExtension.new]),
   Lint(rule: ServiceHelperInline(), fixes: <FixFactory>[InlineServiceHelper.new]),
