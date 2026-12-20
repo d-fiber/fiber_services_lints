@@ -33,7 +33,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
+import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -72,7 +72,7 @@ final class EventNameFormat extends AnalysisRule {
   );
 
   /// The names the build accepts.
-  static final RegExp format = RegExp(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$');
+  static final RegExp format = TextName.format;
 
   /// The rule, as the plugin registers it.
   EventNameFormat()
@@ -94,10 +94,9 @@ final class EventNameFormat extends AnalysisRule {
   /// [name] in snake_case, or null when the build would still refuse it
   /// or another event of [unit] has it.
   static String? fixedOf({required String name, required CompilationUnit unit}) {
-    final words = name.replaceAll(RegExp('[^A-Za-z0-9]+'), '_');
-    final fixed = SnakeCase.of(words).replaceAll(RegExp('_+'), '_');
-    if (!format.hasMatch(fixed) || namesIn(unit).contains(fixed)) return null;
-    return fixed;
+    final fixed = TextName(TextName(name).snakeCase);
+    if (!fixed.isSnakeCase || namesIn(unit).contains(fixed.text)) return null;
+    return fixed.text;
   }
 }
 
@@ -115,13 +114,13 @@ final class _Visitor extends SimpleAstVisitor<void> {
       final literal = event.nameLiteral;
       if (literal == null) continue;
       final name = literal.value;
-      final fault = !EventNameFormat.format.hasMatch(name)
+      final fault = !TextName(name).isSnakeCase
           ? 'is not in snake_case starting with a letter'
           : (seen.contains(name) ? 'names another event of this file too' : null);
       seen.add(name);
       if (fault == null) continue;
       final fixed = EventNameFormat.fixedOf(name: name, unit: node);
-      rule.reportAtNode(literal, arguments: <Object>[name, fault, fixed ?? SnakeCase.of(event.name)]);
+      rule.reportAtNode(literal, arguments: <Object>[name, fault, fixed ?? TextName(event.name).snakeCase]);
     }
   }
 }

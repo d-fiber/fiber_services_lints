@@ -212,6 +212,10 @@ final class EventStream<T extends Object> extends Stream<T> {
 
   void sendInternal(T event) {}
 }
+
+abstract final class EventHub {
+  static void reset() {}
+}
 ''';
 
 const String _analytikaEvent = '''

@@ -123,4 +123,12 @@ final class BackgroundJobAccessTest extends ServicesRuleTest {
     // Assert
     await assertInFile(file: _file, code: code);
   }
+
+  Future<void> test_events() async {
+    // Arrange
+    final code = _taskOf(body: 'events;');
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^events^;']);
+  }
 }
