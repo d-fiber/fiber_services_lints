@@ -1,3 +1,12 @@
+## 4.1.0
+
+Every name written as text in an annotation is in snake_case, and the build writes the Dart members it gives in lowerCamelCase.
+
+* Adds `service_name_format`, a warning with a fix: the `name` of a `@Service` is in snake_case, such as `@Service(name: 'shared_prefs')`, which still gives `Services.settings.sharedPrefs`. The fix writes the name in snake_case; no call changes. Goes with fiber_services 5.1.0, whose build refuses any other form.
+* Adds `log_name_format`, a warning with a fix: the `tag` and the `name` of a `@Log` are in snake_case, as fiber_log 3.0.0 requires. The fix writes them in snake_case; the getter on `log` stays the same. The entries written before keep their old tag.
+* Adds `table_name_format`, a warning with a fix: the `name` of a `@Table` or of a `@DatabaseView`, and the name of a `@ColumnName`, are in snake_case. The fix writes the name in snake_case, and keeps the old name of a table or a column the devices may hold in `renamedFrom:` or `@RenamedFrom`, so the next version renames them and keeps their rows.
+* `job_name_format` gets a fix that writes the name in snake_case. The build never accepted another form, so no job is saved under the old name.
+
 ## 4.0.1
 
 * Adds `service_helper_inline`, a warning with a fix: a helper of the extension of a service whose body is one call of a field, or of `log`, `analytika`, `jobs`, `events` or `daemon`, given only its parameters, getters of them, literals or enum values, and that the file calls once as a statement, is written where it is called. `void removeAt(int index) => _drafts.removeAt(index);` and `void logDiscarded(DraftId id) => log.draft.discarded(id: id);` go; a helper whose call holds a closure, a condition, an operator or an object built in place, one of several statements and one called twice stay. The fix writes the call in place, its parameters replaced by their arguments, and deletes the helper.

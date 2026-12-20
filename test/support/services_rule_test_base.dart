@@ -51,7 +51,7 @@ final class Service {
 
 const String _logMessages = '''
 final class Log {
-  const Log({required String tag});
+  const Log({required String tag, String? name});
 }
 
 final class InfoLog {
@@ -305,7 +305,12 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
     newPackage('fiber_observable').addFile('lib/fiber_observable.dart', _observable);
     newPackage('fiber_database').addFile(
       'lib/fiber_database.dart',
-      'final class Table {\n  final String name;\n\n  const Table({required this.name});\n}\n',
+      'final class Table {\n  final String? name;\n\n  final String? renamedFrom;\n\n'
+          '  const Table({this.name, this.renamedFrom});\n}\n\n'
+          'final class DatabaseView {\n  final String name;\n\n  final String query;\n\n'
+          '  const DatabaseView({required this.name, required this.query});\n}\n\n'
+          'final class ColumnName {\n  final String name;\n\n  const ColumnName(this.name);\n}\n\n'
+          'final class RenamedFrom {\n  final String name;\n\n  const RenamedFrom(this.name);\n}\n',
     );
     newPackage('clock').addFile('lib/clock.dart', 'abstract interface class ClockService {\n  DateTime now();\n}\n');
     super.setUp();

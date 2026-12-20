@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
 
 /// A class of a file that the builder of `fiber_services` creates: one
 /// annotated with `@Service()`, or one that extends or implements
@@ -132,10 +133,14 @@ final class ServiceDeclaration {
   static int orderOf(ClassElement element) =>
       _annotationOf(element)?.computeConstantValue()?.getField('order')?.toIntValue() ?? 0;
 
-  /// The name `@Service(name: ...)` gives the getter of [element] in
-  /// `Services`, or null when its `@Service` gives none.
+  /// The getter `@Service(name: ...)` gives [element] in `Services`, the
+  /// name in lowerCamelCase (`shared_prefs` gives `sharedPrefs`), or null
+  /// when its `@Service` gives none.
   static String? nameOf(ClassElement element) =>
-      _annotationOf(element)?.computeConstantValue()?.getField('name')?.toStringValue();
+      switch (_annotationOf(element)?.computeConstantValue()?.getField('name')?.toStringValue()) {
+        final name? => TextName(name).member,
+        null => null,
+      };
 
   /// Whether [element] is the contract of a service declared in its
   /// library.
