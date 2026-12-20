@@ -55,6 +55,7 @@ import 'package:fiber_services_lints/src/fixes/shape/end_doc_sentence.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_contract.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_only_contracts.dart';
 import 'package:fiber_services_lints/src/fixes/shape/extract_to_service_extension.dart';
+import 'package:fiber_services_lints/src/fixes/shape/inline_service_helper.dart';
 import 'package:fiber_services_lints/src/fixes/shape/make_service_internal.dart';
 import 'package:fiber_services_lints/src/fixes/shape/move_to_service_extension.dart';
 import 'package:fiber_services_lints/src/fixes/shape/return_read_only_view.dart';
@@ -138,6 +139,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_contract_types.dart
 import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_enum_in_its_file.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_getter_no_work.dart';
+import 'package:fiber_services_lints/src/rules/shape/service_helper_inline.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_helpers_in_extension.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_impl_contract.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_json_by_hand.dart';
@@ -217,6 +219,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),
   Lint(rule: AnalyticsEventName(), fixes: <FixFactory>[WriteAnalyticsEventName.new]),
   Lint(rule: ServiceOverridesCallExtension(), fixes: <FixFactory>[ExtractToServiceExtension.new]),
+  Lint(rule: ServiceHelperInline(), fixes: <FixFactory>[InlineServiceHelper.new]),
   Lint(rule: ServiceStreamListenerName(), fixes: <FixFactory>[RenameListener.new]),
   Lint(rule: ServiceStreamListenerAlone(), fixes: <FixFactory>[MoveOutOfListener.new]),
   Lint(rule: ServiceStreamListenerHandler(), fixes: <FixFactory>[InlineHandler.new, ExtractHandler.new]),

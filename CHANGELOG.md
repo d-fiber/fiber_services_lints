@@ -1,3 +1,9 @@
+## 4.0.1
+
+* Adds `service_helper_inline`, a warning with a fix: a helper of the extension of a service whose body is one call of a field, or of `log`, `analytika`, `jobs`, `events` or `daemon`, given only its parameters, getters of them, literals or enum values, and that the file calls once as a statement, is written where it is called. `void removeAt(int index) => _drafts.removeAt(index);` and `void logDiscarded(DraftId id) => log.draft.discarded(id: id);` go; a helper whose call holds a closure, a condition, an operator or an object built in place, one of several statements and one called twice stay. The fix writes the call in place, its parameters replaced by their arguments, and deletes the helper.
+* `service_overrides_call_extension` accepts such a call written in an override, so it never asks for the helper `service_helper_inline` removes. A call that reads a field in its arguments, `log.task.loaded(count: _tasks.value.length)`, is still work for the extension.
+* `service_helper_name` no longer names a helper that `service_helper_inline` reports.
+
 ## 4.0.0
 
 * **Breaking:** follows fiber_services 4.0.0, where `@Job` takes `isBackground` instead of `Job.background`, a periodic job overrides `JobTask.every` instead of `@Job(every:)`, and a service adds its jobs through `jobs`. `job_in_service_file` accepts a periodic job, which no service adds, in the file of the service it reads with `context.service`; a job that is neither added nor periodic is still reported. Run `dart run fiber_services:fix` on a package of fiber_services 3 first: it moves the jobs to the new shape.

@@ -184,7 +184,7 @@ extension on TaskServiceImpl {
 
   @override
   Future<void> add(String title) async {
-    log.info(_key);
+    log.info(_key.toString());
     _count.value = true;
     print(_key);
     throw TaskTitleEmptyError();
@@ -213,6 +213,27 @@ extension on TaskServiceImpl {
         '^_count^.stream',
       ],
     );
+  }
+
+  Future<void> test_callsThatOnlyPassValuesAreWrittenInPlace() async {
+    // Arrange
+    final code = _fileOf('''
+$_contractMembers  @override
+  int get total => countAll();
+
+  @override
+  Future<void> add(String title) async {
+    final kept = title;
+    await _store.keep(kept);
+    log.info(title);
+  }
+
+  @override
+  Future<void> setDoneShown({required bool isShown}) async {}
+''', below: '\nextension on TaskServiceImpl {\n  int countAll() => 0;\n}\n');
+
+    // Assert
+    await assertInFile(file: _file, code: code);
   }
 
   Future<void> test_staticCallAndConstructor() async {
@@ -423,7 +444,7 @@ $_contractMembers  @override
 
   @override
   Future<void> add(String title) async {
-    log.info(title);
+    log.info(title.trim());
   }
 
   @override
@@ -436,7 +457,7 @@ $_contractMembers  @override
 
     // Assert
     expect(fixed, contains('    logInfo(title);\n'));
-    expect(fixed, contains('  void logInfo(String title) => log.info(title);\n'));
+    expect(fixed, contains('  void logInfo(String title) => log.info(title.trim());\n'));
   }
 
   Future<void> test_fixAnArrowInitThatSubscribes() async {

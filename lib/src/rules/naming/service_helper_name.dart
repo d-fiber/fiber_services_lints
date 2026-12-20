@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/helper_name.dart';
+import 'package:fiber_services_lints/src/analysis/services/inline_helper.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -72,7 +73,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A preference is saved, `save...`, and an observable or a field is set,
 /// `set...`, so the contract keeps `set...` for itself. A helper whose name
 /// another member already has keeps its own, and any other body, such as
-/// `markBusy() => _isBusy.setTrue()`, names its helper freely. The quick
+/// `markBusy() => _isBusy.setTrue()`, names its helper freely. A helper
+/// that `service_helper_inline` reports is not named: it goes. The quick
 /// fix renames the helper and its calls in the file.
 final class ServiceHelperName extends AnalysisRule {
   /// The diagnostic: `{0}` is the helper, `{1}` what it does, `{2}` its
@@ -112,7 +114,11 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (ServiceSource.of(node) == null || content == null) return;
     for (final service in ServiceDeclaration.inUnit(node)) {
       final extension = ServiceExtension(service: service, unit: node, content: content);
+      final inlined = <MethodDeclaration>{
+        for (final inline in InlineHelper.of(service: service, unit: node)) inline.helper,
+      };
       for (final method in extension.methods) {
+        if (inlined.contains(method)) continue;
         final helper = HelperName.of(method);
         if (helper == null || helper.name == method.name.lexeme || !extension.isFree(helper.name)) continue;
         rule.reportAtToken(method.name, arguments: <Object>[method.name.lexeme, helper.does, helper.name]);

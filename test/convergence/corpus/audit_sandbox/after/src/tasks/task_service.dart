@@ -27,13 +27,11 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 
   @override
   Future<void> add(String title) async {
-    await runSync();
+    await _sync.sync();
     await enqueueUploadTask(title);
   }
 }
 
 extension on TaskServiceImpl {
-  Future<void> runSync() => _sync.sync();
-
   Future<JobId> enqueueUploadTask(String title) => jobs.tasks.uploadTask.add(UploadTask(title));
 }
