@@ -162,4 +162,15 @@ final class ServiceContractTypesTest extends ServicesRuleTest {
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^Tick^ get']);
   }
+
+  Future<void> test_event() async {
+    // Arrange
+    final code = _fileOf(members: '  Stream<TaskAdded> get added;\n').replaceFirst(
+      'abstract interface',
+      "@Event('task_added')\nfinal class TaskAdded {\n  const TaskAdded();\n}\n\nabstract interface",
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['Stream<^TaskAdded^>']);
+  }
 }

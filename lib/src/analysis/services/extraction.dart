@@ -32,6 +32,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
@@ -282,6 +283,10 @@ final class Extraction {
       if (root == 'jobs' && method == 'add') {
         final created = _createdTypeOf(bare.argumentList);
         if (created != null) return 'enqueue$created';
+      }
+      if (root == EventDeclaration.getter && method == 'send') {
+        final created = _createdTypeOf(bare.argumentList);
+        if (created != null) return 'send$created';
       }
       final verb = (_verbOf(bare) ?? method).replaceFirst(RegExp('^_+'), '');
       final target = bare.target;

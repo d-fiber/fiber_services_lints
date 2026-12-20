@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 
@@ -40,7 +41,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 ///
 /// A file of `lib/src/` keeps what a file of services declares: its
 /// constants, its group of log messages, its contract, its implementations
-/// and the extension of each one, plus its private helpers and its jobs.
+/// and the extension of each one, plus its private helpers, its jobs and
+/// its events.
 /// Every other public declaration is a model.
 ///
 /// ```dart
@@ -111,7 +113,10 @@ abstract final class ModelsFolder {
     }
     if (kept.contains(declaration.declaredFragment?.element)) return true;
     if (declaration is! ClassDeclaration) return false;
-    return groups.contains(declaration) || _isContract(declaration) || _isJob(declaration);
+    return groups.contains(declaration) ||
+        _isContract(declaration) ||
+        _isJob(declaration) ||
+        EventDeclaration.of(declaration) != null;
   }
 
   static bool _isPrivate(CompilationUnitMember declaration) => nameOf(declaration).lexeme.startsWith('_');

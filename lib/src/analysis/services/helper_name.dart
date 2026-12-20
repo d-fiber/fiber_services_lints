@@ -29,6 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
@@ -42,6 +43,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// | `_tasks.close()` | `closeTasks` |
 /// | `_syncTimer?.cancel(); _syncTimer = null;` | `cancelSyncTimer` |
 /// | `log.sync.synced(...)` | `logSynced` |
+/// | `events.payments.paymentSucceeded.send(...)` | `sendPaymentSucceeded` |
 /// | `_isDoneShown.set(isShown)`, `_isDoneShown.update(...)` on a preference | `saveIsDoneShown` |
 /// | `_volume.value = volume`, `_volume = volume` with a parameter | `setVolume` |
 ///
@@ -89,8 +91,29 @@ final class HelperName {
       _ => null,
     };
     if (group != null) return HelperName._(name: 'log${_capitalized(method)}', does: "logs '$method'");
-    return null;
+    return _sendOf(call);
   }
+
+  /// `events.<folders>.<event>.send(...)`, which sends the event of the
+  /// file.
+  static HelperName? _sendOf(MethodInvocation call) {
+    final target = call.target;
+    final event = switch (target) {
+      PropertyAccess(:final propertyName) => propertyName.name,
+      PrefixedIdentifier(:final identifier) => identifier.name,
+      _ => null,
+    };
+    if (call.methodName.name != 'send' || target == null || event == null || !_isEventsPath(target)) return null;
+    return HelperName._(name: 'send${_capitalized(event)}', does: "sends '$event'");
+  }
+
+  /// Whether [expression] is a chain of getters that starts with `events`.
+  static bool _isEventsPath(Expression expression) => switch (expression) {
+    SimpleIdentifier() => EventDeclaration.isEventsGetter(expression),
+    PrefixedIdentifier(:final prefix) => EventDeclaration.isEventsGetter(prefix),
+    PropertyAccess(:final target?) => _isEventsPath(target),
+    _ => false,
+  };
 
   /// `_xTimer?.cancel();` alone or followed by `_xTimer = null;`, on a
   /// field that keeps a `Timer` or is named after one.

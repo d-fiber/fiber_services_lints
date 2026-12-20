@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/rules/naming/service_helper_name.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
@@ -215,5 +216,33 @@ final class ServiceHelperNameTest extends ServicesRuleTest {
         helper: '  Future<bool> saveIsAllowed(bool isAllowed) => _isAllowed.set(isAllowed);',
       ),
     );
+  }
+
+  Future<void> test_sendOfAnEvent() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    final code = EventServiceFile.emitter(
+      contract: '  void pay(String orderId);\n',
+      members: '  @override\n  void pay(String orderId) => notify(orderId);\n',
+      extension: '  void notify(String orderId) => events.payments.paymentSucceeded.send(PaymentSucceeded(orderId: orderId));\n',
+    );
+
+    // Assert
+    await assertInFile(file: EventServiceFile.path, code: code, at: <String>['void ^notify^(']);
+  }
+
+  Future<void> test_sendOfAnEventNamedAfterIt() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    final code = EventServiceFile.emitter(
+      contract: '  void pay(String orderId);\n',
+      members: '  @override\n  void pay(String orderId) => sendPaymentSucceeded(orderId);\n',
+      extension:
+          '  void sendPaymentSucceeded(String orderId) =>\n'
+          '      events.payments.paymentSucceeded.send(PaymentSucceeded(orderId: orderId));\n',
+    );
+
+    // Assert
+    await assertInFile(file: EventServiceFile.path, code: code);
   }
 }

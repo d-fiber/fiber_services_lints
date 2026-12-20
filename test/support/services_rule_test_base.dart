@@ -85,6 +85,8 @@ abstract final class Logan {
 const String _jobTask = '''
 import 'package:fiber_log/fiber_log.dart';
 
+import '../events/events.dart';
+
 extension type const JobKey(String value) implements Object {}
 
 extension type const JobId(int value) implements Object {}
@@ -136,6 +138,8 @@ abstract class JobTask {
 
   Daemon get daemon => Daemon.instance;
 
+  EventsWriter get events => const EventsWriter();
+
   Future<JobOutcome> run(JobContext context) async => const JobOutcome.done();
 }
 
@@ -177,6 +181,39 @@ abstract final class Jobs {
 }
 ''';
 
+/// `@Event`, `EventsWriter` and `EventStream` of fiber_services.
+const String _events = '''
+import 'dart:async';
+
+extension type const EventName(String value) implements Object {}
+
+final class Event {
+  final String name;
+
+  const Event(this.name);
+}
+
+final class EventsWriter {
+  const EventsWriter();
+}
+
+final class EventStream<T extends Object> extends Stream<T> {
+  final EventName name;
+
+  const EventStream.internal(this.name);
+
+  @override
+  StreamSubscription<T> listen(
+    void Function(T event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => throw UnimplementedError();
+
+  void sendInternal(T event) {}
+}
+''';
+
 const String _analytikaEvent = '''
 extension type const AnalytikaEventName(String value) implements Object {}
 
@@ -190,6 +227,7 @@ abstract base class AnalytikaEvent {
 const String _serviceImpl = '''
 import 'dart:async';
 
+import '../events/events.dart';
 import '../jobs/job_task.dart';
 
 abstract base class ServiceImpl {
@@ -198,6 +236,8 @@ abstract base class ServiceImpl {
   FutureOr<void> init() {}
 
   JobsWriter get jobs => const JobsWriter();
+
+  EventsWriter get events => const EventsWriter();
 }
 ''';
 
@@ -266,8 +306,8 @@ final class PreferenceStringOrNull extends Preference<String?> {
 ''';
 
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
-/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@Log`, `@InfoLog`, `AnalytikaEvent` and
-/// `AnalytikaEventName`, and `package:clock/clock.dart`,
+/// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@Event`, `EventStream`, `@Log`, `@InfoLog`,
+/// `AnalytikaEvent` and `AnalytikaEventName`, and `package:clock/clock.dart`,
 /// a package that declares the contract `ClockService`. Each file is
 /// written in the package under test, `package:test`, from its path in
 /// `lib/`.
@@ -287,6 +327,7 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/log/log_messages.dart', _logMessages)
       ..addFile('lib/src/service/initialize.dart', 'final class Initialize {\n  const Initialize();\n}\n')
       ..addFile('lib/src/jobs/job_task.dart', _jobTask)
+      ..addFile('lib/src/events/events.dart', _events)
       ..addFile('lib/src/preferences/preference.dart', _preference)
       ..addFile('lib/src/analytics/analytika_event.dart', _analytikaEvent)
       ..addFile(
@@ -294,6 +335,7 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
         "export 'package:fiber_database/fiber_database.dart';\n"
             "export 'package:fiber_observable/fiber_observable.dart';\n"
             "export 'src/analytics/analytika_event.dart';\n"
+            "export 'src/events/events.dart';\n"
             "export 'src/jobs/job_task.dart';\n"
             "export 'src/preferences/preference.dart';\n"
             "export 'src/log/log_messages.dart';\n"

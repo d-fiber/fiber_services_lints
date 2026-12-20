@@ -65,7 +65,7 @@ import 'package:fiber_services_lints/src/analysis/services/trivial_call.dart';
 final class OverrideWork {
   /// The names of the getters of `ServiceImpl` that write or read outside
   /// the service, which a diagnostic names as they are.
-  static const List<String> tools = <String>['log', 'analytika', 'daemon'];
+  static const List<String> tools = <String>['log', 'analytika', 'daemon', 'events'];
 
   /// Where the work is written.
   final AstNode node;

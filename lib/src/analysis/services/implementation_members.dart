@@ -122,7 +122,7 @@ final class MisplacedMember {
 final class ImplementationMembers {
   /// The hooks of `ServiceImpl` a service overrides, in the order the class
   /// declares them: `init` first, then what the service reads.
-  static const List<String> hooks = <String>['init', 'log', 'analytika', 'daemon'];
+  static const List<String> hooks = <String>['init', 'log', 'analytika', 'daemon', 'events'];
 
   /// The members of the class, in the order of the file.
   final List<ClassMember> members;

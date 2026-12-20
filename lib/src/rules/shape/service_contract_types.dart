@@ -36,14 +36,15 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 
 /// A warning on a contract that names a type the app should never hold: a
 /// row of a table, a generated type, a class of preferences, an
-/// implementation, a private type, or a type of `lib/src/` that is not a
-/// contract.
+/// implementation, a private type, an event, or a type of `lib/src/` that
+/// is not a contract.
 ///
 /// The contract is what the app reads. Each type it names becomes part of
 /// what the app depends on, so a row of a table there ties every screen to
@@ -114,6 +115,7 @@ final class ServiceContractTypes extends AnalysisRule {
     if (ServiceTypes.isTableRow(element)) return 'a row of a table';
     if (ServiceTypes.isPreferenceHolder(element)) return 'a class of preferences';
     if (element is ClassElement && ServiceDeclaration.isServiceElement(element)) return 'an implementation';
+    if (EventDeclaration.isEventElement(element)) return 'an event, which the app neither sends nor listens to';
     final isInSrc = segments.length > 2 && segments[1] == 'src';
     if (isInSrc && !(element is InterfaceElement && ServiceDeclaration.isContract(element))) {
       return "a type of 'lib/src/' that is not a contract";

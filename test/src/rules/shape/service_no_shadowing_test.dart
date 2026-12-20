@@ -115,4 +115,12 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
     // Assert
     await assertInFile(file: _file, code: code);
   }
+
+  Future<void> test_localNamedAsATool() async {
+    // Arrange
+    final code = _fileOf('', extension: '\n  void tick() {\n    final events = <int>[1];\n    print(events);\n  }\n');
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['final ^events^ =']);
+  }
 }

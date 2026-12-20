@@ -32,6 +32,7 @@ import 'package:fiber_services_lints/src/rules/streams/service_stream_resubscrib
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
+import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
@@ -152,5 +153,25 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
 
     // Assert
     await assertInFile(file: StreamServiceFile.path, code: code);
+  }
+
+  Future<void> test_eventListenThatRunsAgainIsLeftToTheEventRule() async {
+    // Arrange
+    EventServiceFile.writeGenerated(this);
+    write(file: EventServiceFile.path, code: EventServiceFile.emitter());
+    final code =
+        "import 'dart:async';\n\n"
+        '${EventServiceFile.listener(members: '  final ObservableBoolean _network = ObservableBoolean();\n'
+            '\n'
+            '  @override\n'
+            '  void init() => _network.stream.listen(onNetwork);\n'
+            '\n'
+            '  StreamSubscription<PaymentSucceeded>? _paymentSucceededSub;\n', extension: '  void onNetwork(bool isOnline) => listenToPaymentSucceeded();\n'
+            '\n'
+            '  void listenToPaymentSucceeded() =>\n'
+            '      _paymentSucceededSub = events.payments.paymentSucceeded.listen(print);\n')}';
+
+    // Assert
+    await assertInFile(file: EventServiceFile.listenerPath, code: code);
   }
 }

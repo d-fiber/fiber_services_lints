@@ -34,13 +34,15 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 
 /// A warning on a local variable or a parameter of a service named as a
 /// member of the service, of its implementation, its extensions or its
-/// contract: inside, the name reads the local rather than the member, which
+/// contract, or as one of the tools `ServiceImpl` gives it, such as `log`
+/// or `events`: inside, the name reads the local rather than the member, which
 /// a reader, and a later change, easily mix up.
 ///
 /// Bad:
@@ -97,7 +99,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     for (final scope in ServiceScope.inUnit(node)) {
-      final names = scope.memberNames;
+      final names = <String>{...scope.memberNames, ...OverrideWork.tools};
       final locals = _Locals();
       for (final member in scope.allMembers) {
         if (member is! MethodDeclaration) continue;
