@@ -29,6 +29,10 @@
 
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
+import 'package:fiber_services_lints/src/fixes/events/add_event_annotation.dart';
+import 'package:fiber_services_lints/src/fixes/events/freeze_event.dart';
+import 'package:fiber_services_lints/src/fixes/events/name_event_after_class.dart';
+import 'package:fiber_services_lints/src/fixes/events/snake_case_event_name.dart';
 import 'package:fiber_services_lints/src/fixes/flow/remove_async.dart';
 import 'package:fiber_services_lints/src/fixes/jobs/add_job_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/jobs/delete_unique_getter.dart';
@@ -74,6 +78,11 @@ import 'package:fiber_services_lints/src/fixes/streams/move_cancel_into_listen_t
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
 import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
+import 'package:fiber_services_lints/src/rules/events/event_annotation.dart';
+import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
+import 'package:fiber_services_lints/src/rules/events/event_in_service.dart';
+import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
+import 'package:fiber_services_lints/src/rules/events/event_name_matches_class.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
@@ -155,7 +164,7 @@ import 'package:fiber_services_lints/src/rules/streams/service_stream_listener_n
 import 'package:fiber_services_lints/src/rules/streams/service_stream_resubscribe.dart';
 import 'package:fiber_services_lints/src/rules/streams/service_stream_subscription_field.dart';
 
-/// The rules of the services side of a Fiber project only: its services, tables, preferences and jobs.
+/// The rules of the services side of a Fiber project only: its services, tables, preferences, jobs and events.
 ///
 /// Add each rule here as a [Lint] with its fixes. The rules of both sides
 /// belong to `commonLints` of fiber_lint.
@@ -189,6 +198,11 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: JobParamNeedsDefault()),
   Lint(rule: JobRetryWithoutAttempts()),
   Lint(rule: ServiceNoJobsFacade(), fixes: <FixFactory>[UseJobsWriter.new]),
+  Lint(rule: EventAnnotation(), fixes: <FixFactory>[AddEventAnnotation.new]),
+  Lint(rule: EventInService()),
+  Lint(rule: EventNameFormat(), fixes: <FixFactory>[SnakeCaseEventName.new]),
+  Lint(rule: EventNameMatchesClass(), fixes: <FixFactory>[NameEventAfterClass.new]),
+  Lint(rule: EventFieldType(), fixes: <FixFactory>[FreezeEvent.new]),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
