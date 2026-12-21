@@ -1,3 +1,7 @@
+## 4.3.1
+
+* Requires `fiber_lint` 1.2.9 or later, its latest version.
+
 ## 4.3.0
 
 * `service_helper_name` reads `_x.set(x)` on an observable as it reads `_x.value = x`: a helper with this one instruction is named `setX`, such as `setIsBusy` for `_isBusy.set(isBusy)`. `set(true)` and `set(false)` of fiber_observable 3.0.0, which replace `setTrue()` and `setFalse()`, still leave the helper free to take its own name, such as `markBusy`.
