@@ -35,6 +35,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/time/duration_literal.dart';
 
 /// A warning on an `every` that does not return a constant, positive
 /// `Duration`: the queue reads it at each start to schedule the job, and an
@@ -84,36 +85,9 @@ final class JobEveryConstant extends AnalysisRule {
     final value = returned.computeConstantValue()?.value;
     if (value == null) return 'returns a value that is not constant';
     if (value.isNull) return null;
-    final microseconds = value.getField('inMicroseconds')?.toIntValue() ?? _microsecondsOf(returned);
+    final microseconds = value.getField('inMicroseconds')?.toIntValue() ?? DurationLiteral.argumentsOf(returned);
     if (microseconds == null) return null;
     return microseconds > 0 ? null : 'returns an interval that is not positive';
-  }
-
-  /// The microseconds per unit of the named parameters of `Duration`.
-  static const Map<String, int> _units = <String, int>{
-    'days': Duration.microsecondsPerDay,
-    'hours': Duration.microsecondsPerHour,
-    'minutes': Duration.microsecondsPerMinute,
-    'seconds': Duration.microsecondsPerSecond,
-    'milliseconds': Duration.microsecondsPerMillisecond,
-    'microseconds': 1,
-  };
-
-  /// The microseconds of `Duration(...)` written in [expression], from its
-  /// arguments, for a `Duration` whose value does not tell them.
-  static int? _microsecondsOf(Expression expression) {
-    if (expression is! InstanceCreationExpression || expression.constructorName.type.name.lexeme != 'Duration') {
-      return null;
-    }
-    var total = 0;
-    for (final argument in expression.argumentList.arguments) {
-      if (argument is! NamedArgument) return null;
-      final unit = _units[argument.name.lexeme];
-      final count = argument.argumentExpression.computeConstantValue()?.value?.toIntValue();
-      if (unit == null || count == null) return null;
-      total += unit * count;
-    }
-    return total;
   }
 
   static Expression? _returnedOf(FunctionBody body) {

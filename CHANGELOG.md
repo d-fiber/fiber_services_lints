@@ -1,3 +1,7 @@
+## 4.4.0
+
+* Adds `retention_at_most_thirty_days`, a warning: the logs, the analytics, the measures of Chrono and the crashes of Blackbox are kept on the device 30 days at most. It reports a constant longer than 30 days given to `keepFor` of `LogOptions`, `Logan.initialize`, `ChronoOptions` and `BlackboxOptions`, and to `retentionDays` of `AnalytikaOptions` and `Analytika.initialize`, which the packages cut down to 30 days when the app runs. Its quick fix removes the argument, so the default of 30 days applies. A value known only when the app runs is left to that cut.
+
 ## 4.3.1
 
 * Requires `fiber_lint` 1.2.9 or later, its latest version.
