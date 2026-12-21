@@ -47,6 +47,7 @@ import 'package:fiber_services_lints/src/fixes/layout/sort_service_dependencies.
 import 'package:fiber_services_lints/src/fixes/lifecycle/delete_service_constructor.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/fix_timer_field.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/inline_into_initialize.dart';
+import 'package:fiber_services_lints/src/fixes/lifecycle/keep_thirty_days.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
 import 'package:fiber_services_lints/src/fixes/lifecycle/write_hook_signature.dart';
 import 'package:fiber_services_lints/src/fixes/logs/declare_typed_log_message.dart';
@@ -117,6 +118,7 @@ import 'package:fiber_services_lints/src/rules/layout/service_in_contract_file.d
 import 'package:fiber_services_lints/src/rules/layout/service_in_src_folder.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/retention_at_most_thirty_days.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_hook_signature.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_init_only.dart';
@@ -242,6 +244,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: EmptyContractInternal(), fixes: <FixFactory>[MakeServiceInternal.new]),
   Lint(rule: LateFieldSetInInit()),
   Lint(rule: TimeFromClockService()),
+  Lint(rule: RetentionAtMostThirtyDays(), fixes: <FixFactory>[KeepThirtyDays.new]),
   Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),
   Lint(rule: LogNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
   Lint(rule: TableNameFormat(), fixes: <FixFactory>[WriteTableNameInSnakeCase.new]),
