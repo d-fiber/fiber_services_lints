@@ -118,6 +118,33 @@ final class ServiceHelperNameTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['void ^turn^']);
   }
 
+  Future<void> test_observableSetWithItsParameter() async {
+    // Arrange
+    final code = _service(call: 'turn(isOn)', helper: '  void turn(bool isOn) => _isOn.set(isOn);');
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['void ^turn^']);
+  }
+
+  Future<void> test_observableSetWithItsParameterNamedSet() async {
+    // Arrange
+    final code = _service(call: 'setIsOn(isOn)', helper: '  void setIsOn(bool isOn) => _isOn.set(isOn);');
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_observableSetOfALiteralIsFree() async {
+    // Arrange
+    final code = _service(
+      call: 'markOn()',
+      helper: '  void markOn() => _isOn.set(true);\n\n  void markOff() => _isOn.set(false);',
+    );
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
   Future<void> test_close() async {
     // Arrange
     final code = _service(
