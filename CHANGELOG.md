@@ -1,3 +1,13 @@
+## 4.2.0
+
+Rules on the use of the `@Event` of fiber_services 5.2.0. A package without events sees no change.
+
+* Adds `event_service_scope`, a warning: only the service of the file of an event sends it. A send of an event of another file, which does not compile since `send` is written for the file of the event alone, says which service to ask; a call of `sendInternal`, which only the generated code makes, is reported too.
+* Adds `typed_events_only`, a warning: a file of services reaches the events through `events` alone, never through `EventHub`, which holds the listens, nor `FakeEvents`, which the build writes for the tests.
+* Adds `event_listen_in_init`, a warning: a service listens to an event once, from its `init()`, through the `listenTo` method `init()` calls. A listen that can run again, one in a lazy service, which has no `init()`, and one outside a service are reported.
+* `background_job_access` also reports `events` and `EventHub` in a task with `isBackground: true`, which the build refuses.
+* `event_name_format` reads the names as `service_name_format` does, and its message suggests the name its fix writes.
+
 ## 4.1.0
 
 Every name written as text in an annotation is in snake_case, and the build writes the Dart members it gives in lowerCamelCase.

@@ -44,9 +44,9 @@ import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';
 /// services, the logs, the analytics, the device and the screens of the
 /// app.
 ///
-/// It reports `context.service`, the `log`, `analytika` and `daemon` of the
-/// task, and `Services`, `Logan`, `Analytika`, `Jobs` and the widgets of
-/// Flutter, which the build refuses in such a task.
+/// It reports `context.service`, the `log`, `analytika`, `daemon` and
+/// `events` of the task, and `Services`, `Logan`, `Analytika`, `Jobs`,
+/// `EventHub` and the widgets of Flutter, which the build refuses in such a task.
 ///
 /// Bad:
 ///
@@ -89,7 +89,7 @@ final class BackgroundJobAccess extends AnalysisRule {
   );
 
   /// The getters of `JobTask` that live on the main isolate.
-  static const List<String> helpers = <String>['log', 'analytika', 'daemon'];
+  static const List<String> helpers = <String>['log', 'analytika', 'daemon', 'events'];
 
   /// The singletons the app starts on the main isolate, by the start of the
   /// library that declares them.
@@ -97,6 +97,7 @@ final class BackgroundJobAccess extends AnalysisRule {
     'Logan': <String>['package:fiber_log/'],
     'Analytika': <String>['package:fiber_services_analytika/', 'package:fiber_analytika/'],
     'Jobs': <String>['package:fiber_services/', 'package:fiber_web_services/'],
+    'EventHub': <String>['package:fiber_services/'],
   };
 
   /// The layers of Flutter that draw the screens.

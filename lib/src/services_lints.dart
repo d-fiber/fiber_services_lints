@@ -84,8 +84,11 @@ import 'package:fiber_services_lints/src/rules/database/table_name_format.dart';
 import 'package:fiber_services_lints/src/rules/events/event_annotation.dart';
 import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
 import 'package:fiber_services_lints/src/rules/events/event_in_service.dart';
+import 'package:fiber_services_lints/src/rules/events/event_listen_in_init.dart';
 import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
 import 'package:fiber_services_lints/src/rules/events/event_name_matches_class.dart';
+import 'package:fiber_services_lints/src/rules/events/event_service_scope.dart';
+import 'package:fiber_services_lints/src/rules/events/typed_events_only.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_no_swallowed_catch.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_override_single_guard.dart';
@@ -209,6 +212,9 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: EventNameFormat(), fixes: <FixFactory>[SnakeCaseEventName.new]),
   Lint(rule: EventNameMatchesClass(), fixes: <FixFactory>[NameEventAfterClass.new]),
   Lint(rule: EventFieldType(), fixes: <FixFactory>[FreezeEvent.new]),
+  Lint(rule: EventServiceScope()),
+  Lint(rule: TypedEventsOnly()),
+  Lint(rule: EventListenInInit()),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
