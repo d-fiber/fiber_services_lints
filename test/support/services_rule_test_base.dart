@@ -262,6 +262,8 @@ final class ObservableBoolean extends MutableObservable<bool> {
   @override
   bool value = false;
 
+  void set(bool isTrue) => value = isTrue;
+
   @override
   Stream<bool> get stream => const Stream<bool>.empty();
 }

@@ -45,9 +45,9 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// | `log.sync.synced(...)` | `logSynced` |
 /// | `events.payments.paymentSucceeded.send(...)` | `sendPaymentSucceeded` |
 /// | `_isDoneShown.set(isShown)`, `_isDoneShown.update(...)` on a preference | `saveIsDoneShown` |
-/// | `_volume.value = volume`, `_volume = volume` with a parameter | `setVolume` |
+/// | `_volume.value = volume`, `_isBusy.set(isBusy)`, `_volume = volume` with a parameter | `setVolume`, `setIsBusy` |
 ///
-/// Any other body names its helper freely: `markBusy() => _isBusy.setTrue()`
+/// Any other body names its helper freely: `markBusy() => _isBusy.set(true)`
 /// is one of two helpers that would both be `setIsBusy`.
 final class HelperName {
   /// The name the helper takes.
@@ -68,7 +68,10 @@ final class HelperName {
     if (expressions.length != 1) return null;
     final expression = _unwrapped(expressions.single);
     return switch (expression) {
-      MethodInvocation() => _callOf(expression) ?? _cancelOf(first: expression, second: null),
+      MethodInvocation() =>
+        _callOf(expression) ??
+            _observableSetOf(call: expression, method: method) ??
+            _cancelOf(first: expression, second: null),
       AssignmentExpression() => _setterOf(assignment: expression, method: method),
       _ => null,
     };
@@ -160,6 +163,20 @@ final class HelperName {
       return null;
     }
     return HelperName._(name: 'set${_capitalized(field.name)}', does: "sets '${field.name}'");
+  }
+
+  /// `_x.set(x)` on an observable, where `x` is the one parameter of
+  /// [method], which sets the observable as `_x.value = x` does.
+  static HelperName? _observableSetOf({required MethodInvocation call, required MethodDeclaration method}) {
+    final target = call.target;
+    final arguments = call.argumentList.arguments;
+    if (call.methodName.name != 'set' || target is! SimpleIdentifier || arguments.length != 1) return null;
+    final value = arguments.single;
+    if (value is! SimpleIdentifier || value.element is! FormalParameterElement) return null;
+    final parameters = method.parameters?.parameters ?? const <FormalParameter>[];
+    if (parameters.length != 1) return null;
+    if (!_isField(target) || !ServiceTypes.isMutableObservable(target.staticType)) return null;
+    return HelperName._(name: 'set${_capitalized(target.name)}', does: "sets '${target.name}'");
   }
 
   static List<Expression>? _expressionsOf(FunctionBody body) => switch (body) {

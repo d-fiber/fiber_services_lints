@@ -71,9 +71,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// A preference is saved, `save...`, and an observable or a field is set,
-/// `set...`, so the contract keeps `set...` for itself. A helper whose name
+/// `set...`, whether with `_x.value = x` or `_x.set(x)`, so the contract keeps `set...` for itself. A helper whose name
 /// another member already has keeps its own, and any other body, such as
-/// `markBusy() => _isBusy.setTrue()`, names its helper freely. A helper
+/// `markBusy() => _isBusy.set(true)`, names its helper freely. A helper
 /// that `service_helper_inline` reports is not named: it goes. The quick
 /// fix renames the helper and its calls in the file.
 final class ServiceHelperName extends AnalysisRule {
