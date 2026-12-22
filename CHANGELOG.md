@@ -5,6 +5,10 @@
   * `permission_request_in_init`: a service never asks for a permission from its `init()`, directly or through a method of its extension, so that no dialog of the system shows as the app starts.
 * `permissions` joins the tools of `ServiceImpl` that an override reaches through a method of its extension.
 
+## 5.0.1
+
+* `model_in_models_folder` leaves the `@Analytics` group of a file of services in its file, as it does its `@Log` group: the group was reported as a model to move to `lib/models/`.
+
 ## 5.0.0
 
 * Breaking: removes `analytics_event_name` and its quick fix, with `AnalytikaEvent`, which fiber_services_analytika 2.0.0 removes. A service declares its events in an `@Analytics` group instead, each one a `@Track()` method named after the tag and the method.

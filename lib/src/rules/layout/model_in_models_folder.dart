@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// A file of `lib/src/` keeps its top-level constants, its group of log
-/// messages, its contract, its implementations and the unnamed extension of
+/// messages, its group of analytics events, its contract, its implementations and the unnamed extension of
 /// each one, its private declarations, its jobs, and the enums of its
 /// service, which `service_enum_in_its_file` keeps to that file. Everything else is
 /// reported: classes, enums, extension types, mixins, named extensions,
