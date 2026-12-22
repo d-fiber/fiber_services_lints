@@ -1,3 +1,11 @@
+## 5.1.0
+
+* Adds the rules of the permissions of fiber_services 8.0.0, both warnings:
+  * `service_no_permissions_facade`: no `Permissions.instance` in `lib/src/`. The build writes the native files from the `permissions` getter of the services only, so a permission read elsewhere is missing from `Info.plist` and `AndroidManifest.xml`.
+  * `permission_request_in_init`: a service never asks for a permission from its `init()`, directly or through a method of its extension, so that no dialog of the system shows as the app starts.
+* `permissions` joins the tools of `ServiceImpl` that an override reaches through a method of its extension.
+* Depends on fiber_lint 1.2.10.
+
 ## 5.0.1
 
 * `model_in_models_folder` leaves the `@Analytics` group of a file of services in its file, as it does its `@Log` group: the group was reported as a model to move to `lib/models/`.

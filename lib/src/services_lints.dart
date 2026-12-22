@@ -144,6 +144,8 @@ import 'package:fiber_services_lints/src/rules/naming/service_impl_name.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_name_format.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_name_suffix.dart';
 import 'package:fiber_services_lints/src/rules/naming/service_reserved_names.dart';
+import 'package:fiber_services_lints/src/rules/permissions/permission_request_in_init.dart';
+import 'package:fiber_services_lints/src/rules/permissions/service_no_permissions_facade.dart';
 import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.dart';
 import 'package:fiber_services_lints/src/rules/shape/contract_exported.dart';
 import 'package:fiber_services_lints/src/rules/shape/contract_no_stream_controller.dart';
@@ -275,6 +277,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceGetterNoWork()),
   Lint(rule: ServiceMutableStateObservable()),
   Lint(rule: ServiceInitOnly()),
+  Lint(rule: ServiceNoPermissionsFacade()),
+  Lint(rule: PermissionRequestInInit()),
   Lint(rule: ServiceHookSignature(), fixes: <FixFactory>[WriteHookSignature.new]),
   Lint(rule: ServiceNoEmptyInit(), fixes: <FixFactory>[RemoveEmptyInit.new]),
   Lint(rule: ServiceNoShadowing()),
