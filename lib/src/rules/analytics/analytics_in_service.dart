@@ -33,47 +33,59 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/analytics/analytics_event.dart';
+import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
+import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
-/// A warning on an analytics event, a class that extends `AnalytikaEvent`,
-/// sent with another name than its class in snake case: the dashboards
-/// then read the same name as the code, and two events never share one.
+/// A warning on a group of analytics events, a class annotated with
+/// `@Analytics`, declared in a file that declares no service, and on a
+/// second group of a file of services: the events a service sends are read
+/// with the service, in its file, in one group.
 ///
 /// Bad:
 ///
 /// ```dart
-/// final class TaskAdded extends AnalytikaEvent {
-///   static const AnalytikaEventName eventName = AnalytikaEventName('new_task');
-/// }
+/// // lib/src/payments/payment_analytics.dart
+/// @Analytics(tag: 'payment')
+/// abstract final class PaymentAnalytics { ... }
 /// ```
 ///
 /// Good:
 ///
 /// ```dart
-/// final class TaskAdded extends AnalytikaEvent {
-///   static const AnalytikaEventName eventName = AnalytikaEventName('task_added');
-/// }
+/// // lib/src/payments/payment_service.dart
+/// part '../../gen/analytika/payments/payment_service.g.dart';
+///
+/// @Analytics(tag: 'payment')
+/// abstract final class PaymentAnalytics { ... }
+///
+/// abstract interface class PaymentService { ... }
+///
+/// @Service()
+/// final class PaymentServiceImpl extends ServiceImpl implements PaymentService { ... }
 /// ```
 ///
-/// Every `AnalytikaEventName('...')` of the class is read, a static
-/// constant or the `name` getter. Renaming the class renames the event,
-/// so the data sent before and after it are kept under two names.
-final class AnalyticsEventName extends AnalysisRule {
-  /// The diagnostic: `{0}` is the name written, `{1}` the event, `{2}` its
-  /// name.
+/// A group several services send goes in the file of one of them. There is
+/// no quick fix: moving the group means changing its `part` and merging its
+/// imports into those of the service, and merging two groups means choosing
+/// one tag, which renames the events of the other. `service_file_order`
+/// reports a group below the contract.
+final class AnalyticsInService extends AnalysisRule {
+  /// The diagnostic: `{0}` is the group, `{1}` where it is.
   static const LintCode code = LintCode(
-    'analytics_event_name',
-    "'{0}' is not the name of the event '{1}': an event is sent with the name of its class in snake case, '{2}'.",
-    correctionMessage: "Write '{2}'. The data already sent stays under '{0}'.",
+    'analytics_in_service',
+    "'{0}' is a group of analytics events {1}.",
+    correctionMessage:
+        "Move the events of '{0}' into the one group of the file of the service that sends them, above its "
+        'contract.',
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
-  AnalyticsEventName()
+  AnalyticsInService()
     : super(
-        name: 'analytics_event_name',
-        description: 'An analytics event is sent with the name of its class in snake case.',
+        name: 'analytics_in_service',
+        description: 'A group of analytics events is declared in the file of a service.',
       );
 
   @override
@@ -84,19 +96,23 @@ final class AnalyticsEventName extends AnalysisRule {
       registry.addCompilationUnit(this, _Visitor(this));
 }
 
-/// Reports the names that break [AnalyticsEventName].
+/// Reports the groups that break [AnalyticsInService].
 final class _Visitor extends SimpleAstVisitor<void> {
-  final AnalyticsEventName rule;
+  final AnalyticsInService rule;
 
   _Visitor(this.rule);
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
-    for (final event in AnalyticsEvent.inUnit(node)) {
-      for (final literal in event.wrong) {
-        rule.reportAtNode(literal, arguments: <Object>[literal.value, event.node.namePart.typeName.lexeme, event.name]);
-      }
+    final groups = AnalyticsGroups.of(node);
+    final isInService = LogGroups.anchorOf(node) != null;
+    for (final group in isInService ? groups.skip(1) : groups) {
+      final name = group.namePart.typeName;
+      final where = isInService
+          ? "after '${groups.first.namePart.typeName.lexeme}', the group of this file"
+          : 'in a file that declares no service';
+      rule.reportAtToken(name, arguments: <Object>[name.lexeme, where]);
     }
   }
 }

@@ -57,6 +57,14 @@ abstract final class SyncLogs {
   void synced();
 }''';
 
+  static const String _analytics = '''
+/// What the sync sends to the analytics.
+@Analytics(tag: 'sync')
+abstract final class SyncAnalytics {
+  @Track()
+  void synced();
+}''';
+
   static const String _upload = '''
 /// Sends the tasks.
 @Job('upload_tasks')
@@ -193,6 +201,30 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['class ^SyncService^ {']);
+  }
+
+  Future<void> test_inOrderWithAnalytics() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _analytics, _upload, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code);
+  }
+
+  Future<void> test_analyticsAboveTheLogs() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _analytics, _logs, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^SyncLogs^ {']);
+  }
+
+  Future<void> test_analyticsBelowAJob() async {
+    // Arrange
+    final code = _fileOf(<String>[_timeout, _retries, _logs, _upload, _analytics, _contract, _impl]);
+
+    // Assert
+    await assertInFile(file: _file, code: code, at: <String>['^SyncAnalytics^ {']);
   }
 
   Future<void> test_logsBelowTheContract() async {

@@ -29,28 +29,34 @@
 
 import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/analytics/analytics_event.dart';
+import 'package:fiber_services_lints/src/analysis/analytics/service_analytics_group.dart';
+import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dart';
 
-/// The quick fix of `analytics_event_name`: writes the name of the class
-/// of the event in snake case in place of the name given.
+/// The quick fix of `analytics_group_name`: names the group of analytics
+/// events after the service of the file, with its uses in the same file,
+/// and gives it the tag of the service.
 ///
 /// ```dart
-/// AnalytikaEventName('new_task') // becomes AnalytikaEventName('task_added') in TaskAdded
+/// @Analytics(tag: 'checkout')              // becomes @Analytics(tag: 'payment')
+/// abstract final class ShopAnalytics {}    // becomes abstract final class PaymentAnalytics {}
 /// ```
-final class WriteAnalyticsEventName extends ResolvedCorrectionProducer {
+///
+/// The getter of the group on `analytika` and the names of its events
+/// follow the tag: the build writes them again, and the uses of the old
+/// getter, such as `analytika.checkout`, are renamed by hand.
+final class RenameAnalyticsGroup extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind(
-    'fiber.fix.writeAnalyticsEventName',
+    'fiber.fix.renameAnalyticsGroup',
     DartFixKindPriority.standard,
-    'Send the event with the name of its class',
+    'Name the group of analytics events after its service',
   );
 
   /// The fix for the diagnostic of [context].
-  WriteAnalyticsEventName({required super.context});
+  RenameAnalyticsGroup({required super.context});
 
   @override
   CorrectionApplicability get applicability => CorrectionApplicability.automatically;
@@ -63,12 +69,22 @@ final class WriteAnalyticsEventName extends ResolvedCorrectionProducer {
 
   @override
   Future<void> compute(ChangeBuilder builder) async {
-    final literal = node;
-    final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-    final event = declaration == null ? null : AnalyticsEvent.of(declaration);
-    if (literal is! SimpleStringLiteral || event == null || !event.wrong.contains(literal)) return;
+    final unit = unitResult.unit;
+    final group = ServiceAnalyticsGroup.of(unit);
+    if (group == null || (group.isNamed && group.isTagged)) return;
+    final isNameTaken =
+        !group.isNamed && unit.declarations.any((member) => member.declaredFragment?.element.name == group.name);
+    if (isNameTaken) return;
+    final literal = group.tagLiteral;
     await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), "'${event.name}'");
+      if (!group.isNamed) {
+        for (final range in ClassNamesInFile.of(unit: unit, declaration: group.group)) {
+          builder.addSimpleReplacement(range, group.name);
+        }
+      }
+      if (!group.isTagged && literal != null) {
+        builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), "'${group.tag}'");
+      }
     });
   }
 }

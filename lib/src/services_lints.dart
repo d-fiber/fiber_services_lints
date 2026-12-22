@@ -28,7 +28,8 @@
 // in legal action.
 
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/fixes/analytics/write_analytics_event_name.dart';
+import 'package:fiber_services_lints/src/fixes/analytics/rename_analytics_group.dart';
+import 'package:fiber_services_lints/src/fixes/analytics/use_analytika_writer.dart';
 import 'package:fiber_services_lints/src/fixes/database/write_table_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/fixes/events/add_event_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/events/freeze_event.dart';
@@ -80,7 +81,12 @@ import 'package:fiber_services_lints/src/fixes/streams/keep_subscription_in_fiel
 import 'package:fiber_services_lints/src/fixes/streams/move_cancel_into_listen_to.dart';
 import 'package:fiber_services_lints/src/fixes/streams/move_out_of_listener.dart';
 import 'package:fiber_services_lints/src/fixes/streams/rename_listener.dart';
-import 'package:fiber_services_lints/src/rules/analytics/analytics_event_name.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_field_type.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_group_name.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_in_service.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_name_format.dart';
+import 'package:fiber_services_lints/src/rules/analytics/analytics_no_personal_data.dart';
+import 'package:fiber_services_lints/src/rules/analytics/typed_analytics_only.dart';
 import 'package:fiber_services_lints/src/rules/database/table_name_format.dart';
 import 'package:fiber_services_lints/src/rules/events/event_annotation.dart';
 import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
@@ -193,6 +199,7 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: ServiceStartOrder()),
   Lint(rule: InitializeFunctions(), fixes: <FixFactory>[InlineIntoInitialize.new]),
   Lint(rule: TypedLogMessagesOnly(), fixes: <FixFactory>[DeclareTypedLogMessage.new]),
+  Lint(rule: TypedAnalyticsOnly(), fixes: <FixFactory>[UseAnalytikaWriter.new]),
   Lint(rule: ServiceImplContract()),
   Lint(rule: ServiceAnnotation(), fixes: <FixFactory>[AddServiceAnnotation.new]),
   Lint(rule: ServiceClassShape(), fixes: <FixFactory>[WriteServiceClassShape.new]),
@@ -219,6 +226,9 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: EventListenInInit()),
   Lint(rule: PrivateServiceDependencies()),
   Lint(rule: LogMessagesInService()),
+  Lint(rule: AnalyticsInService()),
+  Lint(rule: AnalyticsFieldType()),
+  Lint(rule: AnalyticsNoPersonalData()),
   Lint(rule: ObservableInContract(), fixes: <FixFactory>[UseObservableInContract.new]),
   Lint(rule: ModelInModelsFolder()),
   Lint(rule: ServiceInSrcFolder()),
@@ -248,7 +258,8 @@ final List<Lint> servicesLints = <Lint>[
   Lint(rule: LogGroupName(), fixes: <FixFactory>[RenameLogGroup.new]),
   Lint(rule: LogNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
   Lint(rule: TableNameFormat(), fixes: <FixFactory>[WriteTableNameInSnakeCase.new]),
-  Lint(rule: AnalyticsEventName(), fixes: <FixFactory>[WriteAnalyticsEventName.new]),
+  Lint(rule: AnalyticsGroupName(), fixes: <FixFactory>[RenameAnalyticsGroup.new]),
+  Lint(rule: AnalyticsNameFormat(), fixes: <FixFactory>[WriteNameInSnakeCase.new]),
   Lint(rule: ServiceOverridesCallExtension(), fixes: <FixFactory>[ExtractToServiceExtension.new]),
   Lint(rule: ServiceHelperInline(), fixes: <FixFactory>[InlineServiceHelper.new]),
   Lint(rule: ServiceStreamListenerName(), fixes: <FixFactory>[RenameListener.new]),
