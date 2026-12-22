@@ -1,3 +1,15 @@
+## 5.0.0
+
+* Breaking: removes `analytics_event_name` and its quick fix, with `AnalytikaEvent`, which fiber_services_analytika 2.0.0 removes. A service declares its events in an `@Analytics` group instead, each one a `@Track()` method named after the tag and the method.
+* Adds the rules of the `@Analytics` groups, each one the match of a rule of the `@Log` groups, all warnings:
+  * `analytics_group_name`: for the contract `<X>Service`, the group is `<X>Analytics` with the tag `<x>` in snake case. Its quick fix renames the group and its tag.
+  * `analytics_in_service`: a group lives in the file of a service, one per file.
+  * `analytics_name_format`: the tag and the name of an `@Analytics` are in snake_case. Its quick fix writes them so.
+  * `typed_analytics_only`: no `Analytika` facade in `lib/src/`: a service sends and reads its events through `analytika`. Its quick fix writes `Analytika.interactions.errorShown`, `retried` and `searched` on `analytika`.
+* Adds `analytics_field_type`, a warning on a parameter of a `@Track` that is not a number, a bool, an enum, an extension type over a number or a bool, or a `@Json` model of them, each nullable or not: a `Duration` becomes an `int` whose name carries the unit.
+* Adds `analytics_no_personal_data`, a warning on a parameter of a `@Track` that holds a `String`, or whose name, or the name of a field of its model, holds a word of personal data such as `email`, `name`, `address`, `user`, `device` or `id`, matched as a whole word.
+* `service_file_order` puts the `@Analytics` group right below the `@Log` group, above the jobs.
+
 ## 4.4.0
 
 * Adds `retention_at_most_thirty_days`, a warning: the logs, the analytics, the measures of Chrono and the crashes of Blackbox are kept on the device 30 days at most. It reports a constant longer than 30 days given to `keepFor` of `LogOptions`, `Logan.initialize`, `ChronoOptions` and `BlackboxOptions`, and to `retentionDays` of `AnalytikaOptions` and `Analytika.initialize`, which the packages cut down to 30 days when the app runs. Its quick fix removes the argument, so the default of 30 days applies. A value known only when the app runs is left to that cut.

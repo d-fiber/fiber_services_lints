@@ -38,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a declaration of a file of services written below one that
 /// comes after it: the file reads from the top, its constants, the log
-/// messages it writes, the jobs it queues, the events it sends, the
+/// messages it writes, the analytics events it sends, the jobs it queues, the events it sends, the
 /// contract the rest of the app sees, then how the contract is done.
 ///
 /// Bad:
@@ -65,6 +65,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
+///
+/// @Analytics(tag: 'sync')
+/// abstract final class SyncAnalytics { ... }
 ///
 /// @Job('upload_tasks')
 /// final class UploadTasks extends JobTask { ... }
@@ -96,7 +99,7 @@ final class ServiceFileOrder extends AnalysisRule {
     'service_file_order',
     "'{0}' is {1}, so it comes before '{2}', {3}.",
     correctionMessage:
-        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its jobs, its "
+        "Move '{0}' above '{2}': a service file declares its constants, its log messages, its analytics events, its jobs, its "
         'events, its contract, its implementation right below it, then the extension of the implementation.',
     severity: DiagnosticSeverity.WARNING,
   );
@@ -106,8 +109,8 @@ final class ServiceFileOrder extends AnalysisRule {
     : super(
         name: 'service_file_order',
         description:
-            'A service file declares its constants, its log messages, its jobs, its events, its contract, its '
-            'implementation right below it, then the extension of the implementation.',
+            'A service file declares its constants, its log messages, its analytics events, its jobs, its events, its '
+            'contract, its implementation right below it, then the extension of the implementation.',
       );
 
   @override

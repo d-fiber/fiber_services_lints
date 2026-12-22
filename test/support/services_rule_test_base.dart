@@ -218,13 +218,17 @@ abstract final class EventHub {
 }
 ''';
 
-const String _analytikaEvent = '''
-extension type const AnalytikaEventName(String value) implements Object {}
+const String _analytics = '''
+final class Analytics {
+  const Analytics({required String tag, String? name});
+}
 
-abstract base class AnalytikaEvent {
-  const AnalytikaEvent();
+final class Track {
+  const Track();
+}
 
-  AnalytikaEventName get name;
+final class Json {
+  const Json();
 }
 ''';
 
@@ -313,7 +317,7 @@ final class PreferenceStringOrNull extends Preference<String?> {
 
 /// A test of one rule of services_lints, with `package:fiber_services/fiber_services.dart`
 /// reduced to `@Service`, `ServiceImpl`, `JobTask`, `@Event`, `EventStream`, `@Log`, `@InfoLog`,
-/// `AnalytikaEvent` and `AnalytikaEventName`, and `package:clock/clock.dart`,
+/// `@Analytics`, `@Track` and `@Json`, and `package:clock/clock.dart`,
 /// a package that declares the contract `ClockService`. Each file is
 /// written in the package under test, `package:test`, from its path in
 /// `lib/`.
@@ -335,12 +339,12 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/jobs/job_task.dart', _jobTask)
       ..addFile('lib/src/events/events.dart', _events)
       ..addFile('lib/src/preferences/preference.dart', _preference)
-      ..addFile('lib/src/analytics/analytika_event.dart', _analytikaEvent)
+      ..addFile('lib/src/analytics/analytics.dart', _analytics)
       ..addFile(
         'lib/fiber_services.dart',
         "export 'package:fiber_database/fiber_database.dart';\n"
             "export 'package:fiber_observable/fiber_observable.dart';\n"
-            "export 'src/analytics/analytika_event.dart';\n"
+            "export 'src/analytics/analytics.dart';\n"
             "export 'src/events/events.dart';\n"
             "export 'src/jobs/job_task.dart';\n"
             "export 'src/preferences/preference.dart';\n"

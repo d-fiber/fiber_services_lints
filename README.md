@@ -28,6 +28,7 @@ It reports, in `dart analyze` and in your editor, code of a services package tha
 - **Work at start in its place.** `init()` sets every `late` field, and a service that only runs work once at start is an `@Initialize()` function of `lib/init.dart`.
 - **Jobs that belong to their service.** A job lives in the file of the service that adds it through `jobs`, reads that service with `context.service`, keeps only fields the queue stores, and a background task reaches nothing of the main isolate.
 - **Typed logs.** A service writes only the messages of its `@Log` group, `log.payment.paying(amountCents: 300)`, never a free text.
+- **Typed analytics.** A service sends only the events of its `@Analytics` group, `analytika.payment.succeeded(amountCents: 300)`, never through the `Analytika` facade, and an event keeps counts, choices and flags, never a text nor a name that points at a person.
 - **Names that tell the owner.** A preference belongs to the service that reads it, and log groups and analytics events are named after their owner.
 - **No silencing.** `no_fiber_ignore` reports an `// ignore:` of a rule of the plugin.
 

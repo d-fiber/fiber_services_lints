@@ -30,13 +30,15 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// What a declaration of a file of services is, in the order the file
-/// declares them: its constants, its log messages, its jobs, its events,
+/// declares them: its constants, its log messages, its analytics events,
+/// its jobs, its events,
 /// its contract, its implementation right below it, then the extension of
 /// the implementation.
 enum ServicePart {
@@ -45,6 +47,9 @@ enum ServicePart {
 
   /// A class annotated with `@Log`.
   logMessages('a group of log messages'),
+
+  /// A class annotated with `@Analytics`.
+  analytics('a group of analytics events'),
 
   /// A job, a class annotated with `@Job` that extends `JobTask`.
   job('a job'),
@@ -110,7 +115,8 @@ final class MisplacedDeclaration {
 }
 
 /// The order of a file of services: its constants first, then its group of
-/// log messages, its jobs, its events, its contract, its implementation right below it, and the
+/// log messages, its group of analytics events, its jobs, its events, its contract, its implementation right
+/// below it, and the
 /// unnamed extension of the implementation last. The other declarations of the file, such as an enum its
 /// logs use, are not ordered, but never sit between the contract and its
 /// implementation.
@@ -228,6 +234,7 @@ abstract final class ServiceFileLayout {
     }
     if (declaration is! ClassDeclaration) return null;
     if (groups.contains(declaration)) return ServicePart.logMessages;
+    if (declaration.metadata.any(AnalyticsGroups.isGroup)) return ServicePart.analytics;
     if (JobDeclaration.of(declaration) != null) return ServicePart.job;
     if (EventDeclaration.of(declaration) != null) return ServicePart.event;
     final element = declaration.declaredFragment?.element;
