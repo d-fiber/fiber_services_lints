@@ -30,6 +30,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -40,7 +41,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 /// models, enums, ids, errors, events, tables and preferences.
 ///
 /// A file of `lib/src/` keeps what a file of services declares: its
-/// constants, its group of log messages, its contract, its implementations
+/// constants, its group of log messages, its group of analytics events, its contract, its implementations
 /// and the extension of each one, plus its private helpers, its jobs and
 /// its events.
 /// Every other public declaration is a model.
@@ -65,7 +66,7 @@ abstract final class ModelsFolder {
     final kept = <Element>[
       for (final service in ServiceDeclaration.inUnit(unit)) ...<Element>[service.element, ?service.contract],
     ];
-    final groups = LogGroups.of(unit);
+    final groups = [...LogGroups.of(unit), ...AnalyticsGroups.of(unit)];
     final isServiceFile = kept.isNotEmpty;
     return <CompilationUnitMember>[
       for (final declaration in unit.declarations)

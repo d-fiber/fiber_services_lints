@@ -73,6 +73,12 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
         '  void added();\n'
         '}\n'
         '\n'
+        "@Analytics(tag: 'task')\n"
+        'abstract final class TaskAnalytics {\n'
+        '  @Track()\n'
+        '  void added({required int costMinorUnits});\n'
+        '}\n'
+        '\n'
         '$_service\n'
         'extension on TaskServiceImpl {\n'
         '  void reload() => print(_timeout);\n'
