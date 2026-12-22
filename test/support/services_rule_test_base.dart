@@ -237,6 +237,7 @@ import 'dart:async';
 
 import '../events/events.dart';
 import '../jobs/job_task.dart';
+import '../permissions/permissions.dart';
 
 abstract base class ServiceImpl {
   const ServiceImpl();
@@ -246,6 +247,28 @@ abstract base class ServiceImpl {
   JobsWriter get jobs => const JobsWriter();
 
   EventsWriter get events => const EventsWriter();
+
+  Permissions get permissions => Permissions.instance;
+}
+''';
+
+const String _permissions = '''
+enum PermissionStatus { granted, denied, notDetermined }
+
+final class PermissionPart {
+  const PermissionPart();
+
+  Future<PermissionStatus> request() async => PermissionStatus.granted;
+}
+
+final class Permissions {
+  static const Permissions instance = Permissions._();
+
+  const Permissions._();
+
+  PermissionPart get camera => const PermissionPart();
+
+  Future<List<PermissionStatus>> requestAll(List<PermissionPart> parts) async => const [];
 }
 ''';
 
@@ -340,6 +363,7 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/events/events.dart', _events)
       ..addFile('lib/src/preferences/preference.dart', _preference)
       ..addFile('lib/src/analytics/analytics.dart', _analytics)
+      ..addFile('lib/src/permissions/permissions.dart', _permissions)
       ..addFile(
         'lib/fiber_services.dart',
         "export 'package:fiber_database/fiber_database.dart';\n"
@@ -349,6 +373,7 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
             "export 'src/jobs/job_task.dart';\n"
             "export 'src/preferences/preference.dart';\n"
             "export 'src/log/log_messages.dart';\n"
+            "export 'src/permissions/permissions.dart';\n"
             "export 'src/service/initialize.dart';\n"
             "export 'src/service/service.dart';\n"
             "export 'src/service/service_impl.dart';\n",

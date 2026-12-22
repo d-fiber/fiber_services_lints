@@ -1,3 +1,10 @@
+## 5.1.0
+
+* Adds the rules of the permissions of fiber_services 8.0.0, both warnings:
+  * `service_no_permissions_facade`: no `Permissions.instance` in `lib/src/`. The build writes the native files from the `permissions` getter of the services only, so a permission read elsewhere is missing from `Info.plist` and `AndroidManifest.xml`.
+  * `permission_request_in_init`: a service never asks for a permission from its `init()`, directly or through a method of its extension, so that no dialog of the system shows as the app starts.
+* `permissions` joins the tools of `ServiceImpl` that an override reaches through a method of its extension.
+
 ## 5.0.0
 
 * Breaking: removes `analytics_event_name` and its quick fix, with `AnalytikaEvent`, which fiber_services_analytika 2.0.0 removes. A service declares its events in an `@Analytics` group instead, each one a `@Track()` method named after the tag and the method.
