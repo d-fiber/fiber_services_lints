@@ -4,6 +4,7 @@
   * `service_no_permissions_facade`: no `Permissions.instance` in `lib/src/`. The build writes the native files from the `permissions` getter of the services only, so a permission read elsewhere is missing from `Info.plist` and `AndroidManifest.xml`.
   * `permission_request_in_init`: a service never asks for a permission from its `init()`, directly or through a method of its extension, so that no dialog of the system shows as the app starts.
 * `permissions` joins the tools of `ServiceImpl` that an override reaches through a method of its extension.
+* Depends on fiber_lint 1.2.10.
 
 ## 5.0.1
 
