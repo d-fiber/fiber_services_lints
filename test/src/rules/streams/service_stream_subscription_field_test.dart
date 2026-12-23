@@ -26,6 +26,7 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
+
 import 'package:fiber_services_lints/src/fixes/streams/drop_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/fix_subscription_field.dart';
 import 'package:fiber_services_lints/src/fixes/streams/keep_subscription_in_field.dart';
