@@ -1,3 +1,7 @@
+## 5.1.1
+
+* Every Dart file, the files of the convergence corpus included, starts with the full Fiber copyright header followed by a blank line.
+
 ## 5.1.0
 
 * Adds the rules of the permissions of fiber_services 8.0.0, both warnings:

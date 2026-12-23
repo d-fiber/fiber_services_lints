@@ -25,6 +25,7 @@
 //
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
+// in legal action.
 
 import 'package:fiber_services_lints/src/fixes/database/write_table_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/rules/database/table_name_format.dart';

@@ -25,6 +25,7 @@
 //
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
+// in legal action.
 
 import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
 import 'package:test/test.dart';
