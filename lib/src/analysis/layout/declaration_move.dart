@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 
 /// Moves a declaration of a file, with its comments and annotations, above
 /// another one, and leaves one blank line between them: what the quick fixes

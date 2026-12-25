@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/rename_analytics_group.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/use_analytika_writer.dart';
 import 'package:fiber_services_lints/src/fixes/database/write_table_name_in_snake_case.dart';

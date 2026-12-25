@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
+import 'package:fiber_services_lints/src/analysis/syntax/expressions.dart';
 import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
@@ -66,7 +67,7 @@ final class HelperName {
     if (expressions == null) return null;
     if (expressions.length == 2) return _cancelOf(first: expressions.first, second: expressions.last);
     if (expressions.length != 1) return null;
-    final expression = _unwrapped(expressions.single);
+    final expression = Expressions.unwrapped(expressions.single);
     return switch (expression) {
       MethodInvocation() =>
         _callOf(expression) ??
@@ -124,7 +125,7 @@ final class HelperName {
   /// `_xTimer?.cancel();` alone or followed by `_xTimer = null;`, on a
   /// field that keeps a `Timer` or is named after one.
   static HelperName? _cancelOf({required Expression first, required Expression? second}) {
-    final cancel = _unwrapped(first);
+    final cancel = Expressions.unwrapped(first);
     if (cancel is! MethodInvocation || cancel.methodName.name != 'cancel' || cancel.argumentList.arguments.isNotEmpty) {
       return null;
     }
@@ -134,7 +135,7 @@ final class HelperName {
         (ServiceScope.isDartType(target.staticType, 'Timer') || target.name.endsWith('Timer'));
     if (target is! SimpleIdentifier || !_isField(target) || !isTimer) return null;
     if (second != null) {
-      final reset = _unwrapped(second);
+      final reset = Expressions.unwrapped(second);
       final isReset =
           reset is AssignmentExpression &&
           reset.operator.lexeme == '=' &&
@@ -189,12 +190,6 @@ final class HelperName {
     _ => null,
   };
 
-  static Expression _unwrapped(Expression expression) => switch (expression) {
-    AwaitExpression(:final expression) => _unwrapped(expression),
-    ParenthesizedExpression(:final expression) => _unwrapped(expression),
-    _ => expression,
-  };
-
   /// Whether [identifier] reads an instance field of a class.
   static bool _isField(SimpleIdentifier identifier) {
     final element = identifier.element;
@@ -207,6 +202,4 @@ final class HelperName {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     return variable is FieldElement && !variable.isStatic;
   }
-
-  /// [name] without its leading `_`, its first letter in capital.
 }
