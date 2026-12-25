@@ -30,63 +30,11 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_part.dart';
+import 'package:fiber_services_lints/src/analysis/members/misplaced_member.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
-
-/// What a member of an implementation is, in the order the class declares
-/// them.
-enum ImplementationPart {
-  /// A field a constructor sets, with `this._x` or an initializer: a
-  /// dependency of the service.
-  dependency('a field its constructor sets'),
-
-  /// A constructor.
-  constructor('a constructor'),
-
-  /// A field no constructor sets: initialized where it is declared, `late`
-  /// or set later.
-  field('a field its constructor does not set'),
-
-  /// An override of a member of the contract, or of another supertype; of
-  /// a service without a contract, a public member, which the app reads.
-  contract('a member of the contract'),
-
-  /// A member that overrides nothing, which `service_helpers_in_extension`
-  /// moves to the extension of the service.
-  helper('a helper'),
-
-  /// An override of a hook of `ServiceImpl`, such as `init` or `log`.
-  lifecycle("a hook of 'ServiceImpl'"),
-
-  /// A field that keeps a `Timer`, `_expiryTimer`, below the hooks.
-  timer('a timer'),
-
-  /// A field that keeps a subscription to a stream, `_pendingSub`, which
-  /// comes last, below the timers.
-  subscription('a subscription to a stream');
-
-  /// How a diagnostic names the part.
-  final String label;
-
-  const ImplementationPart(this.label);
-}
-
-/// A member of an implementation written below one that comes after it,
-/// with the first such member.
-final class MisplacedMember {
-  /// The member written too low.
-  final ClassMember member;
-
-  /// The first member above [member] that comes after it.
-  final ClassMember above;
-
-  /// What [member] is, as a diagnostic says it.
-  final String label;
-
-  /// The [member], of the [label], written below [above].
-  const MisplacedMember({required this.member, required this.above, required this.label});
-}
 
 /// The members of the implementation of a service, in the order the class
 /// declares them: the fields its constructor sets, its constructors, its
