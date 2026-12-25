@@ -27,23 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'dart:math';
-
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/dart/element/nullability_suffix.dart';
-import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/fixes/logs/log_message_name.dart';
+import 'package:fiber_services_lints/src/fixes/logs/raw_log_message.dart';
 
 /// The quick fix of `typed_log_messages_only`: declares the text as a
 /// typed message of the group of the file, and calls it.
@@ -73,7 +69,7 @@ import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 /// that nothing else reads is removed with it. Without a group, the fix
 /// writes one before the contract, named after the service, with its
 /// `part`. `dart run fiber_services:build` then writes the message.
-final class DeclareTypedLogMessage extends SingleLocationFix {
+final class DeclareTypedLogMessage extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.declareTypedLogMessage',
@@ -82,36 +78,32 @@ final class DeclareTypedLogMessage extends SingleLocationFix {
   );
 
   /// The types a parameter of a log message takes, nullable or in a `List`.
-  static const List<String> loggable = <String>['String', 'int', 'double', 'num', 'bool', 'DateTime', 'Duration'];
-
-  /// The words a method is never named after.
-  static const List<String> _articles = <String>['a', 'an', 'the'];
 
   /// The fix for the diagnostic of [context].
   DeclareTypedLogMessage({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final invocation = node.thisOrAncestorOfType<MethodInvocation>();
     final call = invocation == null ? null : RawLogCall.of(invocation, isUnresolvedStaticKept: true);
     final annotation = call?.annotation;
-    if (invocation == null || call == null || annotation == null) return;
+    if (invocation == null || call == null || annotation == null) return const <TextEdit>[];
     final receiver = call.isStatic ? _logOf(invocation) : invocation.target?.toSource();
-    final message = _Message.of(invocation);
-    if (receiver == null || message == null) return;
+    final message = RawLogMessage.of(invocation);
+    if (receiver == null || message == null) return const <TextEdit>[];
     final unit = unitResult.unit;
     final group = LogGroups.of(unit).firstOrNull;
     final getter = group == null ? null : _getterOf(group);
     final service = ServiceDeclaration.inUnit(unit).firstOrNull;
     final anchor = LogGroups.anchorOf(unit);
-    if (group != null && getter == null) return;
-    if (group == null && (service == null || anchor == null)) return;
+    if (group != null && getter == null) return const <TextEdit>[];
+    if (group == null && (service == null || anchor == null)) return const <TextEdit>[];
     final taken = <String>[
       if (group != null)
         for (final member in group.body is BlockClassBody ? (group.body as BlockClassBody).members : <ClassMember>[])
           if (member is MethodDeclaration) member.name.lexeme,
     ];
-    final name = _nameOf(words: message.words, leading: message.leadingWords, taken: taken);
+    final name = LogMessageName.of(words: message.words, leading: message.leadingWords, taken: taken);
     final declaration =
         '  @$annotation(${_literalOf(message.template)})\n'
         '  void $name(${message.parameters});';
@@ -120,30 +112,30 @@ final class DeclareTypedLogMessage extends SingleLocationFix {
     final groupGetter = getter ?? _camelOf(tag);
     final replacement = '$receiver.$groupGetter.$name(${message.arguments})';
     final unusedTag = _unusedTagOf(invocation);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(invocation.offset, invocation.length), replacement);
-      if (unusedTag != null) builder.addDeletion(unusedTag);
-      if (group != null) {
-        final body = group.body;
-        if (body is! BlockClassBody) return;
-        final isEmpty = body.members.isEmpty;
-        builder.addSimpleInsertion(body.rightBracket.offset, isEmpty ? '\n$declaration\n' : '\n$declaration\n');
-        return;
-      }
-      builder.addSimpleInsertion(
-        anchor!.offset,
-        "@${LogGroups.annotation}(tag: '$tag')\nabstract final class ${base}Logs {\n$declaration\n}\n\n",
-      );
-      if (!_hasLogPart(unit)) {
-        final part = "part '${_partPathOf(unitResult.uri)}';";
-        final directives = unit.directives;
-        if (directives.isEmpty) {
-          builder.addSimpleInsertion(unit.declarations.first.offset, '$part\n\n');
-        } else {
-          builder.addSimpleInsertion(directives.last.end, '\n\n$part');
-        }
-      }
-    });
+    final rewrite = Replacement(range: SourceRange(invocation.offset, invocation.length), text: replacement);
+    final kept = <TextEdit>[rewrite, if (unusedTag != null) Deletion(unusedTag)];
+    if (group != null) {
+      final body = group.body;
+      if (body is! BlockClassBody) return kept;
+      return <TextEdit>[...kept, Insertion(offset: body.rightBracket.offset, text: '\n$declaration\n')];
+    }
+    return <TextEdit>[
+      ...kept,
+      Insertion(
+        offset: anchor!.offset,
+        text: "@${LogGroups.annotation}(tag: '$tag')\nabstract final class ${base}Logs {\n$declaration\n}\n\n",
+      ),
+      if (!_hasLogPart(unit)) _partInsertion(unit),
+    ];
+  }
+
+  /// The insertion of the part fiber_log writes for the file of [unit].
+  Insertion _partInsertion(CompilationUnit unit) {
+    final part = "part '${_partPathOf(unitResult.uri)}';";
+    final directives = unit.directives;
+    return directives.isEmpty
+        ? Insertion(offset: unit.declarations.first.offset, text: '$part\n\n')
+        : Insertion(offset: directives.last.end, text: '\n\n$part');
   }
 
   /// The lines of the constant given as the `tag:` of [invocation], such as
@@ -236,62 +228,6 @@ final class DeclareTypedLogMessage extends SingleLocationFix {
     ].join();
   }
 
-  /// The name of a message: its words up to its first value or its first
-  /// punctuation, at most [_wordsInAName], `paymentCancelled` for
-  /// 'Payment cancelled.', without a last word such as `for`, then the
-  /// words after them while the name is taken, then a number.
-  static String _nameOf({required List<String> words, required int leading, required List<String> taken}) {
-    bool isUsable(String word) =>
-        Keyword.keywords[word.toLowerCase()] == null && !_articles.contains(word.toLowerCase());
-    final usable = <String>[
-      for (final word in words)
-        if (isUsable(word)) word,
-    ];
-    if (usable.isEmpty) return _numbered(base: 'message', taken: taken);
-    final usableLeading = words.take(leading).where(isUsable).length;
-    var count = min(usableLeading == 0 ? usable.length : usableLeading, _wordsInAName);
-    while (count > 1 && _linkWords.contains(usable[count - 1].toLowerCase())) {
-      count--;
-    }
-    String nameOf(int count) => <String>[
-      usable.first.toLowerCase(),
-      for (final word in usable.skip(1).take(count - 1)) '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
-    ].join();
-    for (var length = count; length <= usable.length; length++) {
-      final name = nameOf(length);
-      if (!taken.contains(name)) return name;
-    }
-    return _numbered(base: nameOf(count), taken: taken);
-  }
-
-  /// The most words a message is named after.
-  static const int _wordsInAName = 3;
-
-  /// The words a name does not end with.
-  static const List<String> _linkWords = <String>[
-    'and',
-    'at',
-    'by',
-    'for',
-    'from',
-    'in',
-    'into',
-    'of',
-    'on',
-    'or',
-    'to',
-    'with',
-  ];
-
-  static String _numbered({required String base, required List<String> taken}) {
-    if (!taken.contains(base)) return base;
-    var index = 2;
-    while (taken.contains('$base$index')) {
-      index++;
-    }
-    return '$base$index';
-  }
-
   static String _literalOf(String text) =>
       "'${text.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$').replaceAll('\n', r'\n')}'";
 
@@ -305,183 +241,6 @@ final class DeclareTypedLogMessage extends SingleLocationFix {
     final inSrc = segments.skip(2).toList();
     final file = inSrc.removeLast().replaceFirst(RegExp(r'\.dart$'), '.g.dart');
     return '${'../' * (segments.length - 2)}gen/log/${<String>[...inSrc, file].join('/')}';
-  }
-}
-
-/// The text of a raw log as a typed message: its template, its parameters
-/// and the arguments of its call.
-final class _Message {
-  final String template;
-  final List<String> words;
-
-  /// How many of [words] come before the first value or punctuation.
-  final int leadingWords;
-  final String parameters;
-  final String arguments;
-
-  const _Message._({
-    required this.template,
-    required this.words,
-    required this.leadingWords,
-    required this.parameters,
-    required this.arguments,
-  });
-
-  static _Message? of(MethodInvocation invocation) {
-    Expression? text;
-    final passed = <String>[];
-    for (final argument in invocation.argumentList.arguments) {
-      if (argument is! NamedArgument) return null;
-      switch (argument.name.lexeme) {
-        case 'message':
-          text = argument.argumentExpression;
-        case 'tag':
-          continue;
-        case 'error' || 'stackTrace':
-          passed.add(argument.name.lexeme);
-        default:
-          return null;
-      }
-    }
-    final template = StringBuffer();
-    final names = <String>[];
-    final types = <String>[];
-    final values = <String>[];
-    final sources = <String>[];
-    final literals = StringBuffer();
-    final leading = StringBuffer();
-    var isLeading = true;
-    void addLiteral(String value) {
-      literals.write(' $value ');
-      if (!isLeading) return;
-      final end = value.indexOf(RegExp('[:.,;!?]'));
-      leading.write(' ${end < 0 ? value : value.substring(0, end)} ');
-      if (end >= 0) isLeading = false;
-    }
-
-    if (text is SimpleStringLiteral) {
-      if (text.value.contains(RegExp('[{}]'))) return null;
-      template.write(text.value);
-      addLiteral(text.value);
-    } else if (text is StringInterpolation) {
-      for (final element in text.elements) {
-        if (element is InterpolationString) {
-          if (element.value.contains(RegExp('[{}]'))) return null;
-          template.write(element.value);
-          addLiteral(element.value);
-          continue;
-        }
-        if (element is! InterpolationExpression) return null;
-        if (leading.toString().trim().isNotEmpty) isLeading = false;
-        final expression = _enumOf(element.expression) ?? element.expression;
-        final source = expression.toSource();
-        var index = sources.indexOf(source);
-        if (index < 0) {
-          final staticType = expression.staticType;
-          if (staticType == null || staticType is DynamicType || staticType is InvalidType) return null;
-          final loggable = _typeOf(staticType);
-          final isNullable = staticType.nullabilitySuffix == NullabilitySuffix.question;
-          final type = loggable ?? (isNullable ? 'String?' : 'String');
-          final base = _nameOf(expression);
-          var name = base;
-          for (var number = 2; names.contains(name) || passed.contains(name); number++) {
-            name = '$base$number';
-          }
-          names.add(name);
-          sources.add(source);
-          types.add(type);
-          values.add(
-            loggable != null
-                ? source
-                : '${expression is SimpleIdentifier || expression is PrefixedIdentifier || expression is PropertyAccess ? source : '($source)'}${isNullable ? '?' : ''}.toString()',
-          );
-          index = values.length - 1;
-        }
-        template.write('{${names[index]}}');
-      }
-    } else {
-      return null;
-    }
-    final optional = <String>[
-      if (passed.contains('error')) 'Object? error',
-      if (passed.contains('stackTrace')) 'StackTrace? stackTrace',
-    ];
-    final declared = <String>[
-      for (var index = 0; index < names.length; index++) 'required ${types[index]} ${names[index]}',
-      ...optional,
-    ];
-    final arguments = <String>[
-      for (var index = 0; index < names.length; index++) '${names[index]}: ${values[index]}',
-      for (final argument in invocation.argumentList.arguments)
-        if (argument is NamedArgument && passed.contains(argument.name.lexeme))
-          '${argument.name.lexeme}: ${argument.argumentExpression.toSource()}',
-    ];
-    return _Message._(
-      template: template.toString(),
-      words: RegExp('[A-Za-z]+').allMatches(literals.toString()).map((match) => match.group(0)!).toList(),
-      leadingWords: RegExp('[A-Za-z]+').allMatches(leading.toString()).length,
-      parameters: declared.isEmpty ? '' : '{${declared.join(', ')}}',
-      arguments: arguments.join(', '),
-    );
-  }
-
-  /// The enum whose `name` [expression] reads, `reason` for
-  /// `reason.name`, which the message then takes as an enum, or null.
-  static Expression? _enumOf(Expression expression) {
-    final target = _targetOf(expression);
-    return _propertyOf(expression) == 'name' && target?.staticType?.element is EnumElement ? target : null;
-  }
-
-  static Expression? _targetOf(Expression expression) => switch (expression) {
-    PrefixedIdentifier(:final prefix) => prefix,
-    PropertyAccess(:final target) => target,
-    _ => null,
-  };
-
-  static String? _propertyOf(Expression expression) => switch (expression) {
-    PrefixedIdentifier(:final identifier) => identifier.name,
-    PropertyAccess(:final propertyName) => propertyName.name,
-    _ => null,
-  };
-
-  /// The name of the parameter that takes [expression]: the variable, the
-  /// getter or what a method is called on, past `value`; `lineCount` for
-  /// `_cart.lines.length`, and `winnerId` for `winner.id`.
-  static String _nameOf(Expression expression) {
-    final target = _targetOf(expression);
-    final property = _propertyOf(expression);
-    final name = switch (expression) {
-      SimpleIdentifier(:final name) => name,
-      _ when target != null && property == 'value' => _nameOf(target),
-      _ when target != null && property == 'length' => '${_singularOf(_nameOf(target))}Count',
-      _ when target != null && target is! ThisExpression && _ownedProperties.contains(property) =>
-        '${_nameOf(target)}${property![0].toUpperCase()}${property.substring(1)}',
-      _ when property != null => property,
-      MethodInvocation(:final target?) => _nameOf(target),
-      MethodInvocation(:final methodName) => methodName.name,
-      _ => 'value',
-    };
-    final bare = name.replaceFirst(RegExp('^_+'), '');
-    return bare.isEmpty ? 'value' : '${bare[0].toLowerCase()}${bare.substring(1)}';
-  }
-
-  /// The getters named with what they are read on, `winnerId`.
-  static const List<String> _ownedProperties = <String>['id', 'name', 'key', 'code'];
-
-  static String _singularOf(String name) =>
-      name.length > 1 && name.endsWith('s') && !name.endsWith('ss') ? name.substring(0, name.length - 1) : name;
-
-  static String? _typeOf(DartType? type) {
-    if (type == null) return null;
-    final element = type.element;
-    final isLoggable =
-        DeclareTypedLogMessage.loggable.contains(element?.name) ||
-        element is EnumElement ||
-        (type is InterfaceType &&
-            type.isDartCoreList &&
-            type.typeArguments.length == 1 &&
-            _typeOf(type.typeArguments.single) != null);
-    return isLoggable ? type.getDisplayString() : null;
   }
 }
 
