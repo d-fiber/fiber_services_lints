@@ -76,22 +76,6 @@ abstract final class AnalyticsGroups {
       if (member is MethodDeclaration && member.metadata.any(isTrack)) member,
   ];
 
-  /// The literal of the argument [label] of the `@Analytics` of [group],
-  /// such as `'payment'` of `@Analytics(tag: 'payment')`, or null when it
-  /// is not written as a plain string.
-  static SimpleStringLiteral? literalOf({required ClassDeclaration group, required String label}) {
-    for (final meta in group.metadata) {
-      if (!isGroup(meta)) continue;
-      for (final argument in meta.arguments?.arguments ?? const <Argument>[]) {
-        if (argument is NamedArgument && argument.name.lexeme == label) {
-          final value = argument.argumentExpression;
-          return value is SimpleStringLiteral ? value : null;
-        }
-      }
-    }
-    return null;
-  }
-
   static String _nameOf(Annotation meta) {
     final element = meta.element;
     if (element is ConstructorElement) return element.enclosingElement.name ?? '';

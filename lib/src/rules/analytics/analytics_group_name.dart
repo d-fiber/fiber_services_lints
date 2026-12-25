@@ -27,14 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/rule_context.dart';
-import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/analytics/service_analytics_group.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
+import 'package:fiber_services_lints/src/analysis/groups/service_group.dart';
+import 'package:fiber_services_lints/src/rules/groups/group_name_rule.dart';
 
 /// A warning on the group of analytics events of a file of services that is
 /// not named after the service: for the contract `<X>Service`, the group
@@ -63,7 +59,7 @@ import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
 /// The diagnostic goes on the name of the group, or on its tag when only
 /// the tag differs. A tag that is not a plain string is left alone. The
 /// name of each event follows the tag: a new tag renames the events.
-final class AnalyticsGroupName extends CodeRule {
+final class AnalyticsGroupName extends GroupNameRule {
   /// The diagnostic: `{0}` is the group, `{1}` the service, `{2}` the name,
   /// `{3}` the tag, `{4}` the getter of the group on `analytika`.
   static const LintCode code = LintCode(
@@ -83,26 +79,5 @@ final class AnalyticsGroupName extends CodeRule {
       );
 
   @override
-  void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
-}
-
-/// Reports the group that breaks [AnalyticsGroupName].
-final class _Visitor extends RuleVisitor<AnalyticsGroupName> {
-  _Visitor({required super.rule, required super.context});
-
-  @override
-  void visitCompilationUnit(CompilationUnit node) {
-    if (ServiceSource.of(node) == null) return;
-    final group = ServiceAnalyticsGroup.of(node);
-    if (group == null || (group.isNamed && group.isTagged)) return;
-    final name = group.group.namePart.typeName;
-    final arguments = <Object>[name.lexeme, group.owner, group.name, group.tag, LogGroupName.getterOf(group.tag)];
-    final literal = group.tagLiteral;
-    if (group.isNamed && literal != null) {
-      rule.reportAtNode(literal, arguments: arguments);
-      return;
-    }
-    rule.reportAtToken(name, arguments: arguments);
-  }
+  ServiceGroup? groupOf(CompilationUnit unit) => ServiceAnalyticsGroup.of(unit);
 }
