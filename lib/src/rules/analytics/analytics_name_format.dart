@@ -27,12 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/rule_context.dart';
-import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
+import 'package:fiber_services_lints/src/rules/groups/group_format_rule.dart';
 
 /// A warning on the `tag` or the `name` of an `@Analytics` that the build
 /// would refuse: both are written in snake_case, the tag starts the name of
@@ -55,7 +53,7 @@ import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dar
 ///
 /// The quick fix writes the text in snake_case. The getter stays the same,
 /// `analytika.taskSync`.
-final class AnalyticsNameFormat extends CodeRule {
+final class AnalyticsNameFormat extends GroupFormatRule {
   /// The diagnostic: `{0}` is `tag` or `name`, `{1}` the text, `{2}` what
   /// is wrong with it, `{3}` the text to write instead.
   static const LintCode code = LintCode(
@@ -70,26 +68,8 @@ final class AnalyticsNameFormat extends CodeRule {
   AnalyticsNameFormat() : super(code: code, description: 'The tag and the name of an @Analytics are in snake_case.');
 
   @override
-  void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addAnnotation(this, _Visitor(rule: this, context: context));
-}
-
-/// Reports the tags and the names that break [AnalyticsNameFormat].
-final class _Visitor extends RuleVisitor<AnalyticsNameFormat> {
-  _Visitor({required super.rule, required super.context});
+  bool isGroup(Annotation meta) => AnalyticsGroups.isGroup(meta);
 
   @override
-  void visitAnnotation(Annotation node) {
-    if (node.parent is! ClassDeclaration || !AnalyticsGroups.isGroup(node)) return;
-    for (final argument in node.arguments?.arguments ?? const <Argument>[]) {
-      if (argument is! NamedArgument) continue;
-      final label = argument.name.lexeme;
-      final value = argument.argumentExpression;
-      if ((label != 'tag' && label != 'name') || value is! SimpleStringLiteral) continue;
-      final name = TextName(value.value);
-      final fault = name.fault;
-      if (fault == null) continue;
-      rule.reportAtNode(value, arguments: <Object>[label, name.text, fault, name.suggestion('payment')]);
-    }
-  }
+  String get example => 'payment';
 }

@@ -1,0 +1,75 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:analyzer/analysis_rule/rule_context.dart';
+import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fiber_lint/fiber_lint.dart';
+
+/// A rule on the `tag` and the `name` of the annotation of a group that the
+/// build would refuse: both are written in snake_case. Each kind of group
+/// tells its annotation with [isGroup].
+///
+/// The diagnostic goes on the string, with `{0}` the label, `{1}` the
+/// text, `{2}` what is wrong with it and `{3}` the text to write instead.
+abstract class GroupFormatRule extends CodeRule {
+  /// The rule reporting [code].
+  GroupFormatRule({required super.code, required super.description});
+
+  /// Whether [meta] is the annotation of a group this rule checks.
+  bool isGroup(Annotation meta);
+
+  /// The word a text to write instead is made from when nothing is left of
+  /// the one written, such as `tasks`.
+  String get example;
+
+  @override
+  void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
+      registry.addAnnotation(this, _Visitor(rule: this, context: context));
+}
+
+/// Reports the tags and the names that break a [GroupFormatRule].
+final class _Visitor extends RuleVisitor<GroupFormatRule> {
+  _Visitor({required super.rule, required super.context});
+
+  @override
+  void visitAnnotation(Annotation node) {
+    if (node.parent is! ClassDeclaration || !rule.isGroup(node)) return;
+    for (final argument in node.arguments?.arguments ?? const <Argument>[]) {
+      if (argument is! NamedArgument) continue;
+      final label = argument.name.lexeme;
+      final value = argument.argumentExpression;
+      if ((label != 'tag' && label != 'name') || value is! SimpleStringLiteral) continue;
+      final name = TextName(value.value);
+      final fault = name.fault;
+      if (fault == null) continue;
+      rule.reportAtNode(value, arguments: <Object>[label, name.text, fault, name.suggestion(rule.example)]);
+    }
+  }
+}

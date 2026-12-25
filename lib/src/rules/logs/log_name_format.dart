@@ -27,12 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/rule_context.dart';
-import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
+import 'package:fiber_services_lints/src/rules/groups/group_format_rule.dart';
 
 /// A warning on the `tag` or the `name` of a `@Log` that the build would
 /// refuse: both are written in snake_case, and the build writes the getter
@@ -54,7 +52,7 @@ import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 ///
 /// The quick fix writes the text in snake_case. The getter stays the same,
 /// `log.taskSync`. The entries written before keep their old tag.
-final class LogNameFormat extends CodeRule {
+final class LogNameFormat extends GroupFormatRule {
   /// The diagnostic: `{0}` is `tag` or `name`, `{1}` the text, `{2}` what
   /// is wrong with it, `{3}` the text to write instead.
   static const LintCode code = LintCode(
@@ -69,26 +67,8 @@ final class LogNameFormat extends CodeRule {
   LogNameFormat() : super(code: code, description: 'The tag and the name of a @Log are in snake_case.');
 
   @override
-  void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addAnnotation(this, _Visitor(rule: this, context: context));
-}
-
-/// Reports the tags and the names that break [LogNameFormat].
-final class _Visitor extends RuleVisitor<LogNameFormat> {
-  _Visitor({required super.rule, required super.context});
+  bool isGroup(Annotation meta) => LogGroups.isGroup(meta);
 
   @override
-  void visitAnnotation(Annotation node) {
-    if (node.parent is! ClassDeclaration || !LogGroups.isGroup(node)) return;
-    for (final argument in node.arguments?.arguments ?? const <Argument>[]) {
-      if (argument is! NamedArgument) continue;
-      final label = argument.name.lexeme;
-      final value = argument.argumentExpression;
-      if ((label != 'tag' && label != 'name') || value is! SimpleStringLiteral) continue;
-      final name = TextName(value.value);
-      final fault = name.fault;
-      if (fault == null) continue;
-      rule.reportAtNode(value, arguments: <Object>[label, name.text, fault, name.suggestion('tasks')]);
-    }
-  }
+  String get example => 'tasks';
 }
