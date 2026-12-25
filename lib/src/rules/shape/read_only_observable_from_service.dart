@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_part.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/types/service_types.dart';

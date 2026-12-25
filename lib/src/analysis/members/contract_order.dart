@@ -29,45 +29,10 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_services_lints/src/analysis/members/contract_part.dart';
+import 'package:fiber_services_lints/src/analysis/members/misplaced_contract_member.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
-
-/// What a member of a contract is, in the order the contract declares them.
-enum ContractPart {
-  /// A getter of an observable, which the app follows.
-  observable('an observable'),
-
-  /// Another getter.
-  getter('a getter'),
-
-  /// A method that returns a value.
-  query('a method that returns a value'),
-
-  /// A method, or a setter, that returns nothing, `void` or `Future<void>`:
-  /// it changes something.
-  command('a method that changes something');
-
-  /// How a diagnostic names the part.
-  final String label;
-
-  const ContractPart(this.label);
-}
-
-/// A member of a contract written below one that comes after it, with the
-/// first such member.
-final class MisplacedContractMember {
-  /// The member written too low.
-  final ClassMember member;
-
-  /// The first member above [member] that comes after it.
-  final ClassMember above;
-
-  /// What [member] is.
-  final ContractPart part;
-
-  /// The [member], a [part], written below [above].
-  const MisplacedContractMember({required this.member, required this.above, required this.part});
-}
 
 /// The order of the members of a contract: its observables, its other
 /// getters, its methods that return a value, then its methods that change
