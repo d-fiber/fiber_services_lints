@@ -78,8 +78,9 @@ final class MisplacedHandler {
       if (method == null ||
           method.isGetter ||
           method.isSetter ||
-          ElementReferences.of(root: unit, element: element).length != 1)
+          ElementReferences.of(root: unit, element: element).length != 1) {
         continue;
+      }
       final size = HandlerSize.of(method.body);
       if (size.isSimple) {
         misplaced.add(MisplacedHandler._(listen: listen, handler: handler!, method: method, size: size));
