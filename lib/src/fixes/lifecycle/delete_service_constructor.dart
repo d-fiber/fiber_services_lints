@@ -36,7 +36,6 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
-import 'package:fiber_services_lints/src/fixes/files/package_units.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
 
 /// The quick fix of `service_constructor`: deletes a constructor that does
@@ -46,7 +45,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dar
 /// deleted `const` constructor, in any file of the package, such as a test,
 /// loses its `const`. A call that is constant without the keyword, inside
 /// a `const` list or variable, leaves the constructor alone.
-final class DeleteServiceConstructor extends AutomaticFix with PackageUnits {
+final class DeleteServiceConstructor extends AutomaticFix with PackageFiles {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.deleteServiceConstructor',
@@ -79,7 +78,7 @@ final class DeleteServiceConstructor extends AutomaticFix with PackageUnits {
     final element = constructor.declaredFragment?.element;
     final calls = <String, List<int>>{};
     if (constructor.constKeyword != null && element != null) {
-      for (final unit in await unitsNaming(constructor.typeName?.name ?? '')) {
+      for (final unit in await resolvedFilesWhere((content) => content.contains(constructor.typeName?.name ?? ''))) {
         final finder = _ConstCalls(element);
         unit.unit.accept(finder);
         if (finder.isImplicit) return;

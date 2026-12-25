@@ -91,21 +91,9 @@ final class FixTimerField extends AutomaticFix with FileEdits {
     return <TextEdit>[
       for (final use in FieldUses.of(unit: unit, field: element)) ...<TextEdit>[
         Replacement(range: SourceRange(use.offset, use.length), text: name),
-        if (isMadeNullable) ..._madeNullable(use),
+        if (isMadeNullable) ...FieldUses.nullableAccessOf(use),
       ],
       Replacement.between(offset: start, end: field.end, text: '$nullable $name$initial;'),
-    ];
-  }
-
-  /// The edits that read [use] of a field made nullable: `?.` in place of
-  /// `.`, and `async` on the arrow body that returns it as a `Future`.
-  static List<TextEdit> _madeNullable(SimpleIdentifier use) {
-    final operator = FieldUses.plainAccessAfter(use);
-    if (operator == null) return const <TextEdit>[];
-    final arrow = FieldUses.futureArrowOf(use.parent);
-    return <TextEdit>[
-      Replacement(range: SourceRange(operator.offset, operator.length), text: '?.'),
-      if (arrow != null) Insertion(offset: arrow.functionDefinition.offset, text: 'async '),
     ];
   }
 }

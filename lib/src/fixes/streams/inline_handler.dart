@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -51,7 +50,7 @@ import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 ///
 /// void listenToUser() => _userSub = sdk.user.listen((user) => _user.value = user);
 /// ```
-final class InlineHandler extends SingleLocationFix {
+final class InlineHandler extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.inlineHandler', DartFixKindPriority.standard, 'Write it in the listen');
 
@@ -59,7 +58,7 @@ final class InlineHandler extends SingleLocationFix {
   InlineHandler({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final unit = unitResult.unit;
     final offset = diagnosticOffset ?? selectionOffset;
     MisplacedHandler? found;
@@ -73,12 +72,14 @@ final class InlineHandler extends SingleLocationFix {
     final method = found?.method;
     final parameters = method?.parameters;
     final extension = method?.parent;
-    if (found == null || method == null || parameters == null || extension is! BlockClassBody) return;
+    if (found == null || method == null || parameters == null || extension is! BlockClassBody) {
+      return const <TextEdit>[];
+    }
     final names = <String>[
       for (final parameter in parameters.parameters)
         if (parameter.isRequiredPositional) parameter.name?.lexeme ?? '_',
     ];
-    if (names.length != parameters.parameters.length) return;
+    if (names.length != parameters.parameters.length) return const <TextEdit>[];
     final content = unitResult.content;
     final body = method.body;
     final bodyText = content.substring(body.offset, body.end);
@@ -91,9 +92,9 @@ final class InlineHandler extends SingleLocationFix {
     final source = MemberSource(content);
     final start = index > 0 ? members[index - 1].end : source.startOf(method);
     final end = index > 0 || members.length == 1 ? method.end : source.startOf(members[index + 1]);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(found!.handler.offset, found.handler.length), function);
-      builder.addDeletion(SourceRange(start, end - start));
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(found.handler.offset, found.handler.length), text: function),
+      Deletion(SourceRange(start, end - start)),
+    ];
   }
 }

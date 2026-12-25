@@ -37,7 +37,6 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/dependency_name.dart';
-import 'package:fiber_services_lints/src/fixes/files/package_units.dart';
 
 /// The quick fix of `service_dependency_name`: renames the field of a
 /// dependency after the getter of its service, with the `this._x` of the
@@ -59,7 +58,7 @@ import 'package:fiber_services_lints/src/fixes/files/package_units.dart';
 ///
 /// A name already written in the file is left alone, so that the rename
 /// never makes a use point to another member.
-final class RenameServiceDependency extends AutomaticFix with PackageUnits {
+final class RenameServiceDependency extends AutomaticFix with PackageFiles {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.renameServiceDependency',
@@ -85,7 +84,8 @@ final class RenameServiceDependency extends AutomaticFix with PackageUnits {
       final label = parameter.name.lexeme.replaceFirst(RegExp('^_+'), '');
       final constructor = parameter.thisOrAncestorOfType<ConstructorDeclaration>()?.declaredFragment?.element;
       if (constructor == null) continue;
-      for (final unit in await unitsNaming(constructor.enclosingElement.name ?? '')) {
+      final className = constructor.enclosingElement.name;
+      for (final unit in await resolvedFilesWhere((content) => className == null || content.contains(className))) {
         final calls = _Labels(constructor: constructor, label: label);
         unit.unit.accept(calls);
         labels.putIfAbsent(unit.path, () => <Token>[]).addAll(calls.found);
