@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
+import 'package:fiber_services_lints/src/analysis/uses/element_references.dart';
 
 /// The quick fix of `initialize_functions` for a private function of
 /// `lib/init.dart` that one `@Initialize()` function calls once: writes its
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
 ///
 /// It is offered for a function without parameter nor `return`, called
 /// alone as a statement of a block, and awaited when it is `async`.
-final class InlineIntoInitialize extends ResolvedCorrectionProducer {
+final class InlineIntoInitialize extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.inlineIntoInitialize',
@@ -70,54 +69,56 @@ final class InlineIntoInitialize extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  InlineIntoInitialize({required super.context});
+  InlineIntoInitialize({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final function = node.thisOrAncestorOfType<FunctionDeclaration>();
     final element = function?.declaredFragment?.element;
-    if (function == null || element == null || function.parent is! CompilationUnit) return;
+    if (function == null || element == null || function.parent is! CompilationUnit) return const <TextEdit>[];
     final expression = function.functionExpression;
     final body = expression.body;
     final hasParameters = (expression.parameters?.parameters ?? const <FormalParameter>[]).isNotEmpty;
-    if (!function.name.lexeme.startsWith('_') || hasParameters || expression.typeParameters != null) return;
-    if (body.isGenerator || _hasReturn(body)) return;
-    final uses = _Uses(element);
-    unitResult.unit.accept(uses);
-    if (uses.found.length != 1) return;
-    final call = uses.found.single.parent;
-    if (call is! MethodInvocation || call.target != null || call.argumentList.arguments.isNotEmpty) return;
+    if (!function.name.lexeme.startsWith('_') || hasParameters || expression.typeParameters != null) {
+      return const <TextEdit>[];
+    }
+    if (body.isGenerator || _hasReturn(body)) return const <TextEdit>[];
+    final uses = ElementReferences.of(root: unitResult.unit, element: element);
+    if (uses.length != 1) return const <TextEdit>[];
+    final call = uses.single.parent;
+    if (call is! MethodInvocation || call.target != null || call.argumentList.arguments.isNotEmpty) {
+      return const <TextEdit>[];
+    }
     final awaited = call.parent;
     final statement = awaited is AwaitExpression ? awaited.parent : awaited;
-    if (statement is! ExpressionStatement || statement.parent is! Block) return;
-    if (body.isAsynchronous && awaited is! AwaitExpression) return;
+    if (statement is! ExpressionStatement || statement.parent is! Block) return const <TextEdit>[];
+    if (body.isAsynchronous && awaited is! AwaitExpression) return const <TextEdit>[];
+    final text = _inlinedText(body: body, statement: statement);
+    if (text == null) return const <TextEdit>[];
+    final start = _lineStartBefore(function.offset);
+    return <TextEdit>[
+      Replacement(range: SourceRange(statement.offset, statement.length), text: text),
+      Deletion(SourceRange(start, function.end - start)),
+    ];
+  }
+
+  /// The statements of [body], indented as [statement] that calls it, or
+  /// null when [body] has none.
+  String? _inlinedText({required FunctionBody body, required ExpressionStatement statement}) {
     final content = unitResult.content;
     final indent = Indentation.of(content: content, offset: statement.offset).length;
-    final String text;
     if (body is BlockFunctionBody) {
       final statements = body.block.statements;
-      if (statements.isEmpty) return;
+      if (statements.isEmpty) return null;
       final from = Indentation.of(content: content, offset: statements.first.offset).length;
       final start = statements.first.offset;
-      text = Indentation.shift(text: content.substring(start, statements.last.end), by: indent - from);
-    } else if (body is ExpressionFunctionBody) {
-      final source = body.expression.toSource();
-      text = body.isAsynchronous && !source.startsWith('await ') ? 'await $source;' : '$source;';
-    } else {
-      return;
+      return Indentation.shift(text: content.substring(start, statements.last.end), by: indent - from);
     }
-    final start = _lineStartBefore(function.offset);
-    await builder.addDartFileEdit(file, (builder) {
-      builder
-        ..addSimpleReplacement(SourceRange(statement.offset, statement.length), text)
-        ..addDeletion(SourceRange(start, function.end - start));
-    });
+    if (body is ExpressionFunctionBody) {
+      final source = body.expression.toSource();
+      return body.isAsynchronous && !source.startsWith('await ') ? 'await $source;' : '$source;';
+    }
+    return null;
   }
 
   /// The end of the line above the blank lines over [offset], so that the
@@ -135,21 +136,6 @@ final class InlineIntoInitialize extends ResolvedCorrectionProducer {
     final finder = _ReturnFinder();
     body.accept(finder);
     return finder.isFound;
-  }
-}
-
-/// The uses of a function in a file.
-final class _Uses extends RecursiveAstVisitor<void> {
-  final Element target;
-  final List<SimpleIdentifier> found = <SimpleIdentifier>[];
-
-  _Uses(this.target);
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (!node.inDeclarationContext() && node.element == target) {
-      found.add(node);
-    }
   }
 }
 

@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listen_to_method.dart';
 
 /// The quick fix of `service_stream_resubscribe` on a `listenTo` method:
 /// writes `_xSub?.cancel();` and `_xSub = null;`, then a blank line, at the
@@ -44,7 +43,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 ///
 /// The body of the `listenTo` is always written again whole, so that two
 /// fixes on the same method in one pass never both apply.
-final class MoveCancelIntoListenTo extends ResolvedCorrectionProducer {
+final class MoveCancelIntoListenTo extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.moveCancelIntoListenTo',
@@ -53,16 +52,10 @@ final class MoveCancelIntoListenTo extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  MoveCancelIntoListenTo({required super.context});
+  MoveCancelIntoListenTo({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final unit = unitResult.unit;
     final content = unitResult.content;
     for (final service in ServiceDeclaration.inUnit(unit)) {
@@ -70,11 +63,7 @@ final class MoveCancelIntoListenTo extends ResolvedCorrectionProducer {
         final indent = _indentOf(listenTo.method.offset);
         if (listenTo.isStartOnly) {
           if (node != listenTo.cancel) continue;
-          await builder.addDartFileEdit(
-            file,
-            (builder) => builder.addSimpleReplacement(listenTo.bodyRange, listenTo.arrowBody(content)),
-          );
-          return;
+          return <TextEdit>[Replacement(range: listenTo.bodyRange, text: listenTo.arrowBody(content))];
         }
         final isMissing = node == listenTo.listener.listen.node.methodName;
         final callers = <List<Statement>>[for (final call in listenTo.calls) listenTo.cancelsAround(call)]
@@ -82,19 +71,18 @@ final class MoveCancelIntoListenTo extends ResolvedCorrectionProducer {
             .toList();
         final isInCaller = callers.any((cancels) => cancels.first == node);
         if (!isMissing && !isInCaller) continue;
-        await builder.addDartFileEdit(file, (builder) {
-          if (!listenTo.hasCancel) {
-            builder.addSimpleReplacement(listenTo.bodyRange, listenTo.bodyWithCancel(content: content, indent: indent));
-          }
-          for (final cancels in callers) {
-            for (final statement in cancels) {
-              builder.addDeletion(_lineOf(statement));
-            }
-          }
-        });
-        return;
+        return <TextEdit>[
+          if (!listenTo.hasCancel)
+            Replacement(
+              range: listenTo.bodyRange,
+              text: listenTo.bodyWithCancel(content: content, indent: indent),
+            ),
+          for (final cancels in callers)
+            for (final statement in cancels) Deletion(_lineOf(statement)),
+        ];
       }
     }
+    return const <TextEdit>[];
   }
 
   /// The range of the line of [statement], with its line break.

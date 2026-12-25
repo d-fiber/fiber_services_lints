@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/contract_order.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/contract_order.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a member of a contract written below one that comes after
@@ -72,7 +71,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// other method returns a value. Each group keeps the order it is written
 /// in. The quick fix writes the members of the contract again in that
 /// order, with their comments.
-final class ContractMemberOrder extends AnalysisRule {
+final class ContractMemberOrder extends CodeRule {
   /// The diagnostic: `{0}` is the member, `{1}` what it is, `{2}` the member it goes above.
   static const LintCode code = LintCode(
     'contract_member_order',
@@ -86,25 +85,20 @@ final class ContractMemberOrder extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ContractMemberOrder()
     : super(
-        name: 'contract_member_order',
+        code: code,
         description:
             'A contract declares its observables, its other getters, its methods that return a value, then its '
             'methods that change something.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the members that break [ContractMemberOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ContractMemberOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ContractMemberOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// Every type a member names is read, its parameters and type arguments
 /// included.
-final class ContractNoStreamController extends AnalysisRule {
+final class ContractNoStreamController extends CodeRule {
   /// The diagnostic: `{0}` is the member, `{1}` the contract, `{2}` the
   /// type.
   static const LintCode code = LintCode(
@@ -78,24 +77,16 @@ final class ContractNoStreamController extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ContractNoStreamController()
-    : super(
-        name: 'contract_no_stream_controller',
-        description: 'A contract gives streams to read, never a StreamController or a Sink.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A contract gives streams to read, never a StreamController or a Sink.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the types that break [ContractNoStreamController].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ContractNoStreamController rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ContractNoStreamController> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

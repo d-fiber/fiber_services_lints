@@ -27,22 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/dependency_order.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/dependency_order.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `service_dependency_order`: sorts the fields the
 /// constructor sets by the name of their type, with their comments, and
 /// the parameters of each constructor that set them.
-final class SortServiceDependencies extends ResolvedCorrectionProducer {
+final class SortServiceDependencies extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.sortServiceDependencies',
@@ -51,50 +48,34 @@ final class SortServiceDependencies extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  SortServiceDependencies({required super.context});
+  SortServiceDependencies({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final members = service == null ? null : ImplementationMembers.of(service: service, unit: unitResult.unit);
-    if (members == null || DependencyOrder.misplacedIn(members).isEmpty) return;
+    if (members == null || DependencyOrder.misplacedIn(members).isEmpty) return const <TextEdit>[];
     final source = MemberSource(unitResult.content);
-    await builder.addDartFileEdit(file, (builder) {
-      _sort(
-        builder: builder,
-        written: DependencyOrder.fieldsOf(members),
-        startOf: (node) => source.startOf(node as ClassMember),
-      );
-      for (final group in DependencyOrder.parametersOf(members)) {
-        _sort(builder: builder, written: group, startOf: (node) => node.offset);
-      }
-    });
+    return <TextEdit>[
+      ..._sorted(written: DependencyOrder.fieldsOf(members), startOf: (node) => source.startOf(node as ClassMember)),
+      for (final group in DependencyOrder.parametersOf(members))
+        ..._sorted(written: group, startOf: (node) => node.offset),
+    ];
   }
 
-  /// Writes in the place of each of [written] the one that comes there once
-  /// they are sorted, from [startOf] to its end.
-  void _sort({
-    required DartFileEditBuilder builder,
-    required List<Dependency> written,
-    required int Function(AstNode) startOf,
-  }) {
+  /// The edits that write in the place of each of [written] the one that
+  /// comes there once they are sorted, from [startOf] to its end.
+  List<TextEdit> _sorted({required List<Dependency> written, required int Function(AstNode) startOf}) {
     final sorted = DependencyOrder.sorted(written);
-    for (var index = 0; index < written.length; index++) {
-      final slot = written[index].node;
-      final moved = sorted[index].node;
-      if (slot == moved) continue;
-      final start = startOf(slot);
-      builder.addSimpleReplacement(
-        SourceRange(start, slot.end - start),
-        unitResult.content.substring(startOf(moved), moved.end),
-      );
-    }
+    return <TextEdit>[
+      for (var index = 0; index < written.length; index++)
+        if (written[index].node != sorted[index].node)
+          Replacement.between(
+            offset: startOf(written[index].node),
+            end: written[index].node.end,
+            text: unitResult.content.substring(startOf(sorted[index].node), sorted[index].node.end),
+          ),
+    ];
   }
 }

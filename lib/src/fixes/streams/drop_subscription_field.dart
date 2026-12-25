@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/field_uses.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
+import 'package:fiber_services_lints/src/analysis/uses/field_uses.dart';
 import 'package:fiber_services_lints/src/rules/streams/service_stream_subscription_field.dart';
 
 /// The quick fix of `service_stream_subscription_field` on a field that
@@ -54,7 +53,7 @@ import 'package:fiber_services_lints/src/rules/streams/service_stream_subscripti
 ///
 /// A field read anywhere else, such as in a cancel, or declared with
 /// another field, is left alone.
-final class DropSubscriptionField extends ResolvedCorrectionProducer {
+final class DropSubscriptionField extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.dropSubscriptionField',
@@ -63,52 +62,44 @@ final class DropSubscriptionField extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  DropSubscriptionField({required super.context});
+  DropSubscriptionField({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final variable = node.thisOrAncestorOfType<VariableDeclaration>();
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final fieldDeclaration = node.thisOrAncestorOfType<FieldDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final element = variable?.declaredFragment?.element;
-    if (service == null || element == null || fieldDeclaration == null) return;
-    if (fieldDeclaration.fields.variables.length != 1) return;
+    if (service == null || element == null || fieldDeclaration == null) return const <TextEdit>[];
+    if (fieldDeclaration.fields.variables.length != 1) return const <TextEdit>[];
     final unit = unitResult.unit;
-    if (!ServiceStreamSubscriptionField.fieldsOfOnce(service: service, unit: unit).containsKey(element)) return;
+    if (!ServiceStreamSubscriptionField.fieldsOfOnce(service: service, unit: unit).containsKey(element)) {
+      return const <TextEdit>[];
+    }
     final assignments = <AssignmentExpression>[];
     for (final use in FieldUses.of(unit: unit, field: element)) {
       final parent = use.parent;
-      if (parent is! AssignmentExpression || parent.leftHandSide != use) return;
+      if (parent is! AssignmentExpression || parent.leftHandSide != use) return const <TextEdit>[];
       assignments.add(parent);
     }
     final content = unitResult.content;
-    final source = MemberSource(content);
-    final start = source.startOf(fieldDeclaration);
+    final start = MemberSource(content).startOf(fieldDeclaration);
     final newline = content.indexOf('\n', fieldDeclaration.end);
     final end = newline < 0 ? fieldDeclaration.end : newline + 1;
     final next = content.indexOf(RegExp(r'\S'), end);
     final isLast = next >= 0 && content.startsWith('}', next);
     final isAfterBlank = start >= 2 && content.substring(start - 2, start) == '\n\n';
-    await builder.addDartFileEdit(file, (builder) {
-      for (final assignment in assignments) {
-        final value = assignment.rightHandSide;
-        builder.addDeletion(SourceRange(assignment.offset, value.offset - assignment.offset));
-      }
-      final removed = isAfterBlank && isLast ? start - 1 : start;
-      builder.addDeletion(SourceRange(removed, end - removed));
-      final import = _asyncImportLeftUnused(unit: unit, removed: fieldDeclaration);
-      if (import != null) {
-        final after = content.indexOf(RegExp(r'\S'), import.end);
-        builder.addDeletion(SourceRange(import.offset, (after < 0 ? import.end : after) - import.offset));
-      }
-    });
+    final removed = isAfterBlank && isLast ? start - 1 : start;
+    final import = _asyncImportLeftUnused(unit: unit, removed: fieldDeclaration);
+    final afterImport = import == null ? -1 : content.indexOf(RegExp(r'\S'), import.end);
+    return <TextEdit>[
+      for (final assignment in assignments)
+        Deletion(SourceRange(assignment.offset, assignment.rightHandSide.offset - assignment.offset)),
+      Deletion(SourceRange(removed, end - removed)),
+      if (import != null)
+        Deletion(SourceRange(import.offset, (afterImport < 0 ? import.end : afterImport) - import.offset)),
+    ];
   }
 
   /// The import of `dart:async` when [removed] names the only type of it

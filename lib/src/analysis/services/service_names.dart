@@ -32,6 +32,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// The names a file of services is named after: the contract of each of
 /// its services, or the service itself when it is read as itself.
@@ -75,27 +76,7 @@ abstract final class ServiceNames {
   /// The name of the file of the type [name], with [suffix]: the words of
   /// [name] in lower case, joined by `_`, so `HTTPClientService` gives
   /// `http_client_service.dart`.
-  static String fileNameOf(String name) {
-    final full = withSuffix(name);
-    final buffer = StringBuffer();
-    for (var i = 0; i < full.length; i++) {
-      final char = full[i];
-      final isUpper = char != char.toLowerCase();
-      if (isUpper && i > 0 && _startsWord(text: full, index: i)) {
-        buffer.write('_');
-      }
-      buffer.write(char.toLowerCase());
-    }
-    return '$buffer.dart';
-  }
-
-  static bool _startsWord({required String text, required int index}) {
-    final previous = text[index - 1];
-    final isPreviousUpper = previous != previous.toLowerCase();
-    if (!isPreviousUpper) return previous != '_';
-    final isNextPresent = index + 1 < text.length;
-    return isNextPresent && text[index + 1] != text[index + 1].toUpperCase();
-  }
+  static String fileNameOf(String name) => '${LetterCase.snakeCaseOf(withSuffix(name))}.dart';
 
   static Token? _nameOf({required CompilationUnit unit, required Element element}) {
     for (final declaration in unit.declarations) {

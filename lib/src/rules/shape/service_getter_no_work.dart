@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -72,7 +72,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// work, also in a method of the implementation or of its extension that
 /// the getter calls. The getters of the implementation and of the
 /// extensions on it are read.
-final class ServiceGetterNoWork extends AnalysisRule {
+final class ServiceGetterNoWork extends CodeRule {
   /// The diagnostic: `{0}` is the getter, `{1}` the work.
   static const LintCode code = LintCode(
     'service_getter_no_work',
@@ -107,22 +107,16 @@ final class ServiceGetterNoWork extends AnalysisRule {
   };
 
   /// The rule, as the plugin registers it.
-  ServiceGetterNoWork()
-    : super(name: 'service_getter_no_work', description: 'A getter of a service reads a field or an observable.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceGetterNoWork() : super(code: code, description: 'A getter of a service reads a field or an observable.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the getters that break [ServiceGetterNoWork].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceGetterNoWork rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceGetterNoWork> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

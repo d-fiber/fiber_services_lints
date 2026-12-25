@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -72,7 +71,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// service should be. Only an extension on a service of the same file is
 /// read. There is no quick fix: remove the name, cut the extension and
 /// paste it below the class, or merge a second extension into the first.
-final class ServiceExtensionLayout extends AnalysisRule {
+final class ServiceExtensionLayout extends CodeRule {
   /// The diagnostic: `{0}` is the service, `{1}` what is wrong.
   static const LintCode code = LintCode(
     'service_extension_layout',
@@ -83,24 +82,16 @@ final class ServiceExtensionLayout extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceExtensionLayout()
-    : super(
-        name: 'service_extension_layout',
-        description: 'The helpers of a service live in one unnamed extension, right below it.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'The helpers of a service live in one unnamed extension, right below it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the extensions that break [ServiceExtensionLayout].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceExtensionLayout rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceExtensionLayout> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

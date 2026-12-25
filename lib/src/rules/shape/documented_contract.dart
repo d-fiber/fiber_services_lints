@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -60,7 +59,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///   Future<SyncResult> sync();
 /// }
 /// ```
-final class DocumentedContract extends AnalysisRule {
+final class DocumentedContract extends CodeRule {
   /// The diagnostic: `{0}` is the contract or the member, `{1}` what it is.
   static const LintCode code = LintCode(
     'documented_contract',
@@ -70,22 +69,16 @@ final class DocumentedContract extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  DocumentedContract()
-    : super(name: 'documented_contract', description: 'A contract and each of its members have a doc comment.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  DocumentedContract() : super(code: code, description: 'A contract and each of its members have a doc comment.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the declarations that break [DocumentedContract].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final DocumentedContract rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<DocumentedContract> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

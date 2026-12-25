@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a parameter added to a job since its part was built, that
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: only the developer knows the value an old job
 /// should take.
-final class JobParamNeedsDefault extends AnalysisRule {
+final class JobParamNeedsDefault extends CodeRule {
   /// The diagnostic: `{0}` is the parameter, `{1}` the job.
   static const LintCode code = LintCode(
     'job_param_needs_default',
@@ -72,17 +71,11 @@ final class JobParamNeedsDefault extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   JobParamNeedsDefault()
-    : super(
-        name: 'job_param_needs_default',
-        description: 'A parameter added to a job has a default value or is nullable.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A parameter added to a job has a default value or is nullable.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The source of the function the part of [unit] reads the job
   /// [className] back with, or null when the part does not read it yet.
@@ -103,10 +96,8 @@ final class JobParamNeedsDefault extends AnalysisRule {
 }
 
 /// Reports the parameters that break [JobParamNeedsDefault].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobParamNeedsDefault rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobParamNeedsDefault> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

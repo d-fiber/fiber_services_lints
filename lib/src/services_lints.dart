@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/rename_analytics_group.dart';
 import 'package:fiber_services_lints/src/fixes/analytics/use_analytika_writer.dart';
 import 'package:fiber_services_lints/src/fixes/database/write_table_name_in_snake_case.dart';
@@ -57,7 +58,6 @@ import 'package:fiber_services_lints/src/fixes/naming/add_service_suffix.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_dependency.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_helper.dart';
 import 'package:fiber_services_lints/src/fixes/naming/rename_service_impl.dart';
-import 'package:fiber_services_lints/src/fixes/naming/write_name_in_snake_case.dart';
 import 'package:fiber_services_lints/src/fixes/shape/add_service_annotation.dart';
 import 'package:fiber_services_lints/src/fixes/shape/end_doc_sentence.dart';
 import 'package:fiber_services_lints/src/fixes/shape/export_contract.dart';

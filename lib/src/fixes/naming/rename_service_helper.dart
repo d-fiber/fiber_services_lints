@@ -27,17 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/helper_name.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/helper_name.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/fixes/edits/renaming.dart';
 
 /// The quick fix of `service_helper_name`: renames a helper after its one
 /// instruction, with its calls in the file.
@@ -49,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_extension.dar
 ///
 /// Future<bool> saveIsMeteredSyncAllowed(bool isAllowed) => _isMeteredSyncAllowed.set(isAllowed);
 /// ```
-final class RenameServiceHelper extends ResolvedCorrectionProducer {
+final class RenameServiceHelper extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.renameServiceHelper',
@@ -58,57 +54,21 @@ final class RenameServiceHelper extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  RenameServiceHelper({required super.context});
+  RenameServiceHelper({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final method = node.thisOrAncestorOfType<MethodDeclaration>();
     final declaration = method?.parent?.parent;
     final element = method?.declaredFragment?.element;
-    if (method == null || element == null || declaration is! ExtensionDeclaration) return;
+    if (method == null || element == null || declaration is! ExtensionDeclaration) return const <TextEdit>[];
     final helper = HelperName.of(method);
     final unit = unitResult.unit;
-    final serviceNode = _serviceOf(unit: unit, extension: declaration);
-    final service = serviceNode == null ? null : ServiceDeclaration.of(serviceNode);
-    if (helper == null || service == null || helper.name == method.name.lexeme) return;
-    if (!ServiceExtension(service: service, unit: unit, content: unitResult.content).isFree(helper.name)) return;
-    final uses = _Uses(element);
-    unit.accept(uses);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(method.name.offset, method.name.length), helper.name);
-      for (final use in uses.found) {
-        builder.addSimpleReplacement(SourceRange(use.offset, use.length), helper.name);
-      }
-    });
-  }
-
-  static ClassDeclaration? _serviceOf({required CompilationUnit unit, required ExtensionDeclaration extension}) {
-    final element = extension.onClause?.extendedType.type?.element;
-    for (final declaration in unit.declarations) {
-      if (declaration is ClassDeclaration && declaration.declaredFragment?.element == element) return declaration;
+    final service = ServiceExtension.serviceOf(unit: unit, extension: declaration);
+    if (helper == null || service == null || helper.name == method.name.lexeme) return const <TextEdit>[];
+    if (!ServiceExtension(service: service, unit: unit, content: unitResult.content).isFree(helper.name)) {
+      return const <TextEdit>[];
     }
-    return null;
-  }
-}
-
-/// The calls and tear-offs of a helper in a file.
-final class _Uses extends RecursiveAstVisitor<void> {
-  final Element target;
-  final List<SimpleIdentifier> found = <SimpleIdentifier>[];
-
-  _Uses(this.target);
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (!node.inDeclarationContext() && node.element == target) found.add(node);
+    return Renaming.of(name: method.name, element: element, root: unit, to: helper.name);
   }
 }

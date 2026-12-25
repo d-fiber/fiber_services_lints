@@ -27,19 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
-import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
-import 'package:fiber_services_lints/src/analysis/services/listener_method.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_method.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 
 /// The quick fix of `service_stream_listener_alone`: moves the statements a
 /// `listenTo` method holds besides its subscription to a new method of the
@@ -72,7 +71,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_extension.dar
 /// nothing when the `listenTo` method is not called at exactly one place,
 /// as a statement, when the statements read a local variable or a
 /// parameter, or when they await and that place cannot.
-final class MoveOutOfListener extends ResolvedCorrectionProducer {
+final class MoveOutOfListener extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.moveOutOfListener',
@@ -81,16 +80,10 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  MoveOutOfListener({required super.context});
+  MoveOutOfListener({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final unit = unitResult.unit;
     final offset = diagnosticOffset ?? selectionOffset;
     ListenerMethod? listener;
@@ -108,10 +101,10 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
       }
     }
     final element = listener?.method.declaredFragment?.element;
-    if (listener == null || owner == null || reported == null || element == null) return;
+    if (listener == null || owner == null || reported == null || element == null) return const <TextEdit>[];
     final calls = _Calls(element);
     unit.accept(calls);
-    if (calls.found.length != 1 || calls.isUsedElsewhere) return;
+    if (calls.found.length != 1 || calls.isUsedElsewhere) return const <TextEdit>[];
     final call = calls.found.single;
     final statements = (listener.method.body as BlockFunctionBody).block.statements;
     final subscription = statements
@@ -129,23 +122,20 @@ final class MoveOutOfListener extends ResolvedCorrectionProducer {
     final content = unitResult.content;
     final extension = ServiceExtension(service: owner, unit: unit, content: content);
     final name = extension.freeName(Extraction.nameOf(moved.first));
-    if (name == null) return;
+    if (name == null) return const <TextEdit>[];
     final extraction = Extraction.ofStatements(statements: moved, name: name, content: content);
-    if (extraction == null || extraction.hasArguments) return;
+    if (extraction == null || extraction.hasArguments) return const <TextEdit>[];
     final caller = call.thisOrAncestorOfType<FunctionBody>();
-    if (extraction.isAwaited && (caller == null || !caller.isAsynchronous)) return;
+    if (extraction.isAwaited && (caller == null || !caller.isAsynchronous)) return const <TextEdit>[];
     final indent = Indentation.of(content: content, offset: call.offset);
-    await builder.addDartFileEdit(file, (builder) {
-      if (isBefore) {
-        builder.addSimpleInsertion(call.offset, '${extraction.call}\n$indent');
-      } else {
-        builder.addSimpleInsertion(call.end, '\n$indent${extraction.call}');
-      }
-      for (final range in _removals(statements: statements, moved: moved)) {
-        builder.addDeletion(range);
-      }
-      extension.addMember(builder: builder, member: extraction.method);
-    });
+    return <TextEdit>[
+      if (isBefore)
+        Insertion(offset: call.offset, text: '${extraction.call}\n$indent')
+      else
+        Insertion(offset: call.end, text: '\n$indent${extraction.call}'),
+      for (final range in _removals(statements: statements, moved: moved)) Deletion(range),
+      extension.memberAddition(extraction.method),
+    ];
   }
 
   /// The text to delete for [moved]: each run of moved statements up to the

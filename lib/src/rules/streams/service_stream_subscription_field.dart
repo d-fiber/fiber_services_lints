@@ -27,20 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listen_to_method.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dart';
 
 /// A warning on a subscription to a stream kept where it should not be.
 ///
@@ -97,7 +96,7 @@ import 'package:fiber_services_lints/src/analysis/services/subscription_field.da
 /// `service_stream_resubscribe` then cancels first; and on a field of the
 /// wrong shape, rename it and its uses, make it nullable, drop `late` and
 /// `final`, and move it to the bottom of the class.
-final class ServiceStreamSubscriptionField extends AnalysisRule {
+final class ServiceStreamSubscriptionField extends CodeRule {
   /// The diagnostic: `{0}` is what is wrong, `{1}` how to fix it.
   static const LintCode code = LintCode(
     'service_stream_subscription_field',
@@ -109,18 +108,15 @@ final class ServiceStreamSubscriptionField extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceStreamSubscriptionField()
     : super(
-        name: 'service_stream_subscription_field',
+        code: code,
         description:
             'A subscription that runs once is kept in no field; one that can run again is kept in a private, '
             'nullable _<what>Sub field, declared last.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The fields of [service] that keep only subscriptions that run once,
   /// each with the first of them.
@@ -161,17 +157,15 @@ final class ServiceStreamSubscriptionField extends AnalysisRule {
   /// `listenToNetwork`.
   static String fieldNameOf(ServiceListen listen) {
     final method = listen.method.name.lexeme;
-    final listenTo = StreamListen.isListenerName(method) ? method : StreamListen.nameOf(listen.node);
-    final what = listenTo.substring(StreamListen.prefix.length);
+    final listenTo = ListenerName.matches(method) ? method : ListenerName.of(listen.node);
+    final what = listenTo.substring(ListenerName.prefix.length);
     return '_${what[0].toLowerCase()}${what.substring(1)}Sub';
   }
 }
 
 /// Reports the subscriptions that break [ServiceStreamSubscriptionField].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStreamSubscriptionField rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStreamSubscriptionField> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

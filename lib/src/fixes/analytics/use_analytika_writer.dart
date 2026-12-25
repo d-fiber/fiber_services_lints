@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/rule_kit.dart';
 
 /// The quick fix of `typed_analytics_only` for what a service writes
 /// through the facade and its `analytika` writes too:
@@ -42,7 +41,7 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 ///
 /// It is offered only where `analytika` is a member, in a service or in its
 /// extension.
-final class UseAnalytikaWriter extends ResolvedCorrectionProducer {
+final class UseAnalytikaWriter extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.useAnalytikaWriter', DartFixKindPriority.standard, "Go through 'analytika'");
 
@@ -50,28 +49,18 @@ final class UseAnalytikaWriter extends ResolvedCorrectionProducer {
   static const List<String> methods = <String>['errorShown', 'retried', 'searched'];
 
   /// The fix for the diagnostic of [context].
-  UseAnalytikaWriter({required super.context});
+  UseAnalytikaWriter({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final facade = node;
-    if (facade is! PrefixedIdentifier || facade.identifier.name != 'interactions') return;
+    if (facade is! PrefixedIdentifier || facade.identifier.name != 'interactions') return const <TextEdit>[];
     final call = facade.parent;
-    if (call is! MethodInvocation || call.target != facade || !methods.contains(call.methodName.name)) return;
-    if (!_hasAnalytika(facade)) return;
-    await builder.addDartFileEdit(
-      file,
-      (builder) => builder.addSimpleReplacement(SourceRange(facade.offset, facade.length), 'analytika'),
-    );
+    if (call is! MethodInvocation || call.target != facade || !methods.contains(call.methodName.name)) {
+      return const <TextEdit>[];
+    }
+    if (!_hasAnalytika(facade)) return const <TextEdit>[];
+    return <TextEdit>[Replacement(range: SourceRange(facade.offset, facade.length), text: 'analytika')];
   }
 
   /// Whether the class or the extension around [node] has an `analytika`.

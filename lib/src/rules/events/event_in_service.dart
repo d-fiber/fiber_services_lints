@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -71,7 +70,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: only the developer knows which service sends the
 /// event.
-final class EventInService extends AnalysisRule {
+final class EventInService extends CodeRule {
   /// The diagnostic: `{0}` is the event.
   static const LintCode code = LintCode(
     'event_in_service',
@@ -82,22 +81,16 @@ final class EventInService extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EventInService()
-    : super(name: 'event_in_service', description: 'An event is declared in the file of the service that sends it.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventInService() : super(code: code, description: 'An event is declared in the file of the service that sends it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the events that break [EventInService].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventInService rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventInService> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -63,7 +62,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// reported by `service_impl_contract` instead. The quick fix renames the
 /// class and its uses in the same file; a use in another file, and the
 /// generated `services.g.dart` at the next build, are renamed after.
-final class ServiceImplName extends AnalysisRule {
+final class ServiceImplName extends CodeRule {
   /// The diagnostic: `{0}` is the service, `{1}` its contract, `{2}` the
   /// name it takes.
   static const LintCode code = LintCode(
@@ -74,22 +73,16 @@ final class ServiceImplName extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceImplName()
-    : super(name: 'service_impl_name', description: "A service is named after its contract, followed by 'Impl'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceImplName() : super(code: code, description: "A service is named after its contract, followed by 'Impl'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the services that break [ServiceImplName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceImplName rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceImplName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

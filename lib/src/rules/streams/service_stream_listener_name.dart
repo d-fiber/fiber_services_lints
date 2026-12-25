@@ -27,16 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// A warning on a method of the extension of a service that subscribes to a
 /// stream without saying so: it is named `listenTo` and what the stream
@@ -63,7 +62,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// written in the handler of another one belongs to the method of the
 /// first. The quick fix renames the method and its calls in the file, with
 /// a number after the name when it is taken.
-final class ServiceStreamListenerName extends AnalysisRule {
+final class ServiceStreamListenerName extends CodeRule {
   /// The diagnostic: `{0}` is the method, `{1}` the name it takes.
   static const LintCode code = LintCode(
     'service_stream_listener_name',
@@ -75,23 +74,18 @@ final class ServiceStreamListenerName extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceStreamListenerName()
     : super(
-        name: 'service_stream_listener_name',
+        code: code,
         description: 'A method of a service that subscribes to a stream is named listenTo and what it gives.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the methods that break [ServiceStreamListenerName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStreamListenerName rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStreamListenerName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
@@ -100,8 +94,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
       final first = ServiceListen.firstByExtensionMethod(service: service, unit: node);
       for (final MapEntry(key: method, value: listen) in first.entries) {
         final name = method.name.lexeme;
-        if (StreamListen.isListenerName(name)) continue;
-        rule.reportAtToken(method.name, arguments: <Object>[name, StreamListen.nameOf(listen.node)]);
+        if (ListenerName.matches(name)) continue;
+        rule.reportAtToken(method.name, arguments: <Object>[name, ListenerName.of(listen.node)]);
       }
     }
   }

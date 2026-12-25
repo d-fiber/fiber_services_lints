@@ -31,88 +31,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/layout/misplaced_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/layout/service_part.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-
-/// What a declaration of a file of services is, in the order the file
-/// declares them: its constants, its log messages, its analytics events,
-/// its jobs, its events,
-/// its contract, its implementation right below it, then the extension of
-/// the implementation.
-enum ServicePart {
-  /// A top-level `const` or `final` variable.
-  constant('a constant'),
-
-  /// A class annotated with `@Log`.
-  logMessages('a group of log messages'),
-
-  /// A class annotated with `@Analytics`.
-  analytics('a group of analytics events'),
-
-  /// A job, a class annotated with `@Job` that extends `JobTask`.
-  job('a job'),
-
-  /// An event, a class annotated with `@Event`.
-  event('an event'),
-
-  /// The contract of a service of the file.
-  contract('the contract'),
-
-  /// A service, an implementation of its contract.
-  implementation('an implementation'),
-
-  /// The unnamed extension of the implementation, where its helpers live.
-  helpers('the extension of the implementation'),
-
-  /// Any other declaration, which is not ordered but never sits between a
-  /// contract and its implementation.
-  other('a declaration');
-
-  /// How a diagnostic names the part.
-  final String label;
-
-  const ServicePart(this.label);
-}
-
-/// A declaration of a file of services written below one that comes after
-/// it, with the first such declaration, which it moves above.
-///
-/// ```dart
-/// final misplaced = ServiceFileLayout.misplacedIn(unit);
-/// misplaced.first.part; // ServicePart.constant
-/// misplaced.first.above.name.lexeme; // 'SyncLogs'
-/// ```
-final class MisplacedDeclaration {
-  /// The declaration written too low.
-  final CompilationUnitMember declaration;
-
-  /// What [declaration] is.
-  final ServicePart part;
-
-  /// The first declaration above [declaration] that comes after it.
-  final CompilationUnitMember above;
-
-  /// What [above] is.
-  final ServicePart abovePart;
-
-  /// The contract [declaration] implements, when it is written away from
-  /// it rather than out of order.
-  final String? contract;
-
-  /// The [declaration], of the [part], written below [above], of the [abovePart].
-  const MisplacedDeclaration({
-    required this.declaration,
-    required this.part,
-    required this.above,
-    required this.abovePart,
-    this.contract,
-  });
-
-  /// The name of [declaration], where a diagnostic goes.
-  Token get name => ServiceFileLayout.nameOf(declaration);
-}
 
 /// The order of a file of services: its constants first, then its group of
 /// log messages, its group of analytics events, its jobs, its events, its contract, its implementation right

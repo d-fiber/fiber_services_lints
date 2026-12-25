@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The rule says it before `dart run fiber_services:build` refuses the
 /// file. There is no quick fix: the new name is a choice.
-final class ServiceReservedNames extends AnalysisRule {
+final class ServiceReservedNames extends CodeRule {
   /// The names a service and its contract cannot take, with why.
   static const Map<String, String> reserved = <String, String>{
     'create': 'the builder creates a service with its constructor and refuses a create()',
@@ -81,24 +80,16 @@ final class ServiceReservedNames extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceReservedNames()
-    : super(
-        name: 'service_reserved_names',
-        description: 'A service and its contract never name a member create or override.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service and its contract never name a member create or override.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the members that break [ServiceReservedNames].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceReservedNames rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceReservedNames> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

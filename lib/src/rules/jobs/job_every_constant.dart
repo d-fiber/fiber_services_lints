@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/time/duration_literal.dart';
 
@@ -57,7 +56,7 @@ import 'package:fiber_services_lints/src/analysis/time/duration_literal.dart';
 ///
 /// `null` is allowed: the job is then not periodic. There is no quick fix:
 /// only the developer knows the interval.
-final class JobEveryConstant extends AnalysisRule {
+final class JobEveryConstant extends CodeRule {
   /// The diagnostic: `{0}` is the job, `{1}` what its `every` returns.
   static const LintCode code = LintCode(
     'job_every_constant',
@@ -67,15 +66,11 @@ final class JobEveryConstant extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  JobEveryConstant()
-    : super(name: 'job_every_constant', description: "The 'every' of a job returns a constant, positive Duration.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  JobEveryConstant() : super(code: code, description: "The 'every' of a job returns a constant, positive Duration.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// What is wrong with what the getter [every] returns, or null when it is
   /// a constant `Duration` above zero, or `null`.
@@ -101,10 +96,8 @@ final class JobEveryConstant extends AnalysisRule {
 }
 
 /// Reports the jobs that break [JobEveryConstant].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobEveryConstant rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobEveryConstant> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

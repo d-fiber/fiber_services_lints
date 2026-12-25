@@ -27,17 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/hooks/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a local variable or a parameter of a service named as a
 /// member of the service, of its implementation, its extensions or its
@@ -68,7 +68,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// parameter of a setter of the extension, `setVolume(double volume)`, is
 /// named after what it sets: both are left alone, as are the parameters
 /// of a constructor.
-final class ServiceNoShadowing extends AnalysisRule {
+final class ServiceNoShadowing extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what it is, `{2}` the service.
   static const LintCode code = LintCode(
     'service_no_shadowing',
@@ -78,22 +78,16 @@ final class ServiceNoShadowing extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNoShadowing()
-    : super(name: 'service_no_shadowing', description: 'A local of a service does not take the name of a member.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceNoShadowing() : super(code: code, description: 'A local of a service does not take the name of a member.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [ServiceNoShadowing].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoShadowing rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoShadowing> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
@@ -116,7 +110,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
         if (!names.contains(name)) continue;
         rule.reportAtToken(
           local.name,
-          arguments: <Object>[name, local.what, scope.service.name.lexeme, StreamListen.capitalized(name)],
+          arguments: <Object>[name, local.what, scope.service.name.lexeme, LetterCase.capitalized(name)],
         );
       }
     }
@@ -125,7 +119,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   /// Whether [parameter] is the one of a setter named after it, as
   /// `setVolume(double volume)`.
   static bool _isSetterParameter({required String method, required String parameter}) =>
-      method == 'set${StreamListen.capitalized(parameter)}';
+      method == 'set${LetterCase.capitalized(parameter)}';
 }
 
 /// A name declared inside a member.

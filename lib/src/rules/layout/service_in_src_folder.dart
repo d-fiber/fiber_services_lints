@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/layout/models_folder.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -65,7 +64,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// so is an abstract class whose name ends with `Service`, read as a
 /// contract. There is no quick fix, since moving the class means creating
 /// or merging a file and changing the imports of every file that reads it.
-final class ServiceInSrcFolder extends AnalysisRule {
+final class ServiceInSrcFolder extends CodeRule {
   /// The diagnostic: `{0}` is the service or the contract.
   static const LintCode code = LintCode(
     'service_in_src_folder',
@@ -76,21 +75,16 @@ final class ServiceInSrcFolder extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceInSrcFolder() : super(name: 'service_in_src_folder', description: "A service is declared in 'lib/src/'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceInSrcFolder() : super(code: code, description: "A service is declared in 'lib/src/'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the services that break [ServiceInSrcFolder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceInSrcFolder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceInSrcFolder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

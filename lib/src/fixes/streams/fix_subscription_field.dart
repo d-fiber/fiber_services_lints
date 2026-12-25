@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/field_uses.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
+import 'package:fiber_services_lints/src/analysis/uses/field_uses.dart';
 
 /// The quick fix of `service_stream_subscription_field` on a field: renames
 /// it `_<what>Sub` with its uses, makes it nullable, drops `late` and
@@ -52,7 +51,7 @@ import 'package:fiber_services_lints/src/analysis/services/subscription_field.da
 /// ```
 ///
 /// A declaration of several fields is left alone.
-final class FixSubscriptionField extends ResolvedCorrectionProducer {
+final class FixSubscriptionField extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.fixSubscriptionField',
@@ -61,69 +60,56 @@ final class FixSubscriptionField extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  FixSubscriptionField({required super.context});
+  FixSubscriptionField({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final variable = node.thisOrAncestorOfType<VariableDeclaration>();
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final body = declaration?.body;
-    if (variable == null || service == null || body is! BlockClassBody) return;
+    if (variable == null || service == null || body is! BlockClassBody) return const <TextEdit>[];
     final unit = unitResult.unit;
     final field = SubscriptionField.of(
       service: service,
       unit: unit,
     ).where((entry) => entry.variable == variable).firstOrNull;
     final element = variable.declaredFragment?.element;
-    if (field == null || element == null || field.declaration.fields.variables.length != 1) return;
+    if (field == null || element == null || field.declaration.fields.variables.length != 1) return const <TextEdit>[];
     final content = unitResult.content;
     final name = field.expectedName == variable.name.lexeme
         ? field.expectedName
         : ServiceExtension(service: service, unit: unit, content: content).freeName(field.expectedName);
-    if (name == null) return;
+    if (name == null) return const <TextEdit>[];
     final type = field.declaration.fields.type;
     final typeText = type == null ? element.type.getDisplayString() : type.toSource();
-    final nullable = typeText.endsWith('?') ? typeText : '$typeText?';
+    final isMadeNullable = !typeText.endsWith('?');
+    final nullable = isMadeNullable ? '$typeText?' : typeText;
     final source = MemberSource(content);
     final declarationStart = field.declaration.firstTokenAfterCommentAndMetadata.offset;
     final comment = content.substring(source.startOf(field.declaration), declarationStart);
-    final text = '$comment$nullable $name;';
-    final uses = FieldUses.of(unit: unit, field: element);
     final members = body.members;
     final index = members.indexOf(field.declaration);
     final isLast = members.skip(index + 1).every((member) => member is FieldDeclaration && _isSubscription(member));
-    await builder.addDartFileEdit(file, (builder) {
-      final isMadeNullable = !typeText.endsWith('?');
-      for (final use in uses) {
-        final operator = isMadeNullable ? FieldUses.plainAccessAfter(use) : null;
-        builder.addSimpleReplacement(SourceRange(use.offset, use.length), name);
-        if (operator != null) {
-          builder.addSimpleReplacement(SourceRange(operator.offset, operator.length), '?.');
-          final arrow = FieldUses.futureArrowOf(use.parent);
-          if (arrow != null) {
-            builder.addSimpleInsertion(arrow.functionDefinition.offset, 'async ');
-          }
-        }
-      }
-      if (isLast) {
-        builder.addSimpleReplacement(
-          SourceRange(declarationStart, field.declaration.end - declarationStart),
-          '$nullable $name;',
-        );
-        return;
-      }
-      final start = index > 0 ? members[index - 1].end : source.startOf(field.declaration);
-      final end = index > 0 ? field.declaration.end : source.startOf(members[index + 1]);
-      builder.addDeletion(SourceRange(start, end - start));
-      builder.addSimpleInsertion(body.rightBracket.offset, '\n$text\n');
-    });
+    final renames = <TextEdit>[
+      for (final use in FieldUses.of(unit: unit, field: element)) ...<TextEdit>[
+        Replacement(range: SourceRange(use.offset, use.length), text: name),
+        if (isMadeNullable) ...FieldUses.nullableAccessOf(use),
+      ],
+    ];
+    if (isLast) {
+      return <TextEdit>[
+        ...renames,
+        Replacement.between(offset: declarationStart, end: field.declaration.end, text: '$nullable $name;'),
+      ];
+    }
+    final start = index > 0 ? members[index - 1].end : source.startOf(field.declaration);
+    final end = index > 0 ? field.declaration.end : source.startOf(members[index + 1]);
+    return <TextEdit>[
+      ...renames,
+      Deletion(SourceRange(start, end - start)),
+      Insertion(offset: body.rightBracket.offset, text: '\n$comment$nullable $name;\n'),
+    ];
   }
 
   static bool _isSubscription(FieldDeclaration member) => member.fields.variables.every((variable) {

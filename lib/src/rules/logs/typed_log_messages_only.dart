@@ -27,13 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/logs/raw_log_call.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a log written as a free text in `lib/src/`, with a method
@@ -64,7 +62,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// shows into a named parameter, and calls the message; then
 /// `dart run fiber_services:build` writes it. It is not offered for a text
 /// that is not a literal, nor for `data`.
-final class TypedLogMessagesOnly extends AnalysisRule {
+final class TypedLogMessagesOnly extends CodeRule {
   /// The diagnostic: `{0}` is the call, such as `log.info`.
   static const LintCode code = LintCode(
     'typed_log_messages_only',
@@ -78,28 +76,20 @@ final class TypedLogMessagesOnly extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   TypedLogMessagesOnly()
-    : super(
-        name: 'typed_log_messages_only',
-        description: 'A service writes only the typed messages of its @Log group.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service writes only the typed messages of its @Log group.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addMethodInvocation(this, _Visitor(this));
+      registry.addMethodInvocation(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the calls that break [TypedLogMessagesOnly].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final TypedLogMessagesOnly rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<TypedLogMessagesOnly> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    final call = RawLogCall.of(node);
+    final call = RawLogCall.of(node, isUnresolvedStaticKept: true);
     final unit = node.root;
     if (call == null || unit is! CompilationUnit || !(ServiceSource.of(unit)?.isInSrc ?? false)) return;
     final target = node.target;

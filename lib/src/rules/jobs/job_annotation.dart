@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a job without `@Job`: the builder registers only the jobs
 /// annotated with it, and writes no `jobs` member to add it.
@@ -56,7 +55,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// The quick fix writes `@Job('<the class in snake_case>')`. The name is
 /// what the jobs kept on the device are found by: keep it once a version
 /// is shipped.
-final class JobAnnotation extends AnalysisRule {
+final class JobAnnotation extends CodeRule {
   /// The diagnostic: `{0}` is the job, `{1}` its name in snake_case.
   static const LintCode code = LintCode(
     'job_annotation',
@@ -66,28 +65,23 @@ final class JobAnnotation extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  JobAnnotation() : super(name: 'job_annotation', description: "A job is annotated with '@Job'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  JobAnnotation() : super(code: code, description: "A job is annotated with '@Job'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the jobs that break [JobAnnotation].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobAnnotation rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobAnnotation> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     for (final job in JobDeclaration.inUnit(node)) {
       if (job.annotation != null) continue;
-      rule.reportAtToken(job.node.namePart.typeName, arguments: <Object>[job.name, SnakeCase.of(job.name)]);
+      rule.reportAtToken(job.node.namePart.typeName, arguments: <Object>[job.name, LetterCase.snakeCaseOf(job.name)]);
     }
   }
 }

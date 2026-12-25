@@ -27,16 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/handler_size.dart';
-import 'package:fiber_services_lints/src/analysis/services/misplaced_handler.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/streams/handler_size.dart';
+import 'package:fiber_services_lints/src/analysis/streams/misplaced_handler.dart';
 
 /// A warning on the handler of a subscription written in the wrong place:
 /// a simple handler is a function written in the `listen`, where it reads
@@ -79,7 +78,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// use. The quick fixes write the method in the `listen` and remove it, or
 /// move the function to a method `on` and what the stream gives, such as
 /// `onNetwork`, when it reads no local variable.
-final class ServiceStreamListenerHandler extends AnalysisRule {
+final class ServiceStreamListenerHandler extends CodeRule {
   /// The diagnostic: `{0}` says what the handler is and where it goes.
   static const LintCode code = LintCode(
     'service_stream_listener_handler',
@@ -92,23 +91,18 @@ final class ServiceStreamListenerHandler extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceStreamListenerHandler()
     : super(
-        name: 'service_stream_listener_handler',
+        code: code,
         description: 'A simple handler is written in the listen, a complex one is a method of the extension.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the handlers that break [ServiceStreamListenerHandler].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStreamListenerHandler rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStreamListenerHandler> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

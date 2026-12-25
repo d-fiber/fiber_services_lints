@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
 
 /// The quick fix of `event_field_type`: makes a field of an event `final`,
@@ -44,40 +43,29 @@ import 'package:fiber_services_lints/src/rules/events/event_field_type.dart';
 /// String orderId; // becomes final String orderId;
 /// PaymentSucceeded({required this.orderId}); // becomes const PaymentSucceeded(...)
 /// ```
-final class FreezeEvent extends ResolvedCorrectionProducer {
+final class FreezeEvent extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.freezeEvent', DartFixKindPriority.standard, 'Make the event final and const');
 
   /// The fix for the diagnostic of [context].
-  FreezeEvent({required super.context});
+  FreezeEvent({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final event = declaration == null ? null : EventDeclaration.of(declaration);
-    if (event == null) return;
+    if (event == null) return const <TextEdit>[];
     final field = node.thisOrAncestorOfType<FieldDeclaration>();
     if (field != null) {
       final keyword = field.fields.keyword;
-      await builder.addDartFileEdit(file, (builder) {
-        if (keyword != null) {
-          builder.addSimpleReplacement(SourceRange(keyword.offset, keyword.length), 'final');
-        } else {
-          builder.addSimpleInsertion(field.fields.offset, 'final ');
-        }
-      });
-      return;
+      return <TextEdit>[
+        if (keyword != null)
+          Replacement(range: SourceRange(keyword.offset, keyword.length), text: 'final')
+        else
+          Insertion(offset: field.fields.offset, text: 'final '),
+      ];
     }
-    if (EventFieldType.mutableFieldsOf(event).isNotEmpty || _hasValues(event)) return;
+    if (EventFieldType.mutableFieldsOf(event).isNotEmpty || _hasValues(event)) return const <TextEdit>[];
     final constructor = event.node.body.members
         .whereType<ConstructorDeclaration>()
         .where(
@@ -87,11 +75,8 @@ final class FreezeEvent extends ResolvedCorrectionProducer {
               constructor.initializers.isEmpty,
         )
         .firstOrNull;
-    if (constructor == null) return;
-    await builder.addDartFileEdit(
-      file,
-      (builder) => builder.addSimpleInsertion(constructor.firstTokenAfterCommentAndMetadata.offset, 'const '),
-    );
+    if (constructor == null) return const <TextEdit>[];
+    return <TextEdit>[Insertion(offset: constructor.firstTokenAfterCommentAndMetadata.offset, text: 'const ')];
   }
 
   static bool _hasValues(EventDeclaration event) => event.node.body.members.whereType<FieldDeclaration>().any(

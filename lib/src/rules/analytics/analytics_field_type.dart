@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/track_field.dart';
 
@@ -59,7 +58,7 @@ import 'package:fiber_services_lints/src/analysis/analytics/track_field.dart';
 /// unit, a `List` its length. A `String` is left to
 /// `analytics_no_personal_data`. The build refuses the same types. There is
 /// no quick fix: only the developer knows which number to keep.
-final class AnalyticsFieldType extends AnalysisRule {
+final class AnalyticsFieldType extends CodeRule {
   /// The diagnostic: `{0}` is the parameter, `{1}` its type.
   static const LintCode code = LintCode(
     'analytics_field_type',
@@ -73,23 +72,18 @@ final class AnalyticsFieldType extends AnalysisRule {
   /// The rule, as the plugin registers it.
   AnalyticsFieldType()
     : super(
-        name: 'analytics_field_type',
+        code: code,
         description: 'A field of an analytics event is a number, a bool, an enum or a @Json model of them.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addMethodDeclaration(this, _Visitor(this));
+      registry.addMethodDeclaration(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the parameters that break [AnalyticsFieldType].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final AnalyticsFieldType rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<AnalyticsFieldType> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {

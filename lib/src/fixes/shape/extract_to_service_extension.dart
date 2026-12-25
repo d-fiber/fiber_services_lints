@@ -27,20 +27,20 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
-import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
+import 'package:fiber_services_lints/src/analysis/hooks/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/syntax/expressions.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// The quick fix of `service_overrides_call_extension`: moves the statement
 /// into a new method of the extension below the service, creating the
@@ -66,7 +66,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// local variable, the value the work reads moves alone:
 /// `if (_isSyncing.value) return;` becomes `if (readIsSyncing()) return;`.
 /// The fix writes nothing for a `throw`, nor for a value that is written to.
-final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
+final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.extractToServiceExtension',
@@ -75,39 +75,30 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  ExtractToServiceExtension({required super.context});
+  ExtractToServiceExtension({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
-    if (service == null) return;
+    if (service == null) return const <TextEdit>[];
     final unit = unitResult.unit;
     final offset = diagnosticOffset ?? selectionOffset;
     final works = OverrideWork.of(service: service, unit: unit);
     final work = works.where((entry) => entry.node.offset == offset).firstOrNull;
-    if (work == null) return;
+    if (work == null) return const <TextEdit>[];
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final statement = work.statement;
     final setter = _setterOf(statement: statement, works: works, extension: extension);
     if (setter != null) {
-      await builder.addDartFileEdit(file, (builder) {
-        builder.addSimpleReplacement(
-          SourceRange(statement.offset, statement.length),
-          _isReturned(statement) ? setter.call.replaceFirst(RegExp('^await '), '') : setter.call,
-        );
-        if (!setter.isReused) {
-          extension.addMember(builder: builder, member: setter.method);
-        }
-      });
-      return;
+      return <TextEdit>[
+        Replacement(
+          range: SourceRange(statement.offset, statement.length),
+          text: _isReturned(statement) ? setter.call.replaceFirst(RegExp('^await '), '') : setter.call,
+        ),
+        if (!setter.isReused) extension.memberAddition(setter.method),
+      ];
     }
     final replaced = switch (statement) {
       ExpressionStatement() => statement,
@@ -122,23 +113,21 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
         ? null
         : _extract(replaced: replaced, name: Extraction.nameOf(statement));
     final target = whole != null ? replaced : value;
-    if (target == null) return;
+    if (target == null) return const <TextEdit>[];
     final named = whole != null ? statement : value;
     final same = extension.methods
         .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method == _textOf(method))
         .firstOrNull;
     final name = same?.name.lexeme ?? extension.freeName(Extraction.nameOf(named ?? target));
-    if (name == null) return;
+    if (name == null) return const <TextEdit>[];
     final extraction = _extract(replaced: target, name: name);
-    if (extraction == null) return;
+    if (extraction == null) return const <TextEdit>[];
     final replacedNode = target;
     final call = _isReturned(replacedNode) ? extraction.call.replaceFirst(RegExp('^await '), '') : extraction.call;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(replacedNode.offset, replacedNode.length), call);
-      if (same == null) {
-        extension.addMember(builder: builder, member: extraction.method);
-      }
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(replacedNode.offset, replacedNode.length), text: call),
+      if (same == null) extension.memberAddition(extraction.method),
+    ];
   }
 
   /// [statement] as the call of a method that sets a field to the value it
@@ -190,7 +179,7 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     }
     if (value is SimpleIdentifier || type == null || type is DynamicType || type is InvalidType) return null;
     if (works.any((work) => work.node.offset >= value.offset && work.node.end <= value.end)) return null;
-    final root = Extraction.rootNameOf(target);
+    final root = Expressions.rootNameOf(target);
     if (root == null) return null;
     final name = root.replaceFirst(RegExp('^_+'), '');
     final content = unitResult.content;
@@ -198,7 +187,7 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     final returnedText = returned == null || returned is VoidType ? 'void' : returned.getDisplayString();
     final isCleared = value is NullLiteral;
     final parameter = RegExp('\\b$name\\b').hasMatch(targetSource) ? 'value' : name;
-    final base = '${isCleared ? 'clear' : verb}${StreamListen.capitalized(name)}';
+    final base = '${isCleared ? 'clear' : verb}${LetterCase.capitalized(name)}';
     String methodOf(String method) => isCleared
         ? '  $returnedText $method() => ${bodyOf(targetSource, 'null')};'
         : '  $returnedText $method(${type!.getDisplayString()} $parameter) => ${bodyOf(targetSource, parameter)};';
@@ -213,8 +202,6 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     );
   }
 
-  /// Whether [element] is a field of the service or a variable of its file,
-  /// such as a preference.
   /// Whether [node] is what an arrow body or a `return` gives back, where
   /// the future of the call is returned as it is, with no `await`.
   static bool _isReturned(AstNode node) {
@@ -222,6 +209,8 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
     return parent is ExpressionFunctionBody || parent is ReturnStatement;
   }
 
+  /// Whether [element] is a field of the service or a variable of its file,
+  /// such as a preference.
   static bool _isOwnVariable(Element? element) {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     return (variable is FieldElement && !variable.isStatic) || variable is TopLevelVariableElement;

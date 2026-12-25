@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -89,7 +88,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// renames its uses in the file. It is not offered when the helper is used
 /// where no instance is, such as in a static member or an initializer, or
 /// when it reads a static member of the class without its class name.
-final class ServiceHelpersInExtension extends AnalysisRule {
+final class ServiceHelpersInExtension extends CodeRule {
   /// The diagnostic: `{0}` is the helper, `{1}` the service.
   static const LintCode code = LintCode(
     'service_helpers_in_extension',
@@ -100,24 +99,16 @@ final class ServiceHelpersInExtension extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceHelpersInExtension()
-    : super(
-        name: 'service_helpers_in_extension',
-        description: 'The helpers of a service live in the unnamed extension below it.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'The helpers of a service live in the unnamed extension below it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the helpers that break [ServiceHelpersInExtension].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceHelpersInExtension rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceHelpersInExtension> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

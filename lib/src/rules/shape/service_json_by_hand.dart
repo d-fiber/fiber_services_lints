@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/json_by_hand.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/json/json_by_hand.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a function of a service file that converts a model to JSON,
@@ -81,7 +80,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// are named in the message, since they go with them. There is no quick
 /// fix: the names of the keys the build writes may differ from those
 /// already stored, which a model keeps with `@JsonName`.
-final class ServiceJsonByHand extends AnalysisRule {
+final class ServiceJsonByHand extends CodeRule {
   /// The diagnostic: `{0}` is the function, `{1}` what it does, `{2}` the
   /// model, `{3}` the keys that go with it.
   static const LintCode code = LintCode(
@@ -97,25 +96,20 @@ final class ServiceJsonByHand extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceJsonByHand()
     : super(
-        name: 'service_json_by_hand',
+        code: code,
         description:
             'A service file never converts a model to JSON or back by hand: the model carries its JSON with '
             '@Json().',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the conversions that break [ServiceJsonByHand].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceJsonByHand rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceJsonByHand> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

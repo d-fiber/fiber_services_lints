@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/extension_order.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/extension_order.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -74,7 +73,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A helper is called when the class or a helper names it, as a call or a
 /// tear-off. The quick fix writes the helpers again in that order, with
 /// their comments.
-final class ServiceExtensionMemberOrder extends AnalysisRule {
+final class ServiceExtensionMemberOrder extends CodeRule {
   /// The diagnostic: `{0}` is the helper, `{1}` the helper it goes above,
   /// `{2}` why.
   static const LintCode code = LintCode(
@@ -89,25 +88,20 @@ final class ServiceExtensionMemberOrder extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceExtensionMemberOrder()
     : super(
-        name: 'service_extension_member_order',
+        code: code,
         description:
             'The extension of a service declares its helpers in the order the class first calls them, depth first, '
             'and the helpers the class never calls last.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the helpers that break [ServiceExtensionMemberOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceExtensionMemberOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceExtensionMemberOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

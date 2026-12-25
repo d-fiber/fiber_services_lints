@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/track_field.dart';
 
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/analytics/track_field.dart';
 /// case: `paid` is not `id`, `account` is not `count`. There is no quick
 /// fix: only the developer knows which enum or number to keep. The build
 /// refuses the same parameters.
-final class AnalyticsNoPersonalData extends AnalysisRule {
+final class AnalyticsNoPersonalData extends CodeRule {
   /// The diagnostic: `{0}` is the parameter, `{1}` why it may hold personal
   /// data.
   static const LintCode code = LintCode(
@@ -74,15 +73,11 @@ final class AnalyticsNoPersonalData extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  AnalyticsNoPersonalData()
-    : super(name: 'analytics_no_personal_data', description: 'An analytics event keeps no text and no personal data.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  AnalyticsNoPersonalData() : super(code: code, description: 'An analytics event keeps no text and no personal data.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addMethodDeclaration(this, _Visitor(this));
+      registry.addMethodDeclaration(this, _Visitor(rule: this, context: context));
 
   /// Why a parameter [name] of [type] may hold personal data, or null when
   /// it may not.
@@ -101,10 +96,8 @@ final class AnalyticsNoPersonalData extends AnalysisRule {
 }
 
 /// Reports the parameters that break [AnalyticsNoPersonalData].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final AnalyticsNoPersonalData rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<AnalyticsNoPersonalData> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {

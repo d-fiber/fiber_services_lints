@@ -27,22 +27,20 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `service_impl_member_order`: writes the members of the
 /// service again, the fields its constructor sets first, then its
 /// constructors, its other fields, the members of its contract in the order
 /// of the contract, its helpers, and the hooks of `ServiceImpl`, each group
 /// in the order it was written, with their comments.
-final class OrderServiceImplMembers extends ResolvedCorrectionProducer {
+final class OrderServiceImplMembers extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.orderServiceImplMembers',
@@ -51,20 +49,14 @@ final class OrderServiceImplMembers extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  OrderServiceImplMembers({required super.context});
+  OrderServiceImplMembers({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final members = service == null ? null : ImplementationMembers.of(service: service, unit: unitResult.unit);
-    if (members == null || members.misplaced.isEmpty) return;
+    if (members == null || members.misplaced.isEmpty) return const <TextEdit>[];
     final source = MemberSource(unitResult.content);
     final written = members.members;
     final ordered = List<ClassMember>.of(written)
@@ -82,10 +74,6 @@ final class OrderServiceImplMembers extends ResolvedCorrectionProducer {
       text.write(source.textOf(member));
       previous = member;
     }
-    final start = source.startOf(members.members.first);
-    final end = members.members.last.end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(start, end - start), text.toString());
-    });
+    return <TextEdit>[source.replacing(members: written, text: text.toString())];
   }
 }

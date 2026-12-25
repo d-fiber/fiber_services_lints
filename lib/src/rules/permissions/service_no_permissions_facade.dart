@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -58,7 +58,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///   Future<PermissionStatus> allowCamera() => permissions.camera.request();
 /// }
 /// ```
-final class ServiceNoPermissionsFacade extends AnalysisRule {
+final class ServiceNoPermissionsFacade extends CodeRule {
   /// The diagnostic: `{0}` is what to write instead.
   static const LintCode code = LintCode(
     'service_no_permissions_facade',
@@ -70,17 +70,11 @@ final class ServiceNoPermissionsFacade extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceNoPermissionsFacade()
-    : super(
-        name: 'service_no_permissions_facade',
-        description: "A service reads and asks the permissions through its 'permissions' getter only.",
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: "A service reads and asks the permissions through its 'permissions' getter only.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// Whether [element] is the `instance` of the `Permissions` of
   /// fiber_services.
@@ -112,10 +106,8 @@ final class ServiceNoPermissionsFacade extends AnalysisRule {
 }
 
 /// Reports the uses that break [ServiceNoPermissionsFacade].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoPermissionsFacade rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoPermissionsFacade> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `service_helpers_in_extension`: moves the helper into
 /// the unnamed extension right below the service, creating it when there
@@ -47,7 +47,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// nothing when a use of the helper has no instance to call it on, such as
 /// in a static member or an initializer, or when the helper reads a static
 /// member of the class by its bare name, which the extension cannot see.
-final class MoveToServiceExtension extends ResolvedCorrectionProducer {
+final class MoveToServiceExtension extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.moveToServiceExtension',
@@ -56,25 +56,19 @@ final class MoveToServiceExtension extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  MoveToServiceExtension({required super.context});
+  MoveToServiceExtension({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final helper = node.thisOrAncestorOfType<MethodDeclaration>();
     final declaration = helper?.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final target = helper?.declaredFragment?.element;
     final body = declaration?.body;
-    if (helper == null || service == null || target == null || body is! BlockClassBody) return;
+    if (helper == null || service == null || target == null || body is! BlockClassBody) return const <TextEdit>[];
     final unit = unitResult.unit;
     final uses = _Uses.of(unit: unit, target: target, service: service.element);
-    if (uses == null || _readsStaticByBareName(helper: helper, service: service.element)) return;
+    if (uses == null || _readsStaticByBareName(helper: helper, service: service.element)) return const <TextEdit>[];
     final name = _nameFor(helper: helper, service: service.element);
     final source = MemberSource(unitResult.content);
     final start = source.startOf(helper);
@@ -87,25 +81,12 @@ final class MoveToServiceExtension extends ResolvedCorrectionProducer {
         if (use.offset < start || use.end > helper.end) use,
     ];
     final moved = _movedText(helper: helper, start: start, name: name, renames: inside, source: source);
-    final extension = _extensionBelow(unit: unit, declaration: declaration!, service: service.element);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addDeletion(_removal(helper: helper, members: body.members, body: body, source: source));
-      for (final use in outside) {
-        builder.addSimpleReplacement(SourceRange(use.offset, use.end - use.offset), name);
-      }
-      final extensionBody = extension?.body;
-      if (extensionBody is BlockClassBody && extensionBody.members.isNotEmpty) {
-        builder.addSimpleInsertion(source.lineStartOf(extensionBody.rightBracket.offset), '\n$moved\n');
-      } else if (extensionBody is BlockClassBody) {
-        final bracket = extensionBody.leftBracket;
-        builder.addSimpleReplacement(
-          SourceRange(bracket.offset, extensionBody.rightBracket.end - bracket.offset),
-          '{\n$moved\n}',
-        );
-      } else {
-        builder.addSimpleInsertion(declaration.end, '\n\nextension on ${service.name.lexeme} {\n$moved\n}');
-      }
-    });
+    final extension = ServiceExtension(service: service, unit: unit, content: unitResult.content);
+    return <TextEdit>[
+      Deletion(_removal(helper: helper, members: body.members, body: body, source: source)),
+      for (final use in outside) Replacement.between(offset: use.offset, end: use.end, text: name),
+      extension.memberAddition(moved),
+    ];
   }
 
   /// The name of the helper in the extension: without its `_`, unless the
@@ -164,18 +145,6 @@ final class MoveToServiceExtension extends ResolvedCorrectionProducer {
     }
     final start = body.leftBracket.end;
     return SourceRange(start, body.rightBracket.offset - start);
-  }
-
-  /// The unnamed extension on [service] declared right below [declaration].
-  static ExtensionDeclaration? _extensionBelow({
-    required CompilationUnit unit,
-    required ClassDeclaration declaration,
-    required ClassElement service,
-  }) {
-    final index = unit.declarations.indexOf(declaration);
-    final next = index + 1 < unit.declarations.length ? unit.declarations[index + 1] : null;
-    if (next is! ExtensionDeclaration || next.name != null) return null;
-    return next.onClause?.extendedType.type?.element == service ? next : null;
   }
 
   static bool _readsStaticByBareName({required MethodDeclaration helper, required ClassElement service}) {

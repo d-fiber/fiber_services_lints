@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a service that opens the database of the package, with
@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The other files of `lib/` are read as text, the generated ones left out,
 /// so an open written in another file is seen once that file is saved.
-final class ServiceSingleDatabaseOpen extends AnalysisRule {
+final class ServiceSingleDatabaseOpen extends CodeRule {
   /// The diagnostic: `{0}` is the other files that open the database.
   static const LintCode code = LintCode(
     'service_single_database_open',
@@ -78,11 +78,7 @@ final class ServiceSingleDatabaseOpen extends AnalysisRule {
   static final RegExp _open = RegExp(r'\bServicesTables\s*\.\s*open\s*\(');
 
   /// The rule, as the plugin registers it.
-  ServiceSingleDatabaseOpen()
-    : super(name: 'service_single_database_open', description: 'One service of the package opens its database.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceSingleDatabaseOpen() : super(code: code, description: 'One service of the package opens its database.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -119,11 +115,8 @@ final class ServiceSingleDatabaseOpen extends AnalysisRule {
 }
 
 /// Reports the opens that break [ServiceSingleDatabaseOpen].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceSingleDatabaseOpen rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ServiceSingleDatabaseOpen> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

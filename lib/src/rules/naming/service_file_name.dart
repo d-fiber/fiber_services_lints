@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// file that ends with `_service.dart`. The other files of `lib/src/`, the
 /// models, errors, events and logs, are not concerned. There is no quick
 /// fix: a quick fix cannot rename a file.
-final class ServiceFileName extends AnalysisRule {
+final class ServiceFileName extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` the file it belongs in.
   static const LintCode code = LintCode(
     'service_file_name',
@@ -71,22 +70,16 @@ final class ServiceFileName extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceFileName()
-    : super(name: 'service_file_name', description: 'The file of a service is named after the name it is read as.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceFileName() : super(code: code, description: 'The file of a service is named after the name it is read as.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [ServiceFileName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceFileName rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceFileName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

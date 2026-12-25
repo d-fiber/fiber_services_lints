@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/layout/models_folder.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -74,7 +73,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// from the library of the package if the app reads it. The functions and
 /// variables of a file that declares no service are left to
 /// `only_service_files_in_src`, which reports the file.
-final class ModelInModelsFolder extends AnalysisRule {
+final class ModelInModelsFolder extends CodeRule {
   /// The diagnostic: `{0}` is the declaration.
   static const LintCode code = LintCode(
     'model_in_models_folder',
@@ -86,24 +85,16 @@ final class ModelInModelsFolder extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ModelInModelsFolder()
-    : super(
-        name: 'model_in_models_folder',
-        description: "What is not part of a service is declared in '${ModelsFolder.path}'.",
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: "What is not part of a service is declared in '${ModelsFolder.path}'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the declarations that break [ModelInModelsFolder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ModelInModelsFolder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ModelInModelsFolder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

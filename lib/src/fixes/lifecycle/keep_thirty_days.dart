@@ -27,41 +27,31 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/rule_kit.dart';
 
 /// The quick fix of `retention_at_most_thirty_days`: removes the argument
 /// that keeps the data longer than 30 days, so the default of 30 days
 /// applies.
-final class KeepThirtyDays extends ResolvedCorrectionProducer {
+final class KeepThirtyDays extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.keepThirtyDays', DartFixKindPriority.standard, 'Keep the default of 30 days');
 
   /// The fix for the diagnostic of [context].
-  KeepThirtyDays({required super.context});
+  KeepThirtyDays({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final argument = node.thisOrAncestorOfType<NamedArgument>();
     final list = argument?.parent;
-    if (argument == null || list is! ArgumentList) return;
+    if (argument == null || list is! ArgumentList) return const <TextEdit>[];
     final arguments = list.arguments;
     final index = arguments.indexOf(argument);
     final start = index == 0 ? argument.offset : arguments[index - 1].end;
     final end = index == 0 && arguments.length > 1 ? arguments[1].offset : argument.end;
-    await builder.addDartFileEdit(file, (builder) => builder.addDeletion(SourceRange(start, end - start)));
+    return <TextEdit>[Deletion(SourceRange(start, end - start))];
   }
 }

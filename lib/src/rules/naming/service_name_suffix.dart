@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -65,7 +64,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Only the name the service is read as is reported: `Clock` above, not
 /// `ClockImpl`. The quick fix adds `Service` to that name and to its uses
 /// in the same file; a use in another file is renamed by hand.
-final class ServiceNameSuffix extends AnalysisRule {
+final class ServiceNameSuffix extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` the name with the suffix.
   static const LintCode code = LintCode(
     'service_name_suffix',
@@ -75,22 +74,16 @@ final class ServiceNameSuffix extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNameSuffix()
-    : super(name: 'service_name_suffix', description: "The name a service is read as ends with 'Service'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceNameSuffix() : super(code: code, description: "The name a service is read as ends with 'Service'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [ServiceNameSuffix].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNameSuffix rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNameSuffix> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

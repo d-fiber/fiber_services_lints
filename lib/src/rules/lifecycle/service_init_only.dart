@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -86,7 +86,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.da
 /// has nothing to carry over. There is no quick fix: the build writes the
 /// service in `lib/gen/services.g.dart`, so the service file, the function
 /// and the generated code change together, followed by a build.
-final class ServiceInitOnly extends AnalysisRule {
+final class ServiceInitOnly extends CodeRule {
   /// The diagnostic: `{0}` is the contract, `{1}` the service, `{2}` the
   /// function to write.
   static const LintCode code = LintCode(
@@ -100,17 +100,11 @@ final class ServiceInitOnly extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceInitOnly()
-    : super(
-        name: 'service_init_only',
-        description: "A service that only runs work at start is an '@Initialize()' function.",
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: "A service that only runs work at start is an '@Initialize()' function.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The `init()` of [service] when it is all the service does, or null.
   static MethodDeclaration? initOnlyOf({required ServiceDeclaration service, required CompilationUnit unit}) {
@@ -193,10 +187,8 @@ final class _ServiceReads extends RecursiveAstVisitor<void> {
 }
 
 /// Reports the contracts that break [ServiceInitOnly].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceInitOnly rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceInitOnly> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

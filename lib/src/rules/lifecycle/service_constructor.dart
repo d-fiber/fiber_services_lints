@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The quick fix deletes the constructor, with its comment. A constructor
 /// that does some work keeps it until the work moves into `init()`.
-final class ServiceConstructor extends AnalysisRule {
+final class ServiceConstructor extends CodeRule {
   /// The diagnostic: `{0}` is the constructor.
   static const LintCode code = LintCode(
     'service_constructor',
@@ -71,15 +70,11 @@ final class ServiceConstructor extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceConstructor()
-    : super(name: 'service_constructor', description: 'A service without dependency declares no constructor.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceConstructor() : super(code: code, description: 'A service without dependency declares no constructor.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// Whether [constructor] does nothing but create the service: no
   /// initializer, and an empty body or none.
@@ -95,10 +90,8 @@ final class ServiceConstructor extends AnalysisRule {
 }
 
 /// Reports the constructors that break [ServiceConstructor].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceConstructor rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceConstructor> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

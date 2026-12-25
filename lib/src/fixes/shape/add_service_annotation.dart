@@ -27,35 +27,24 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/rule_kit.dart';
 
 /// The quick fix of `service_annotation`: writes `@Service()` above the
 /// class, below its comment and its other annotations.
-final class AddServiceAnnotation extends ResolvedCorrectionProducer {
+final class AddServiceAnnotation extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.addServiceAnnotation', DartFixKindPriority.standard, "Add '@Service()'");
 
   /// The fix for the diagnostic of [context].
-  AddServiceAnnotation({required super.context});
+  AddServiceAnnotation({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-    if (declaration == null) return;
-    final offset = declaration.firstTokenAfterCommentAndMetadata.offset;
-    await builder.addDartFileEdit(file, (builder) => builder.addSimpleInsertion(offset, '@Service()\n'));
+    if (declaration == null) return const <TextEdit>[];
+    return <TextEdit>[Insertion(offset: declaration.firstTokenAfterCommentAndMetadata.offset, text: '@Service()\n')];
   }
 }

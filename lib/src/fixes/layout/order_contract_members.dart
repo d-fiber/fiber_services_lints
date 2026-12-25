@@ -27,21 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/contract_order.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/contract_order.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `contract_member_order`: writes the members of the
 /// contract again, its observables, its other getters, its methods that
 /// return a value, then its methods that change something, each group in
 /// the order it was written, with their comments.
-final class OrderContractMembers extends ResolvedCorrectionProducer {
+final class OrderContractMembers extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.orderContractMembers',
@@ -50,27 +48,17 @@ final class OrderContractMembers extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  OrderContractMembers({required super.context});
+  OrderContractMembers({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final contract = ContractDeclaration.inUnit(unitResult.unit)
         .where((contract) => contract.node == declaration)
         .firstOrNull;
-    if (contract == null || ContractOrder.misplacedIn(contract).isEmpty) return;
+    if (contract == null || ContractOrder.misplacedIn(contract).isEmpty) return const <TextEdit>[];
     final source = MemberSource(unitResult.content);
     final text = ContractOrder.orderedOf(contract).map(source.textOf).join('\n\n');
-    final start = source.startOf(contract.members.first);
-    final end = contract.members.last.end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(start, end - start), text);
-    });
+    return <TextEdit>[source.replacing(members: contract.members, text: text)];
   }
 }

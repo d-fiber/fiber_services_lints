@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a read of the time of the device, `DateTime.now()`,
@@ -58,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// extension of its helpers, are the one place that reads the device.
 /// `lib/init.dart` reads it too: its `@Initialize()` functions run before
 /// any service, the `ClockService` included, exists.
-final class TimeFromClockService extends AnalysisRule {
+final class TimeFromClockService extends CodeRule {
   /// The diagnostic: `{0}` is the read, such as `DateTime.now()`.
   static const LintCode code = LintCode(
     'time_from_clock_service',
@@ -72,15 +71,11 @@ final class TimeFromClockService extends AnalysisRule {
   static const String clockService = 'ClockService';
 
   /// The rule, as the plugin registers it.
-  TimeFromClockService()
-    : super(name: 'time_from_clock_service', description: 'A service reads the time from the ClockService.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  TimeFromClockService() : super(code: code, description: 'A service reads the time from the ClockService.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
-    final visitor = _Visitor(this);
+    final visitor = _Visitor(rule: this, context: context);
     registry
       ..addInstanceCreationExpression(this, visitor)
       ..addMethodInvocation(this, visitor);
@@ -88,12 +83,10 @@ final class TimeFromClockService extends AnalysisRule {
 }
 
 /// Reports the reads that break [TimeFromClockService].
-final class _Visitor extends SimpleAstVisitor<void> {
+final class _Visitor extends RuleVisitor<TimeFromClockService> {
   static const List<String> _dateTimeReads = <String>['now', 'timestamp'];
 
-  final TimeFromClockService rule;
-
-  _Visitor(this.rule);
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

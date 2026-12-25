@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -35,7 +34,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -66,7 +66,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: the service of the event decides when it is
 /// sent.
-final class EventServiceScope extends AnalysisRule {
+final class EventServiceScope extends CodeRule {
   /// The diagnostic: `{0}` is the code, `{1}` why it is wrong, `{2}` what
   /// to do.
   static const LintCode code = LintCode(
@@ -77,15 +77,11 @@ final class EventServiceScope extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EventServiceScope()
-    : super(name: 'event_service_scope', description: 'Only the service of the file of an event sends it.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventServiceScope() : super(code: code, description: 'Only the service of the file of an event sends it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The contracts of the services of the library of [event], or the
   /// services themselves when they have no contract.
@@ -96,10 +92,8 @@ final class EventServiceScope extends AnalysisRule {
 }
 
 /// Reports the sends that break [EventServiceScope].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventServiceScope rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventServiceScope> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

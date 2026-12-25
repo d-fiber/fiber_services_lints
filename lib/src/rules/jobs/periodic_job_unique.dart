@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a periodic job that overrides `unique`: the queue keeps a
@@ -68,7 +67,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The quick fix deletes the getter.
-final class PeriodicJobUnique extends AnalysisRule {
+final class PeriodicJobUnique extends CodeRule {
   /// The diagnostic: `{0}` is the job.
   static const LintCode code = LintCode(
     'periodic_job_unique',
@@ -78,21 +77,16 @@ final class PeriodicJobUnique extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  PeriodicJobUnique() : super(name: 'periodic_job_unique', description: "A periodic job does not override 'unique'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  PeriodicJobUnique() : super(code: code, description: "A periodic job does not override 'unique'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the jobs that break [PeriodicJobUnique].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PeriodicJobUnique rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<PeriodicJobUnique> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/layout/service_file_layout.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -92,7 +91,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// declaration, with its comments and annotations, above the first one that
 /// comes after it, so the constants, the jobs and the events keep the order
 /// they were written in.
-final class ServiceFileOrder extends AnalysisRule {
+final class ServiceFileOrder extends CodeRule {
   /// The diagnostic: `{0}` is the declaration, `{1}` what it is, `{2}` the
   /// declaration above it, `{3}` what that one is.
   static const LintCode code = LintCode(
@@ -107,25 +106,20 @@ final class ServiceFileOrder extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceFileOrder()
     : super(
-        name: 'service_file_order',
+        code: code,
         description:
             'A service file declares its constants, its log messages, its analytics events, its jobs, its events, its '
             'contract, its implementation right below it, then the extension of the implementation.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the declarations that break [ServiceFileOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceFileOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceFileOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

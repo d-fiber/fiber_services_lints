@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
 
 /// The quick fix of `event_name_matches_class`: names the event after its
@@ -43,7 +42,7 @@ import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
 /// ```dart
 /// @Event('paid') // becomes @Event('payment_succeeded') on PaymentSucceeded
 /// ```
-final class NameEventAfterClass extends ResolvedCorrectionProducer {
+final class NameEventAfterClass extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.nameEventAfterClass',
@@ -52,30 +51,19 @@ final class NameEventAfterClass extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  NameEventAfterClass({required super.context});
+  NameEventAfterClass({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final literal = node;
     final unit = node.root;
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final event = declaration == null ? null : EventDeclaration.of(declaration);
     if (literal is! SimpleStringLiteral || unit is! CompilationUnit || event == null || event.nameLiteral != literal) {
-      return;
+      return const <TextEdit>[];
     }
-    final name = SnakeCase.of(event.name);
-    if (EventNameFormat.namesIn(unit).contains(name)) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), "'$name'");
-    });
+    final name = LetterCase.snakeCaseOf(event.name);
+    if (EventNameFormat.namesIn(unit).contains(name)) return const <TextEdit>[];
+    return <TextEdit>[Replacement(range: SourceRange(literal.offset, literal.length), text: "'$name'")];
   }
 }

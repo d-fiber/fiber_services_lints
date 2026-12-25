@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_overrides_call_extension.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';

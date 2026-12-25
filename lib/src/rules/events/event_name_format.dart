@@ -27,14 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on the name of an `@Event` that is not in snake_case, or that
@@ -61,7 +59,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `paymentSucceeded` giving `payment_succeeded`, unless another event of
 /// the file has it. Events live in memory only, and their member under
 /// `events` comes from the class, so renaming one changes nothing else.
-final class EventNameFormat extends AnalysisRule {
+final class EventNameFormat extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what is wrong with it, `{2}`
   /// a name to write instead.
   static const LintCode code = LintCode(
@@ -75,15 +73,11 @@ final class EventNameFormat extends AnalysisRule {
   static final RegExp format = TextName.format;
 
   /// The rule, as the plugin registers it.
-  EventNameFormat()
-    : super(name: 'event_name_format', description: 'An event name is in snake_case and unique in the app.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventNameFormat() : super(code: code, description: 'An event name is in snake_case and unique in the app.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The names the events of [unit] give, in the order of the file, a name
   /// that is not a plain string left out.
@@ -101,10 +95,8 @@ final class EventNameFormat extends AnalysisRule {
 }
 
 /// Reports the names that break [EventNameFormat].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventNameFormat rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventNameFormat> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

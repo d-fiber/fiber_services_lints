@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 
 /// The quick fix of `service_doc_sentence`: ends the last sentence of the
@@ -39,7 +38,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 /// ```dart
 /// /// When [position] was reported // becomes: When [position] was reported.
 /// ```
-final class EndDocSentence extends ResolvedCorrectionProducer {
+final class EndDocSentence extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.endDocSentence',
@@ -48,20 +47,14 @@ final class EndDocSentence extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  EndDocSentence({required super.context});
+  EndDocSentence({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.acrossFiles;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final doc = ServiceDocSentence.inUnit(unitResult.unit)
         .where((entry) => entry.line.offset == (diagnosticOffset ?? selectionOffset))
         .firstOrNull;
-    if (doc == null) return;
-    await builder.addDartFileEdit(file, (builder) => builder.addSimpleInsertion(doc.end, '.'));
+    if (doc == null) return const <TextEdit>[];
+    return <TextEdit>[Insertion(offset: doc.end, text: '.')];
   }
 }

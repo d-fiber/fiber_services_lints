@@ -27,16 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a second service, or a second contract, in one file: a file
 /// of a service holds one contract and the one implementation of it, so the
@@ -81,7 +80,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `service_in_contract_file`. There is no quick fix: the service takes its
 /// log messages, its preferences, its extension and its imports to the new
 /// file.
-final class OneServicePerFile extends AnalysisRule {
+final class OneServicePerFile extends CodeRule {
   /// The diagnostic: `{0}` is the class, `{1}` what it is, `{2}` the file it
   /// goes to.
   static const LintCode code = LintCode(
@@ -92,22 +91,16 @@ final class OneServicePerFile extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  OneServicePerFile()
-    : super(name: 'one_service_per_file', description: 'A file holds one service: one contract, one implementation.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  OneServicePerFile() : super(code: code, description: 'A file holds one service: one contract, one implementation.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the classes that break [OneServicePerFile].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final OneServicePerFile rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<OneServicePerFile> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
@@ -136,7 +129,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   void _report({required ClassDeclaration declaration, required String kind, required String? contract}) {
     final name = declaration.namePart.typeName;
-    final file = '${SnakeCase.of(contract ?? name.lexeme)}.dart';
+    final file = '${LetterCase.snakeCaseOf(contract ?? name.lexeme)}.dart';
     rule.reportAtToken(name, arguments: <Object>[name.lexeme, kind, file]);
   }
 

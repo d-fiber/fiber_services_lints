@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -72,7 +71,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// the subscriptions, as `service_impl_member_order` asks. The quick fix
 /// renames the field and its uses, makes it nullable, and drops `late` and
 /// `final`.
-final class ServiceTimerField extends AnalysisRule {
+final class ServiceTimerField extends CodeRule {
   /// The shape of the name of a field that keeps a timer.
   static final RegExp namePattern = RegExp(r'^_[a-z][A-Za-z0-9]*Timer$');
 
@@ -86,15 +85,11 @@ final class ServiceTimerField extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceTimerField()
-    : super(name: 'service_timer_field', description: 'A service keeps a timer in a nullable _<what>Timer field.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceTimerField() : super(code: code, description: 'A service keeps a timer in a nullable _<what>Timer field.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The name a timer field [name] of [service] takes: itself when it has
   /// the shape, else `_` and what it times, followed by `Timer`. A field
@@ -126,10 +121,8 @@ final class ServiceTimerField extends AnalysisRule {
 }
 
 /// Reports the fields that break [ServiceTimerField].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceTimerField rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceTimerField> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dart';
 
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dar
 /// The quick fix changes the contract only: the implementation then keeps
 /// a private observable, such as an `ObservableBoolean`, and returns its
 /// `observable()`.
-final class ObservableInContract extends AnalysisRule {
+final class ObservableInContract extends CodeRule {
   /// The diagnostic: `{0}` is the value, `{1}` the stream, `{2}` the type.
   static const LintCode code = LintCode(
     'observable_in_contract',
@@ -77,24 +76,16 @@ final class ObservableInContract extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ObservableInContract()
-    : super(
-        name: 'observable_in_contract',
-        description: 'A contract gives a state as one Observable, not as a value and a stream.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A contract gives a state as one Observable, not as a value and a stream.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the pairs that break [ObservableInContract].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ObservableInContract rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ObservableInContract> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

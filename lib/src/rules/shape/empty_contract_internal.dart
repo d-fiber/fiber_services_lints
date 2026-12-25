@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -62,7 +61,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The quick fix writes `isInternal: true`.
-final class EmptyContractInternal extends AnalysisRule {
+final class EmptyContractInternal extends CodeRule {
   /// The diagnostic: `{0}` is the service, `{1}` its contract.
   static const LintCode code = LintCode(
     'empty_contract_internal',
@@ -72,15 +71,11 @@ final class EmptyContractInternal extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EmptyContractInternal()
-    : super(name: 'empty_contract_internal', description: 'A service whose contract has no member is internal.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EmptyContractInternal() : super(code: code, description: 'A service whose contract has no member is internal.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The services of [unit] that should be internal, each with its
   /// `@Service` annotation.
@@ -103,10 +98,8 @@ final class EmptyContractInternal extends AnalysisRule {
 }
 
 /// Reports the services that break [EmptyContractInternal].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EmptyContractInternal rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EmptyContractInternal> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

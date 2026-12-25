@@ -27,21 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// The quick fix of `service_stream_resubscribe`: writes
 /// `_userSub?.cancel();` and `_userSub = null;` right above the nested
 /// subscription, the ones that are missing, and turns an arrow handler into
 /// a block to hold them.
-final class CancelBeforeResubscribe extends ResolvedCorrectionProducer {
+final class CancelBeforeResubscribe extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.cancelBeforeResubscribe',
@@ -50,16 +48,10 @@ final class CancelBeforeResubscribe extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  CancelBeforeResubscribe({required super.context});
+  CancelBeforeResubscribe({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final invocation = node.thisOrAncestorOfType<MethodInvocation>();
     final unit = unitResult.unit;
     final services = <ServiceDeclaration>[...ServiceDeclaration.inUnit(unit)];
@@ -71,41 +63,36 @@ final class CancelBeforeResubscribe extends ResolvedCorrectionProducer {
         }
       }
     }
-    if (resubscription == null || resubscription.isComplete) return;
+    if (resubscription == null || resubscription.isComplete) return const <TextEdit>[];
     final field = resubscription.field;
-    final content = unitResult.content;
     final statement = resubscription.statement;
     if (statement != null) {
       final indent = _indentOf(statement.offset);
+      final reset = resubscription.reset;
+      if (reset != null && resubscription.cancel == null) {
+        return <TextEdit>[Insertion(offset: reset.offset, text: '$field?.cancel();\n$indent')];
+      }
       final lines = <String>[
-        if (resubscription.cancel == null && resubscription.reset == null) '$field?.cancel();',
-        if (resubscription.reset == null) '$field = null;',
+        if (resubscription.cancel == null && reset == null) '$field?.cancel();',
+        if (reset == null) '$field = null;',
       ];
-      final cancelOnly = resubscription.reset != null && resubscription.cancel == null;
-      await builder.addDartFileEdit(file, (builder) {
-        if (cancelOnly) {
-          final reset = resubscription!.reset!;
-          builder.addSimpleInsertion(reset.offset, '$field?.cancel();\n$indent');
-          return;
-        }
-        builder.addSimpleInsertion(statement.offset, '${lines.join('\n$indent')}\n$indent');
-      });
-      return;
+      return <TextEdit>[Insertion(offset: statement.offset, text: '${lines.join('\n$indent')}\n$indent')];
     }
     final body = resubscription.listen.node.thisOrAncestorOfType<ExpressionFunctionBody>();
     final assignment = body?.expression;
     if (body == null || assignment is! AssignmentExpression || assignment.rightHandSide != resubscription.listen.node) {
-      return;
+      return const <TextEdit>[];
     }
     final indent = _indentOf(body.offset);
     final inner = '$indent  ';
-    final expression = content.substring(body.expression.offset, body.expression.end);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(
-        SourceRange(body.offset, body.end - body.offset),
-        '{\n$inner$field?.cancel();\n$inner$field = null;\n$inner$expression;\n$indent}',
-      );
-    });
+    final expression = unitResult.content.substring(body.expression.offset, body.expression.end);
+    return <TextEdit>[
+      Replacement.between(
+        offset: body.offset,
+        end: body.end,
+        text: '{\n$inner$field?.cancel();\n$inner$field = null;\n$inner$expression;\n$indent}',
+      ),
+    ];
   }
 
   String _indentOf(int offset) {

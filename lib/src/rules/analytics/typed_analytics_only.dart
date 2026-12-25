@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a use of the `Analytika` facade in `lib/src/` of a services
@@ -60,7 +59,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `lib/src/`, so `Analytika.initialize()` stays there. The quick fix
 /// writes `Analytika.interactions.errorShown`, `retried` and `searched` on
 /// `analytika`.
-final class TypedAnalyticsOnly extends AnalysisRule {
+final class TypedAnalyticsOnly extends CodeRule {
   /// The diagnostic: `{0}` is the use, such as `Analytika.events`.
   static const LintCode code = LintCode(
     'typed_analytics_only',
@@ -77,17 +76,11 @@ final class TypedAnalyticsOnly extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   TypedAnalyticsOnly()
-    : super(
-        name: 'typed_analytics_only',
-        description: 'A service sends and reads only the typed events of its @Analytics group.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service sends and reads only the typed events of its @Analytics group.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addSimpleIdentifier(this, _Visitor(this));
+      registry.addSimpleIdentifier(this, _Visitor(rule: this, context: context));
 
   /// Whether [node] names the `Analytika` facade of fiber_services_analytika.
   static bool isFacade(SimpleIdentifier node) {
@@ -99,10 +92,8 @@ final class TypedAnalyticsOnly extends AnalysisRule {
 }
 
 /// Reports the uses that break [TypedAnalyticsOnly].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final TypedAnalyticsOnly rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<TypedAnalyticsOnly> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {

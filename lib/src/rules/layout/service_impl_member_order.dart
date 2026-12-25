@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -107,7 +106,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// class again in that order, each group keeping the order it was written
 /// in. `fields_first` of fiber_lint leaves the services to this
 /// rule.
-final class ServiceImplMemberOrder extends AnalysisRule {
+final class ServiceImplMemberOrder extends CodeRule {
   /// The diagnostic: `{0}` is the member, `{1}` what it is, `{2}` the member it goes above.
   static const LintCode code = LintCode(
     'service_impl_member_order',
@@ -121,25 +120,20 @@ final class ServiceImplMemberOrder extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceImplMemberOrder()
     : super(
-        name: 'service_impl_member_order',
+        code: code,
         description:
             'A service declares the fields its constructor sets, its constructors, its other fields, the members of '
             "its contract in their order, 'init' and the other hooks, its timers, then its subscriptions.",
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the members that break [ServiceImplMemberOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceImplMemberOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceImplMemberOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

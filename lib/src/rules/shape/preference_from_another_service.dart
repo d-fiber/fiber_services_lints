@@ -27,15 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// A warning on a preference of the package read or written from another
 /// file than the one that declares it.
@@ -56,7 +56,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// ```dart
 /// if (_tasks.showDone.value) { ... } // through TaskService
 /// ```
-final class PreferenceFromAnotherService extends AnalysisRule {
+final class PreferenceFromAnotherService extends CodeRule {
   /// The diagnostic: `{0}` is the preference, `{1}` the file that declares it.
   static const LintCode code = LintCode(
     'preference_from_another_service',
@@ -69,13 +69,7 @@ final class PreferenceFromAnotherService extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   PreferenceFromAnotherService()
-    : super(
-        name: 'preference_from_another_service',
-        description: 'A service reads and writes only the preferences declared in its own file.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service reads and writes only the preferences declared in its own file.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>

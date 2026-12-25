@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -68,7 +67,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: the contract holds what the app reads of the
 /// service, which only the developer can write.
-final class ServiceImplContract extends AnalysisRule {
+final class ServiceImplContract extends CodeRule {
   /// The diagnostic: `{0}` is the service, `{1}` what it lacks.
   static const LintCode code = LintCode(
     'service_impl_contract',
@@ -81,21 +80,16 @@ final class ServiceImplContract extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceImplContract()
-    : super(name: 'service_impl_contract', description: "A service extends 'ServiceImpl' and implements its contract.");
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: "A service extends 'ServiceImpl' and implements its contract.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the services that break [ServiceImplContract].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceImplContract rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceImplContract> {
+  _Visitor({required super.rule, required super.context});
 
   /// What a service without a contract lacks: none of [interfaces] is its
   /// contract when it has several.

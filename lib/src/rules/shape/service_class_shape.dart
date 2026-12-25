@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -77,7 +76,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// implementation, which implements every member of the contract. A
 /// service without one contract is reported by `service_impl_contract`
 /// alone.
-final class ServiceClassShape extends AnalysisRule {
+final class ServiceClassShape extends CodeRule {
   /// The diagnostic: `{0}` is the class, `{1}` what it is, `{2}` the
   /// declaration to write, `{3}` what goes with it.
   static const LintCode code = LintCode(
@@ -96,16 +95,13 @@ final class ServiceClassShape extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceClassShape()
     : super(
-        name: 'service_class_shape',
+        code: code,
         description: "A contract is an 'abstract interface class' without bodies, its implementation a 'final class'.",
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The modifiers written before `class` in [node], as `abstract base`.
   static String modifiersOf(ClassDeclaration node) => <Token?>[
@@ -129,10 +125,8 @@ final class ServiceClassShape extends AnalysisRule {
 }
 
 /// Reports the classes that break [ServiceClassShape].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceClassShape rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceClassShape> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

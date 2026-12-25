@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// A warning on a permission asked in the `init()` of a service, or in a
@@ -56,7 +56,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// @override
 /// Future<PermissionStatus> allowCamera() => requestCamera();
 /// ```
-final class PermissionRequestInInit extends AnalysisRule {
+final class PermissionRequestInInit extends CodeRule {
   /// The diagnostic: `{0}` is the call.
   static const LintCode code = LintCode(
     'permission_request_in_init',
@@ -66,15 +66,11 @@ final class PermissionRequestInInit extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  PermissionRequestInInit()
-    : super(name: 'permission_request_in_init', description: 'A service never asks for a permission from its init().');
-
-  @override
-  LintCode get diagnosticCode => code;
+  PermissionRequestInInit() : super(code: code, description: 'A service never asks for a permission from its init().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addMethodDeclaration(this, _Visitor(this));
+      registry.addMethodDeclaration(this, _Visitor(rule: this, context: context));
 
   /// Whether [node] asks for a permission: `request`, `requestAll` or
   /// `selectMore` on the `permissions` getter of a service.
@@ -105,10 +101,8 @@ final class PermissionRequestInInit extends AnalysisRule {
 }
 
 /// Reports the requests of an `init()`.
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PermissionRequestInInit rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<PermissionRequestInInit> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {

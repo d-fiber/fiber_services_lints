@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -68,7 +67,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// reported. A named extension on the implementation is left to
 /// `service_extension_layout`. There is no quick fix: the members are added
 /// to the contract and implemented by the service.
-final class ContractWithoutExtension extends AnalysisRule {
+final class ContractWithoutExtension extends CodeRule {
   /// The diagnostic: `{0}` is the extension, `{1}` the contract.
   static const LintCode code = LintCode(
     'contract_without_extension',
@@ -80,23 +79,18 @@ final class ContractWithoutExtension extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ContractWithoutExtension()
     : super(
-        name: 'contract_without_extension',
+        code: code,
         description: 'Everything the app reads of a service is in its contract, never in an extension.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the extensions that break [ContractWithoutExtension].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ContractWithoutExtension rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ContractWithoutExtension> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -29,10 +29,9 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The unnamed extension right below a service, where its helpers live,
 /// and what a quick fix needs to write in it.
@@ -57,6 +56,18 @@ final class ServiceExtension {
 
   /// The extension of [service], declared in [unit] whose text is [content].
   const ServiceExtension({required this.service, required this.unit, required this.content});
+
+  /// The service of [unit] that [extension] is on, or null when it is on
+  /// none of its services.
+  static ServiceDeclaration? serviceOf({required CompilationUnit unit, required ExtensionDeclaration extension}) {
+    final element = extension.onClause?.extendedType.type?.element;
+    for (final declaration in unit.declarations) {
+      if (declaration is ClassDeclaration && declaration.declaredFragment?.element == element) {
+        return ServiceDeclaration.of(declaration);
+      }
+    }
+    return null;
+  }
 
   /// The unnamed extensions on the service declared in the file, wherever
   /// they are.
@@ -108,22 +119,18 @@ final class ServiceExtension {
     return null;
   }
 
-  /// Writes [member], the text of a member indented by two spaces, at the
-  /// end of the extension below the service, creating the extension when
-  /// there is none.
-  void addMember({required DartFileEditBuilder builder, required String member}) {
+  /// The edit that writes [member], the text of a member indented by two
+  /// spaces, at the end of the extension below the service, creating the
+  /// extension when there is none.
+  TextEdit memberAddition(String member) {
     final body = below?.body;
     if (body is BlockClassBody && body.members.isNotEmpty) {
-      builder.addSimpleInsertion(MemberSource(content).lineStartOf(body.rightBracket.offset), '\n$member\n');
-    } else if (body is BlockClassBody) {
-      final bracket = body.leftBracket;
-      builder.addSimpleReplacement(
-        SourceRange(bracket.offset, body.rightBracket.end - bracket.offset),
-        '{\n$member\n}',
-      );
-    } else {
-      builder.addSimpleInsertion(service.node.end, '\n\nextension on ${service.name.lexeme} {\n$member\n}');
+      return Insertion(offset: MemberSource(content).lineStartOf(body.rightBracket.offset), text: '\n$member\n');
     }
+    if (body is BlockClassBody) {
+      return Replacement.between(offset: body.leftBracket.offset, end: body.rightBracket.end, text: '{\n$member\n}');
+    }
+    return Insertion(offset: service.node.end, text: '\n\nextension on ${service.name.lexeme} {\n$member\n}');
   }
 
   /// Whether [name] is free: the file does not use it and no supertype of

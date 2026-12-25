@@ -27,21 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/extension_order.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/members/extension_order.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `service_extension_member_order`: writes the helpers of
 /// the extension again in the order the class first calls them, depth
 /// first, the helpers it never calls last, with their comments.
-final class OrderServiceExtensionMembers extends ResolvedCorrectionProducer {
+final class OrderServiceExtensionMembers extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.orderServiceExtensionMembers',
@@ -50,16 +48,10 @@ final class OrderServiceExtensionMembers extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  OrderServiceExtensionMembers({required super.context});
+  OrderServiceExtensionMembers({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final extension = node.thisOrAncestorOfType<ExtensionDeclaration>();
     final service = ServiceDeclaration.inUnit(unitResult.unit)
         .where((service) => ServiceExtension(service: service, unit: unitResult.unit, content: '').below == extension);
@@ -67,14 +59,10 @@ final class OrderServiceExtensionMembers extends ResolvedCorrectionProducer {
         ? null
         : ExtensionOrder.of(ServiceExtension(service: service.first, unit: unitResult.unit, content: ''));
     final body = extension?.body;
-    if (order == null || order.misplaced.isEmpty || body is! BlockClassBody) return;
+    if (order == null || order.misplaced.isEmpty || body is! BlockClassBody) return const <TextEdit>[];
     final source = MemberSource(unitResult.content);
     final others = body.members.where((member) => member is! MethodDeclaration);
     final text = <ClassMember>[...others, ...order.ordered].map(source.textOf).join('\n\n');
-    final start = source.startOf(body.members.first);
-    final end = body.members.last.end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(start, end - start), text);
-    });
+    return <TextEdit>[source.replacing(members: body.members, text: text)];
   }
 }

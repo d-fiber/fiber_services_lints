@@ -27,42 +27,32 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 
 /// The quick fix of `periodic_job_unique`: deletes the `unique` of a
 /// periodic job, with its comment, its annotations and the blank line
 /// before it.
-final class DeleteUniqueGetter extends ResolvedCorrectionProducer {
+final class DeleteUniqueGetter extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.deleteUniqueGetter', DartFixKindPriority.standard, "Delete 'unique'");
 
   /// The fix for the diagnostic of [context].
-  DeleteUniqueGetter({required super.context});
+  DeleteUniqueGetter({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final job = declaration == null ? null : JobDeclaration.of(declaration);
     final unique = job?.getterOf('unique');
-    if (unique == null) return;
+    if (unique == null) return const <TextEdit>[];
     final first = unique.metadata.isEmpty ? unique.firstTokenAfterCommentAndMetadata : unique.metadata.first.beginToken;
     final previous = first.previous;
     final start = previous == null ? unique.offset : previous.end;
-    await builder.addDartFileEdit(file, (builder) => builder.addDeletion(SourceRange(start, unique.end - start)));
+    return <TextEdit>[Deletion(SourceRange(start, unique.end - start))];
   }
 }

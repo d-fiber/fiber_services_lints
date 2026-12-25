@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_lint/rule_kit.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a periodic job without a const constructor that takes no
@@ -67,7 +66,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// The quick fix makes a constructor without parameters const. A
 /// constructor with parameters is left to the developer: what the job
 /// reads at each run comes from its service, not from its fields.
-final class PeriodicJobConstructor extends AnalysisRule {
+final class PeriodicJobConstructor extends CodeRule {
   /// The diagnostic: `{0}` is the job, `{1}` what its constructor lacks.
   static const LintCode code = LintCode(
     'periodic_job_constructor',
@@ -78,17 +77,11 @@ final class PeriodicJobConstructor extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   PeriodicJobConstructor()
-    : super(
-        name: 'periodic_job_constructor',
-        description: 'A periodic job has a const unnamed constructor without parameters.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A periodic job has a const unnamed constructor without parameters.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// What the unnamed constructor of [job] lacks, or null when it is const
   /// and takes no parameter.
@@ -102,10 +95,8 @@ final class PeriodicJobConstructor extends AnalysisRule {
 }
 
 /// Reports the jobs that break [PeriodicJobConstructor].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PeriodicJobConstructor rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<PeriodicJobConstructor> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
