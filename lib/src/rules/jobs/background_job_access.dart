@@ -34,7 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';

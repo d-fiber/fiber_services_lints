@@ -41,9 +41,9 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// The quick fix of `typed_log_messages_only`: declares the text as a
 /// typed message of the group of the file, and calls it.
@@ -116,7 +116,7 @@ final class DeclareTypedLogMessage extends SingleLocationFix {
         '  @$annotation(${_literalOf(message.template)})\n'
         '  void $name(${message.parameters});';
     final base = service == null ? '' : _baseOf(service);
-    final tag = SnakeCase.of(base);
+    final tag = LetterCase.snakeCaseOf(base);
     final groupGetter = getter ?? _camelOf(tag);
     final replacement = '$receiver.$groupGetter.$name(${message.arguments})';
     final unusedTag = _unusedTagOf(invocation);

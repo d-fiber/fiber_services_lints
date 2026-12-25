@@ -33,7 +33,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/inline_helper.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/inline_helper.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// The quick fix of `service_helper_inline`: writes the call of the helper

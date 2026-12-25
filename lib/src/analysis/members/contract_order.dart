@@ -30,7 +30,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// What a member of a contract is, in the order the contract declares them.
 enum ContractPart {

@@ -32,7 +32,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a periodic job without a const constructor that takes no

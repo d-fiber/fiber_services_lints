@@ -32,9 +32,11 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// Code of a member of a service moved into a new method of its extension:
 /// the text of that method, and the call that replaces the code.
@@ -197,7 +199,7 @@ final class Extraction {
   /// `_tasks.close()`.
   static String nameOf(AstNode node) {
     final listen = _ListenFinder.firstIn(node);
-    if (listen != null) return StreamListen.nameOf(listen);
+    if (listen != null) return ListenerName.of(listen);
     final name = switch (node) {
       ExpressionStatement(:final expression) => _nameOfExpression(expression),
       VariableDeclarationStatement(:final variables) when variables.variables.length == 1 => _nameOfVariable(
@@ -219,12 +221,12 @@ final class Extraction {
     final initializer = variable.initializer;
     final name = variable.name.lexeme;
     final called = initializer == null ? null : _verbOf(initializer);
-    final read = 'read${StreamListen.capitalized(name)}';
+    final read = 'read${LetterCase.capitalized(name)}';
     if (called == null) return read;
     final verb = called.replaceFirst(RegExp('^_+'), '');
     if (verb == name) return read;
     if (verb.toLowerCase().contains(name.toLowerCase())) return called.startsWith('_') ? verb : read;
-    return '$verb${StreamListen.capitalized(name)}';
+    return '$verb${LetterCase.capitalized(name)}';
   }
 
   static String? _nameOfExpression(Expression expression) {
@@ -243,14 +245,14 @@ final class Extraction {
       PrefixExpression(:final operand) => operand,
       _ => null,
     };
-    if (step != null) return '$step${StreamListen.capitalized(_bareNameOf(_rootNameOf(operand)))}';
+    if (step != null) return '$step${LetterCase.capitalized(_bareNameOf(_rootNameOf(operand)))}';
     if (bare is AssignmentExpression && bare.operator.lexeme != '=') {
       final verb = switch (bare.operator.lexeme) {
         '+=' => 'increase',
         '-=' => 'decrease',
         _ => 'update',
       };
-      return '$verb${StreamListen.capitalized(_bareNameOf(_rootNameOf(bare.leftHandSide)))}';
+      return '$verb${LetterCase.capitalized(_bareNameOf(_rootNameOf(bare.leftHandSide)))}';
     }
     if (bare is AssignmentExpression) {
       final target = bare.leftHandSide;
@@ -261,7 +263,7 @@ final class Extraction {
         _ => false,
       };
       final verb = isValue || !_isStaticCall(bare.rightHandSide) ? 'set' : (_verbOf(bare.rightHandSide) ?? 'set');
-      return '$verb${StreamListen.capitalized(root ?? '')}';
+      return '$verb${LetterCase.capitalized(root ?? '')}';
     }
     if (bare is InstanceCreationExpression) {
       final type = bare.constructorName.type.name.lexeme;
@@ -271,9 +273,9 @@ final class Extraction {
     final root = _rootNameOf(bare);
     if (bare is MethodInvocation) {
       final method = bare.methodName.name;
-      if (root == 'log' && bare.target != null) return 'log${StreamListen.capitalized(method)}';
+      if (root == 'log' && bare.target != null) return 'log${LetterCase.capitalized(method)}';
       if ((method == 'set' || method == 'update') && ServiceTypes.isPreference(bare.target?.staticType)) {
-        return 'save${StreamListen.capitalized(_bareNameOf(root))}';
+        return 'save${LetterCase.capitalized(_bareNameOf(root))}';
       }
       if (root == 'analytika') {
         final event = bare.argumentList.arguments.firstOrNull;
@@ -293,19 +295,19 @@ final class Extraction {
       if (root == null || target == null) return verb;
       if (_isTypeName(target)) {
         final created = _createdTypeOf(bare.argumentList);
-        return '$verb${created ?? StreamListen.capitalized(root)}';
+        return '$verb${created ?? LetterCase.capitalized(root)}';
       }
       if (_isStaticCall(target)) {
         final created = _unwrapped(target);
         final inner = created is InstanceCreationExpression
             ? created.constructorName.name?.name ?? created.constructorName.type.name.lexeme
             : _verbOf(target);
-        return inner == null ? verb : '$verb${StreamListen.capitalized(inner)}';
+        return inner == null ? verb : '$verb${LetterCase.capitalized(inner)}';
       }
       final owner = _bareNameOf(root);
-      if (!_overlaps(verb, owner)) return '$verb${StreamListen.capitalized(owner)}';
+      if (!_overlaps(verb, owner)) return '$verb${LetterCase.capitalized(owner)}';
       final type = _typeNameOf(_rootExpressionOf(target));
-      return type == null || _overlaps(verb, type) ? 'run${StreamListen.capitalized(verb)}' : '$verb$type';
+      return type == null || _overlaps(verb, type) ? 'run${LetterCase.capitalized(verb)}' : '$verb$type';
     }
     return _readNameOf(bare);
   }
@@ -374,11 +376,11 @@ final class Extraction {
     final root = _rootNameOf(expression);
     if (root == null) return null;
     final property = _lastPropertyOf(expression);
-    if (property == null || property == root) return 'read${StreamListen.capitalized(root)}';
-    final propertyName = StreamListen.capitalized(property);
+    if (property == null || property == root) return 'read${LetterCase.capitalized(root)}';
+    final propertyName = LetterCase.capitalized(property);
     if (!_vagueProperties.contains(property)) return 'read$propertyName';
     final owner = _lastPropertyOf(_targetOf(expression)) ?? root;
-    return 'read${StreamListen.capitalized(owner)}$propertyName';
+    return 'read${LetterCase.capitalized(owner)}$propertyName';
   }
 
   /// Whether reading [property] reads what it is on, as `.value` and
@@ -671,7 +673,7 @@ final class _ListenFinder extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (found != null) return;
-    if (StreamListen.isListen(node)) {
+    if (StreamTypes.isListen(node)) {
       found = node;
       return;
     }

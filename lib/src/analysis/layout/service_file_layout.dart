@@ -31,9 +31,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// What a declaration of a file of services is, in the order the file

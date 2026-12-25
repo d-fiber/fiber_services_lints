@@ -32,8 +32,8 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dart';
 import 'package:fiber_services_lints/src/analysis/logs/service_log_group.dart';
+import 'package:fiber_services_lints/src/analysis/uses/class_names_in_file.dart';
 
 /// The quick fix of `log_group_name`: names the group of log messages after
 /// the service of the file, with its uses in the same file, and gives it

@@ -33,7 +33,7 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/service_analytics_group.dart';
-import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dart';
+import 'package:fiber_services_lints/src/analysis/uses/class_names_in_file.dart';
 
 /// The quick fix of `analytics_group_name`: names the group of analytics
 /// events after the service of the file, with its uses in the same file,

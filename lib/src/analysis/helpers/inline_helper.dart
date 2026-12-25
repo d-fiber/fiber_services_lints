@@ -30,9 +30,9 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/trivial_call.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/trivial_call.dart';
 
 /// A helper of the extension of a service that is better written where it
 /// is called: what `service_helper_inline` reports and its fix writes in

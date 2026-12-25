@@ -35,11 +35,12 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
-import 'package:fiber_services_lints/src/analysis/services/misplaced_handler.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/misplaced_handler.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// The quick fix of `service_stream_listener_handler` on a complex
 /// function: moves it to a method of the extension named `on` and what the
@@ -102,7 +103,7 @@ final class ExtractHandler extends SingleLocationFix {
     if (misplaced == null || parameters == null || _readsOutside(function)) return;
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
-    final what = StreamListen.nameOf(misplaced.listen.node).substring(StreamListen.prefix.length);
+    final what = ListenerName.of(misplaced.listen.node).substring(ListenerName.prefix.length);
     final name = extension.freeName('on$what');
     if (name == null) return;
     final declared = <String>[for (final parameter in parameters.parameters) _declared(parameter)];
@@ -113,7 +114,7 @@ final class ExtractHandler extends SingleLocationFix {
     final listeners = <String>[];
     var text = content.substring(body.offset, body.end);
     for (final nested in _nestedSubscriptions(function).reversed) {
-      final listener = extension.freeName(StreamListen.nameOf(nested.listen), taken: taken);
+      final listener = extension.freeName(ListenerName.of(nested.listen), taken: taken);
       if (listener == null) return;
       taken.add(listener);
       final indent = Indentation.of(content: content, offset: nested.statement.offset).length;
@@ -153,7 +154,7 @@ final class ExtractHandler extends SingleLocationFix {
         if (statement is ExpressionStatement)
           if (statement.expression
               case AssignmentExpression(leftHandSide: SimpleIdentifier(), rightHandSide: final MethodInvocation listen)
-              when StreamListen.isListen(listen) && !_reads(node: statement, elements: parameters))
+              when StreamTypes.isListen(listen) && !_reads(node: statement, elements: parameters))
             _Nested(statement: statement, listen: listen),
     ];
   }

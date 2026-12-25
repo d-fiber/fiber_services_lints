@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// How much a handler of a subscription does: a simple one is written in
 /// the `listen` as a function, a complex one is a method of the extension
@@ -150,7 +150,7 @@ final class _Counter extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (!StreamListen.isListen(node)) {
+    if (!StreamTypes.isListen(node)) {
       super.visitMethodInvocation(node);
       return;
     }
@@ -188,7 +188,7 @@ final class _Counter extends RecursiveAstVisitor<void> {
     if (expression is! AssignmentExpression) return null;
     final value = expression.rightHandSide;
     final target = expression.leftHandSide;
-    if (value is! MethodInvocation || !StreamListen.isListen(value) || target is! SimpleIdentifier) return null;
+    if (value is! MethodInvocation || !StreamTypes.isListen(value) || target is! SimpleIdentifier) return null;
     return target.name;
   }
 

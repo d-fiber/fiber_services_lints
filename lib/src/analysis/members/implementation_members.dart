@@ -32,7 +32,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// What a member of an implementation is, in the order the class declares
 /// them.
@@ -190,7 +190,7 @@ final class ImplementationMembers {
       field.fields.variables.every(
         (variable) =>
             !dependencies.contains(variable.name.lexeme) &&
-            StreamListen.isSubscription(variable.declaredFragment?.element.type),
+            StreamTypes.isSubscription(variable.declaredFragment?.element.type),
       );
 
   /// Whether [field] keeps a `Timer` of `dart:async` its constructor does

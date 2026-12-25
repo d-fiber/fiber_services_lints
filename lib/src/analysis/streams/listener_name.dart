@@ -28,11 +28,12 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
-/// A subscription to a stream, `stream.listen(handler)`, and the name of
-/// the method of the extension that holds it: `listenTo` and what the
-/// stream gives.
+/// The name of the method of the extension of a service that holds a
+/// subscription to a stream, `stream.listen(handler)`: `listenTo` and what
+/// the stream gives.
 ///
 /// ```dart
 /// extension on SyncServiceImpl {
@@ -43,53 +44,23 @@ import 'package:analyzer/dart/element/type.dart';
 /// `daemon.network.stream` gives `listenToNetwork`, `_user.stream` gives
 /// `listenToUser`, and a field that is a stream, `_changes`, gives
 /// `listenToChanges`. A `listen` after `where`, `map` or another of
-/// [steps] is named after the stream before them:
+/// [StreamTypes.steps] is named after the stream before them:
 /// `events.payments.paymentSucceeded.where(...).listen(...)` gives
 /// `listenToPaymentSucceeded`.
-abstract final class StreamListen {
+abstract final class ListenerName {
   /// The start of the name of a method that subscribes to a stream.
   static const String prefix = 'listenTo';
 
-  /// The methods of `Stream` that give another stream of the same events,
-  /// so that a `listen` after them is named after the stream before them.
-  static const List<String> steps = <String>[
-    'asBroadcastStream',
-    'cast',
-    'distinct',
-    'handleError',
-    'map',
-    'skip',
-    'skipWhile',
-    'take',
-    'takeWhile',
-    'timeout',
-    'where',
-    'whereType',
-  ];
-
-  /// Whether a property [name] of [type] is the stream of an observable,
-  /// `.stream`.
-  static bool isStream(String name, DartType? type) => name == 'stream' && _isStreamType(type);
-
-  /// Whether [node] subscribes to a stream: `listen` called on a `Stream`.
-  static bool isListen(MethodInvocation node) =>
-      node.methodName.name == 'listen' && _isStreamType(node.realTarget?.staticType);
-
-  /// Whether [type] is a `StreamSubscription` of `dart:async`, nullable or
-  /// not.
-  static bool isSubscription(DartType? type) =>
-      type is InterfaceType && type.element.name == 'StreamSubscription' && type.element.library.isDartAsync;
-
   /// Whether [name] is the name of a method that subscribes to a stream,
   /// `listenTo` followed by a capital letter.
-  static bool isListenerName(String name) =>
+  static bool matches(String name) =>
       name.length > prefix.length &&
       name.startsWith(prefix) &&
       name[prefix.length].toUpperCase() == name[prefix.length];
 
   /// The name of the method that holds [listen]: `listenTo` and the name of
   /// the stream, or of the observable whose `.stream` it is.
-  static String nameOf(MethodInvocation listen) {
+  static String of(MethodInvocation listen) {
     var source = _withoutSteps(listen.realTarget);
     final streamOf = switch (source) {
       PropertyAccess(:final propertyName, :final target) when propertyName.name == 'stream' => target,
@@ -99,18 +70,14 @@ abstract final class StreamListen {
     if (streamOf != null) {
       source = streamOf;
     }
-    return '$prefix${capitalized(_lastNameOf(source) ?? 'Stream')}';
-  }
-
-  /// [name] without its leading `_`, with a capital first letter.
-  static String capitalized(String name) {
-    final bare = name.replaceFirst(RegExp('^_+'), '');
-    return bare.isEmpty ? bare : '${bare[0].toUpperCase()}${bare.substring(1)}';
+    return '$prefix${LetterCase.capitalized(_lastNameOf(source) ?? 'Stream')}';
   }
 
   static Expression? _withoutSteps(Expression? expression) {
     var current = expression;
-    while (current is MethodInvocation && steps.contains(current.methodName.name) && current.realTarget != null) {
+    while (current is MethodInvocation &&
+        StreamTypes.steps.contains(current.methodName.name) &&
+        current.realTarget != null) {
       current = current.realTarget;
     }
     return current;
@@ -124,9 +91,4 @@ abstract final class StreamListen {
     ParenthesizedExpression(:final expression) => _lastNameOf(expression),
     _ => null,
   };
-
-  static bool _isStreamType(DartType? type) {
-    if (type is! InterfaceType) return false;
-    return type.isDartAsyncStream || type.allSupertypes.any((supertype) => supertype.isDartAsyncStream);
-  }
 }

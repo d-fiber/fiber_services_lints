@@ -30,6 +30,7 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// The name of the field that keeps a service another service receives:
 /// `_` followed by the getter `Services` reads that service with.
@@ -59,22 +60,9 @@ abstract final class DependencyName {
       services = ServiceDeclaration.implementationsOf(element);
     }
     if (services.isEmpty) return null;
-    final name = ServiceDeclaration.nameOf(services.first) ?? camelCase(_withoutSuffix(contract.name ?? ''));
+    final name =
+        ServiceDeclaration.nameOf(services.first) ?? LetterCase.camelCaseOf(_withoutSuffix(contract.name ?? ''));
     return name.isEmpty ? null : '_$name';
-  }
-
-  /// [text] in lowerCamelCase, split on `_` and on a small letter or a
-  /// digit followed by a capital: `HTTPClient` gives `httpclient`, as in
-  /// the builder.
-  static String camelCase(String text) {
-    final words = text
-        .replaceAllMapped(RegExp('([a-z0-9])([A-Z])'), (match) => '${match[1]}_${match[2]}')
-        .split(RegExp('[_-]+'))
-        .where((word) => word.isNotEmpty)
-        .map((word) => word.toLowerCase())
-        .toList();
-    if (words.isEmpty) return '';
-    return words.first + words.skip(1).map((word) => word[0].toUpperCase() + word.substring(1)).join();
   }
 
   static String _withoutSuffix(String name) {

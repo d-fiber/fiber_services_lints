@@ -32,7 +32,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 
 /// The quick fix of `periodic_job_constructor`: makes the unnamed
 /// constructor of a periodic job const when it takes no parameter.

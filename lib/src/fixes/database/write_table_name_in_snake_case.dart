@@ -34,7 +34,7 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/database/database_name.dart';
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 
 /// The quick fix of `table_name_format`: writes the name in snake_case.
 ///

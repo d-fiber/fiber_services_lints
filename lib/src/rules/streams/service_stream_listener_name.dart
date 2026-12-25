@@ -33,9 +33,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// A warning on a method of the extension of a service that subscribes to a
 /// stream without saying so: it is named `listenTo` and what the stream
@@ -94,8 +94,8 @@ final class _Visitor extends RuleVisitor<ServiceStreamListenerName> {
       final first = ServiceListen.firstByExtensionMethod(service: service, unit: node);
       for (final MapEntry(key: method, value: listen) in first.entries) {
         final name = method.name.lexeme;
-        if (StreamListen.isListenerName(name)) continue;
-        rule.reportAtToken(method.name, arguments: <Object>[name, StreamListen.nameOf(listen.node)]);
+        if (ListenerName.matches(name)) continue;
+        rule.reportAtToken(method.name, arguments: <Object>[name, ListenerName.of(listen.node)]);
       }
     }
   }

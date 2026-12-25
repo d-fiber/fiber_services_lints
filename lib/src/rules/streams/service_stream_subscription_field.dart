@@ -33,13 +33,13 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listen_to_method.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dart';
 
 /// A warning on a subscription to a stream kept where it should not be.
 ///
@@ -157,8 +157,8 @@ final class ServiceStreamSubscriptionField extends CodeRule {
   /// `listenToNetwork`.
   static String fieldNameOf(ServiceListen listen) {
     final method = listen.method.name.lexeme;
-    final listenTo = StreamListen.isListenerName(method) ? method : StreamListen.nameOf(listen.node);
-    final what = listenTo.substring(StreamListen.prefix.length);
+    final listenTo = ListenerName.matches(method) ? method : ListenerName.of(listen.node);
+    final what = listenTo.substring(ListenerName.prefix.length);
     return '_${what[0].toLowerCase()}${what.substring(1)}Sub';
   }
 }

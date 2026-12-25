@@ -33,8 +33,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/top_level_uses.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/uses/top_level_uses.dart';
 
 /// A warning on a public top-level variable of `lib/src/`, a constant or a
 /// preference, and on a use of one from another file: what a service

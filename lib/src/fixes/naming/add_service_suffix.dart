@@ -32,8 +32,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
+import 'package:fiber_services_lints/src/analysis/uses/class_names_in_file.dart';
 
 /// The quick fix of `service_name_suffix`: adds `Service` to the name of
 /// the class and to its uses in the same file, such as

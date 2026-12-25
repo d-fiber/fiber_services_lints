@@ -32,9 +32,9 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
 
 /// A warning on an event whose name is not its class in snake_case: the
@@ -86,7 +86,7 @@ final class _Visitor extends RuleVisitor<EventNameMatchesClass> {
     for (final event in EventDeclaration.inUnit(node)) {
       final literal = event.nameLiteral;
       if (literal == null || !EventNameFormat.format.hasMatch(literal.value)) continue;
-      final expected = SnakeCase.of(event.name);
+      final expected = LetterCase.snakeCaseOf(event.name);
       if (literal.value == expected) continue;
       rule.reportAtNode(literal, arguments: <Object>[literal.value, event.name, expected]);
     }

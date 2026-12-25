@@ -31,11 +31,11 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:fiber_services_lints/src/analysis/services/listener_method.dart';
-import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_method.dart';
+import 'package:fiber_services_lints/src/analysis/streams/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// A `listenTo` method of a service that keeps its subscription in a
 /// field, with where it is called and whether it can run again while the

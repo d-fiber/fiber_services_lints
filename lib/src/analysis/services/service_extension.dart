@@ -31,8 +31,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The unnamed extension right below a service, where its helpers live,
 /// and what a quick fix needs to write in it.

@@ -34,9 +34,9 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/preference_keys.dart';
+import 'package:fiber_services_lints/src/analysis/preferences/preference_keys.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// A warning on the key of a preference that the builder cannot check: a
 /// key is a string literal, in snake_case, and no other preference of the

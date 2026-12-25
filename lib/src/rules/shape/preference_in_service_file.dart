@@ -35,7 +35,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/initialize_functions.dart';
 
 /// A warning on a preference declared anywhere else than at the top of the

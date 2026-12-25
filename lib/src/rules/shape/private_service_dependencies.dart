@@ -35,7 +35,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// A warning on a public field of a service, and on a parameter of its
 /// constructor that is not a private field: what a service needs, the
@@ -117,7 +117,7 @@ final class _Visitor extends RuleVisitor<PrivateServiceDependencies> {
     if (field.isStatic || isOverride) return;
     final dependencies = _dependenciesOf(service);
     for (final variable in field.fields.variables) {
-      if (StreamListen.isSubscription(variable.declaredFragment?.element.type)) continue;
+      if (StreamTypes.isSubscription(variable.declaredFragment?.element.type)) continue;
       final name = variable.name.lexeme;
       if (name.startsWith('_')) continue;
       if (dependencies.contains(name)) {

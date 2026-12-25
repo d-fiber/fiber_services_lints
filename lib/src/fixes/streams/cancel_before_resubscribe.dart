@@ -33,9 +33,9 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// The quick fix of `service_stream_resubscribe`: writes
 /// `_userSub?.cancel();` and `_userSub = null;` right above the nested

@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// A subscription nested in the handler of another one, and whether its
 /// handler cancels the previous subscription before it subscribes again,

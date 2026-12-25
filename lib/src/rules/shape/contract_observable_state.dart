@@ -39,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/services/contract_declaration.
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// A warning on a getter or a field of a contract whose type a screen
 /// cannot follow, such as a `DateTime?` or a `List`: the app reads it once

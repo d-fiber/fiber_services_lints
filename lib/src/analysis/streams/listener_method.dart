@@ -29,10 +29,10 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// A method of the extension of a service that subscribes to a stream, and
 /// the statements it holds besides that subscription, which
@@ -135,7 +135,7 @@ final class _ListenFinder extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (StreamListen.isListen(node)) {
+    if (StreamTypes.isListen(node)) {
       isFound = true;
       return;
     }

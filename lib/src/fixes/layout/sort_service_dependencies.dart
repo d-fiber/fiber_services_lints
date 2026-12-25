@@ -34,10 +34,10 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/dependency_order.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_services_lints/src/analysis/members/dependency_order.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 
 /// The quick fix of `service_dependency_order`: sorts the fields the
 /// constructor sets by the name of their type, with their comments, and

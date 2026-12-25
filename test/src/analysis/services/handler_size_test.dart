@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_services_lints/src/analysis/services/handler_size.dart';
+import 'package:fiber_services_lints/src/analysis/streams/handler_size.dart';
 import 'package:test/test.dart';
 
 void main() {

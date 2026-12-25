@@ -30,10 +30,10 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services_lints/src/analysis/services/handler_size.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/handler_size.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// The handler of a subscription written in the wrong place, as
 /// `service_stream_listener_handler` reads it: a complex function written

@@ -34,10 +34,10 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
+import 'package:fiber_services_lints/src/analysis/hooks/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a local variable or a parameter of a service named as a
 /// member of the service, of its implementation, its extensions or its
@@ -110,7 +110,7 @@ final class _Visitor extends RuleVisitor<ServiceNoShadowing> {
         if (!names.contains(name)) continue;
         rule.reportAtToken(
           local.name,
-          arguments: <Object>[name, local.what, scope.service.name.lexeme, StreamListen.capitalized(name)],
+          arguments: <Object>[name, local.what, scope.service.name.lexeme, LetterCase.capitalized(name)],
         );
       }
     }
@@ -119,7 +119,7 @@ final class _Visitor extends RuleVisitor<ServiceNoShadowing> {
   /// Whether [parameter] is the one of a setter named after it, as
   /// `setVolume(double volume)`.
   static bool _isSetterParameter({required String method, required String parameter}) =>
-      method == 'set${StreamListen.capitalized(parameter)}';
+      method == 'set${LetterCase.capitalized(parameter)}';
 }
 
 /// A name declared inside a member.

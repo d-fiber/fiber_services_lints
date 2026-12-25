@@ -33,8 +33,8 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 import 'package:fiber_services_lints/src/rules/events/event_name_format.dart';
 
 /// The quick fix of `event_name_matches_class`: names the event after its
@@ -63,7 +63,7 @@ final class NameEventAfterClass extends AutomaticFix {
     if (literal is! SimpleStringLiteral || unit is! CompilationUnit || event == null || event.nameLiteral != literal) {
       return;
     }
-    final name = SnakeCase.of(event.name);
+    final name = LetterCase.snakeCaseOf(event.name);
     if (EventNameFormat.namesIn(unit).contains(name)) return;
     await builder.addDartFileEdit(file, (builder) {
       builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), "'$name'");

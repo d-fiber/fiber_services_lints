@@ -35,12 +35,12 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
-import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
+import 'package:fiber_services_lints/src/analysis/hooks/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// The quick fix of `service_overrides_call_extension`: moves the statement
 /// into a new method of the extension below the service, creating the
@@ -192,7 +192,7 @@ final class ExtractToServiceExtension extends SingleLocationFix {
     final returnedText = returned == null || returned is VoidType ? 'void' : returned.getDisplayString();
     final isCleared = value is NullLiteral;
     final parameter = RegExp('\\b$name\\b').hasMatch(targetSource) ? 'value' : name;
-    final base = '${isCleared ? 'clear' : verb}${StreamListen.capitalized(name)}';
+    final base = '${isCleared ? 'clear' : verb}${LetterCase.capitalized(name)}';
     String methodOf(String method) => isCleared
         ? '  $returnedText $method() => ${bodyOf(targetSource, 'null')};'
         : '  $returnedText $method(${type!.getDisplayString()} $parameter) => ${bodyOf(targetSource, parameter)};';

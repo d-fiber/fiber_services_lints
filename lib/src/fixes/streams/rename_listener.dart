@@ -37,8 +37,8 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// The quick fix of `service_stream_listener_name`: renames the method
 /// `listenTo` and what its stream gives, and its uses in the file.
@@ -73,7 +73,7 @@ final class RenameListener extends SingleLocationFix {
       service: service,
       unit: unit,
       content: unitResult.content,
-    ).freeName(StreamListen.nameOf(listen.node));
+    ).freeName(ListenerName.of(listen.node));
     if (name == null) return;
     final uses = _Uses(element);
     unit.accept(uses);

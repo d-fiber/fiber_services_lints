@@ -32,12 +32,12 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
-import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listen_to_method.dart';
+import 'package:fiber_services_lints/src/analysis/streams/resubscription.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 
 /// A warning on a subscription written in the handler of another one that
 /// does not cancel the previous one first: the handler runs for each value

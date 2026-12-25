@@ -30,10 +30,11 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
+import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A field of a service that keeps a subscription to a stream, and what it
 /// breaks of the shape `service_stream_subscription_field` asks: private,
@@ -111,11 +112,11 @@ final class SubscriptionField {
     if (namePattern.hasMatch(name)) return name;
     for (final listen in listens) {
       if (element != null && listen.field == element) {
-        final what = StreamListen.nameOf(listen.node).substring(StreamListen.prefix.length);
+        final what = ListenerName.of(listen.node).substring(ListenerName.prefix.length);
         return '_${what[0].toLowerCase()}${what.substring(1)}Sub';
       }
     }
-    final bare = StreamListen.capitalized(name).replaceFirst(RegExp(r'(Subscription|Sub)$'), '');
+    final bare = LetterCase.capitalized(name).replaceFirst(RegExp(r'(Subscription|Sub)$'), '');
     if (bare.isEmpty) return '_streamSub';
     return '_${bare[0].toLowerCase()}${bare.substring(1)}Sub';
   }

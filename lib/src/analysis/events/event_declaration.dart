@@ -30,9 +30,9 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_members.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// An event of a services package: a class annotated with `@Event` of
 /// fiber_services, which the service of its file sends and any service
@@ -97,11 +97,11 @@ final class EventDeclaration {
 
   /// Whether [listen], a `listen` on a stream, reads an event: its stream is
   /// `events.<folders>.<event>`, maybe after `where`, `map` and the other
-  /// steps of [StreamListen.steps].
+  /// steps of [StreamTypes.steps].
   static bool isEventListen(MethodInvocation listen) => isOfEventStream(listen.realTarget);
 
   /// Whether [expression] is an `EventStream`, or one of the
-  /// [StreamListen.steps] of one.
+  /// [StreamTypes.steps] of one.
   static bool isOfEventStream(Expression? expression) {
     var current = expression;
     while (current != null) {
@@ -110,7 +110,7 @@ final class EventDeclaration {
         current = current.expression;
         continue;
       }
-      if (current is MethodInvocation && StreamListen.steps.contains(current.methodName.name)) {
+      if (current is MethodInvocation && StreamTypes.steps.contains(current.methodName.name)) {
         current = current.realTarget;
         continue;
       }

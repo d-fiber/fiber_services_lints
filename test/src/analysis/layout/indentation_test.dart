@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 import 'package:test/test.dart';
 
 void main() {

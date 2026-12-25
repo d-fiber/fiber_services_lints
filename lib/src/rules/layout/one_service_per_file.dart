@@ -33,9 +33,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a second service, or a second contract, in one file: a file
 /// of a service holds one contract and the one implementation of it, so the
@@ -129,7 +129,7 @@ final class _Visitor extends RuleVisitor<OneServicePerFile> {
 
   void _report({required ClassDeclaration declaration, required String kind, required String? contract}) {
     final name = declaration.namePart.typeName;
-    final file = '${SnakeCase.of(contract ?? name.lexeme)}.dart';
+    final file = '${LetterCase.snakeCaseOf(contract ?? name.lexeme)}.dart';
     rule.reportAtToken(name, arguments: <Object>[name.lexeme, kind, file]);
   }
 

@@ -34,7 +34,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// A warning on a contract that exposes an observable the app could
 /// change: a `MutableObservable`, such as an `ObservableBoolean` or an

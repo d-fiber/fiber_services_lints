@@ -37,7 +37,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// A warning on what `dart run fiber_services:build` refuses about the
 /// functions `Services.initialize()` calls before it creates any service:

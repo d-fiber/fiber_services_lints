@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 
 /// A dependency of a service, a field or a parameter of its constructor,
 /// written below one whose type comes after its own.

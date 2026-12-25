@@ -35,11 +35,11 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/indentation.dart';
-import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
-import 'package:fiber_services_lints/src/analysis/services/listener_method.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listener_method.dart';
+import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 
 /// The quick fix of `service_stream_listener_alone`: moves the statements a
 /// `listenTo` method holds besides its subscription to a new method of the

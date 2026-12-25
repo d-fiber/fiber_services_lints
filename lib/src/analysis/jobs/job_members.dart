@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+
 /// The names the build of fiber_services gives the jobs of a file under the
 /// `jobs` of its service, so that a rule or a fix writes the same:
 /// `jobs.backup.uploadBackup` for `UploadBackup` of
@@ -59,24 +61,11 @@ abstract final class JobMembers {
     if (segments.length < 2) return const <String>[];
     final folders = segments.sublist(1, segments.length - 1);
     final kept = folders.isNotEmpty && folders.first == 'src' ? folders.sublist(1) : folders;
-    return <String>[for (final folder in kept) camelCase(folder)];
+    return <String>[for (final folder in kept) LetterCase.camelCaseOf(folder)];
   }
 
   /// The member of the job class [className] under `jobs`: `uploadBackup`
   /// for `UploadBackup`.
   static String memberOf(String className) =>
       className.isEmpty ? className : '${className[0].toLowerCase()}${className.substring(1)}';
-
-  /// [text] in lowerCamelCase, its words split on `_`, `-` and the capitals
-  /// of camelCase: `shop_cart` gives `shopCart`.
-  static String camelCase(String text) {
-    final words = text
-        .replaceAllMapped(RegExp('([a-z0-9])([A-Z])'), (match) => '${match[1]}_${match[2]}')
-        .split(RegExp('[_-]+'))
-        .where((word) => word.isNotEmpty)
-        .map((word) => word.toLowerCase())
-        .toList();
-    if (words.isEmpty) return '';
-    return words.first + words.skip(1).map((word) => word[0].toUpperCase() + word.substring(1)).join();
-  }
 }

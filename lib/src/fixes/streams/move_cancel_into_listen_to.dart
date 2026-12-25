@@ -33,8 +33,8 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/streams/listen_to_method.dart';
 
 /// The quick fix of `service_stream_resubscribe` on a `listenTo` method:
 /// writes `_xSub?.cancel();` and `_xSub = null;`, then a blank line, at the

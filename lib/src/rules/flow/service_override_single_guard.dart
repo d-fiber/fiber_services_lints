@@ -35,7 +35,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on an override of a service with more than one guard, an `if`
 /// that returns or throws: the conditions under which the service acts are
@@ -105,7 +105,7 @@ final class _Visitor extends RuleVisitor<ServiceOverrideSingleGuard> {
         final name = member.name.lexeme;
         rule.reportAtToken(
           guards.found[1].ifKeyword,
-          arguments: <Object>[name, guards.found.length, StreamListen.capitalized(name)],
+          arguments: <Object>[name, guards.found.length, LetterCase.capitalized(name)],
         );
       }
     }

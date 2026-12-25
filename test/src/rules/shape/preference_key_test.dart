@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/analysis/services/preference_keys.dart';
+import 'package:fiber_services_lints/src/analysis/preferences/preference_keys.dart';
 import 'package:fiber_services_lints/src/fixes/shape/write_preference_key.dart';
 import 'package:fiber_services_lints/src/rules/shape/preference_key.dart';
 import 'package:test/test.dart';

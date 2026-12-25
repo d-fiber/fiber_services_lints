@@ -32,9 +32,9 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
-import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// A warning on a job without `@Job`: the builder registers only the jobs
 /// annotated with it, and writes no `jobs` member to add it.
@@ -81,7 +81,7 @@ final class _Visitor extends RuleVisitor<JobAnnotation> {
     if (ServiceSource.of(node) == null) return;
     for (final job in JobDeclaration.inUnit(node)) {
       if (job.annotation != null) continue;
-      rule.reportAtToken(job.node.namePart.typeName, arguments: <Object>[job.name, SnakeCase.of(job.name)]);
+      rule.reportAtToken(job.node.namePart.typeName, arguments: <Object>[job.name, LetterCase.snakeCaseOf(job.name)]);
     }
   }
 }

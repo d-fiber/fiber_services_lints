@@ -32,7 +32,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// A subscription to a stream written in a service, in its class or in its
 /// extension, with where it is and where it is kept.
@@ -140,7 +140,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (!StreamListen.isListen(node)) {
+    if (!StreamTypes.isListen(node)) {
       super.visitMethodInvocation(node);
       return;
     }

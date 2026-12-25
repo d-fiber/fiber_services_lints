@@ -29,10 +29,10 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
+import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
 /// The name a helper of the extension of a service takes when its body is
 /// one instruction that already says what it does, and what that
@@ -81,19 +81,22 @@ final class HelperName {
     final method = call.methodName.name;
     final target = call.target;
     if (target is SimpleIdentifier && method == 'close' && call.argumentList.arguments.isEmpty && _isField(target)) {
-      return HelperName._(name: 'close${_capitalized(target.name)}', does: "closes '${target.name}'");
+      return HelperName._(name: 'close${LetterCase.capitalized(target.name)}', does: "closes '${target.name}'");
     }
     if (target is SimpleIdentifier &&
         (method == 'set' || method == 'update') &&
         ServiceTypes.isPreference(target.staticType)) {
-      return HelperName._(name: 'save${_capitalized(target.name)}', does: "saves the preference '${target.name}'");
+      return HelperName._(
+        name: 'save${LetterCase.capitalized(target.name)}',
+        does: "saves the preference '${target.name}'",
+      );
     }
     final group = switch (target) {
       PrefixedIdentifier(:final prefix) when prefix.name == 'log' => prefix,
       PropertyAccess(target: SimpleIdentifier(name: 'log')) => target,
       _ => null,
     };
-    if (group != null) return HelperName._(name: 'log${_capitalized(method)}', does: "logs '$method'");
+    if (group != null) return HelperName._(name: 'log${LetterCase.capitalized(method)}', does: "logs '$method'");
     return _sendOf(call);
   }
 
@@ -107,7 +110,7 @@ final class HelperName {
       _ => null,
     };
     if (call.methodName.name != 'send' || target == null || event == null || !_isEventsPath(target)) return null;
-    return HelperName._(name: 'send${_capitalized(event)}', does: "sends '$event'");
+    return HelperName._(name: 'send${LetterCase.capitalized(event)}', does: "sends '$event'");
   }
 
   /// Whether [expression] is a chain of getters that starts with `events`.
@@ -140,7 +143,7 @@ final class HelperName {
           (reset.leftHandSide as SimpleIdentifier).name == target.name;
       if (!isReset) return null;
     }
-    return HelperName._(name: 'cancel${_capitalized(target.name)}', does: "cancels '${target.name}'");
+    return HelperName._(name: 'cancel${LetterCase.capitalized(target.name)}', does: "cancels '${target.name}'");
   }
 
   /// `_x.value = x` on an observable, or `_x = x` on a field, where `x`
@@ -162,7 +165,7 @@ final class HelperName {
     } else {
       return null;
     }
-    return HelperName._(name: 'set${_capitalized(field.name)}', does: "sets '${field.name}'");
+    return HelperName._(name: 'set${LetterCase.capitalized(field.name)}', does: "sets '${field.name}'");
   }
 
   /// `_x.set(x)` on an observable, where `x` is the one parameter of
@@ -176,7 +179,7 @@ final class HelperName {
     final parameters = method.parameters?.parameters ?? const <FormalParameter>[];
     if (parameters.length != 1) return null;
     if (!_isField(target) || !ServiceTypes.isMutableObservable(target.staticType)) return null;
-    return HelperName._(name: 'set${_capitalized(target.name)}', does: "sets '${target.name}'");
+    return HelperName._(name: 'set${LetterCase.capitalized(target.name)}', does: "sets '${target.name}'");
   }
 
   static List<Expression>? _expressionsOf(FunctionBody body) => switch (body) {
@@ -206,5 +209,4 @@ final class HelperName {
   }
 
   /// [name] without its leading `_`, its first letter in capital.
-  static String _capitalized(String name) => StreamListen.capitalized(name.replaceFirst(RegExp('^_+'), ''));
 }

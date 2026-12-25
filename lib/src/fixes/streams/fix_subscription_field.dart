@@ -33,11 +33,11 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
-import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
-import 'package:fiber_services_lints/src/analysis/services/field_uses.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dart';
+import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
+import 'package:fiber_services_lints/src/analysis/uses/field_uses.dart';
 
 /// The quick fix of `service_stream_subscription_field` on a field: renames
 /// it `_<what>Sub` with its uses, makes it nullable, drops `late` and

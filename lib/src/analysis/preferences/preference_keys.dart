@@ -31,7 +31,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/file_system/file_system.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// The keys of the preferences of a services package, read from the text
 /// of every hand-written file of its `lib/`, so that a rule sees the keys
@@ -76,7 +76,7 @@ final class PreferenceKeys {
   static String? snakeCaseOf(String written) {
     final isInit = written.startsWith(initPrefix);
     final body = isInit ? written.substring(initPrefix.length) : written;
-    final words = SnakeCase.of(body.replaceAll(RegExp('[^A-Za-z0-9]+'), '_'))
+    final words = LetterCase.snakeCaseOf(body.replaceAll(RegExp('[^A-Za-z0-9]+'), '_'))
         .split('_')
         .where((word) => word.isNotEmpty)
         .join('_');

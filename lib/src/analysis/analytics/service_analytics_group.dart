@@ -29,9 +29,9 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
-import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
+import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
 /// The group of analytics events of a file of services, with the name and
 /// the tag it takes from the service of the file.
@@ -77,7 +77,12 @@ final class ServiceAnalyticsGroup {
         ? owner.substring(0, owner.length - ServiceNames.suffix.length)
         : owner;
     if (base.isEmpty) return null;
-    return ServiceAnalyticsGroup._(group: group, owner: owner, name: '${base}Analytics', tag: SnakeCase.of(base));
+    return ServiceAnalyticsGroup._(
+      group: group,
+      owner: owner,
+      name: '${base}Analytics',
+      tag: LetterCase.snakeCaseOf(base),
+    );
   }
 
   /// The literal of the tag of the group, or null when it is not written as

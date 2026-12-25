@@ -31,12 +31,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
+import 'package:fiber_services_lints/src/analysis/helpers/trivial_call.dart';
+import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
-import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
-import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
-import 'package:fiber_services_lints/src/analysis/services/trivial_call.dart';
+import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
+import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// Work written directly in an override of a service, rather than called
 /// from its extension: what `service_overrides_call_extension` reports.
@@ -160,7 +160,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitPropertyAccess(PropertyAccess node) {
-    if (StreamListen.isStream(node.propertyName.name, node.staticType)) {
+    if (StreamTypes.isStream(node.propertyName.name, node.staticType)) {
       _add(node: node.propertyName, label: "'.stream'");
     }
     super.visitPropertyAccess(node);
@@ -168,7 +168,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (StreamListen.isStream(node.identifier.name, node.staticType)) {
+    if (StreamTypes.isStream(node.identifier.name, node.staticType)) {
       _add(node: node.identifier, label: "'.stream'");
     }
     final element = node.identifier.element;
@@ -181,7 +181,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (StreamListen.isListen(node)) {
+    if (StreamTypes.isListen(node)) {
       _add(node: node.methodName, label: "'.listen'");
     }
     final target = node.target;
