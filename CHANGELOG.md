@@ -1,3 +1,9 @@
+## 5.2.1
+
+### Dependencies
+
+* Raises `fiber_lint` to `^1.5.0`: the rules leave alone every file that a generator writes, not only the `.g.dart` parts, and the fix command reports a failure of `dart format`.
+
 ## 5.2.0
 
 * The rules and quick fixes are built on the base types of fiber_lint: every rule is a `CodeRule` with a `RuleVisitor`, and every quick fix an `AutomaticFix`, a `SingleLocationFix` or an `AcrossFilesFix` that lists its `TextEdit`s. The names, messages, offsets and edits stay the same.
