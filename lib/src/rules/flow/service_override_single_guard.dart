@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
@@ -69,7 +69,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 ///
 /// A guard is an `if` with no `else` whose body is a `return` or a `throw`.
 /// The guards written at any depth of the override count.
-final class ServiceOverrideSingleGuard extends AnalysisRule {
+final class ServiceOverrideSingleGuard extends CodeRule {
   /// The diagnostic: `{0}` is the override, `{1}` how many guards it has,
   /// `{2}` its name with a capital.
   static const LintCode code = LintCode(
@@ -82,22 +82,16 @@ final class ServiceOverrideSingleGuard extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceOverrideSingleGuard()
-    : super(name: 'service_override_single_guard', description: 'An override of a service keeps one guard.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceOverrideSingleGuard() : super(code: code, description: 'An override of a service keeps one guard.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the overrides that break [ServiceOverrideSingleGuard].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceOverrideSingleGuard rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceOverrideSingleGuard> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

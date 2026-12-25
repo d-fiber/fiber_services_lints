@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/layout/top_level_uses.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -60,7 +59,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// file; a use from another file has no fix, since the value is then
 /// declared in that service too, or made a model of `lib/models/`. The
 /// parts of a library read their variables as one file.
-final class ServicePrivateConstants extends AnalysisRule {
+final class ServicePrivateConstants extends CodeRule {
   /// The diagnostic: `{0}` is the variable, `{1}` what is wrong with it,
   /// `{2}` how to fix it.
   static const LintCode code = LintCode(
@@ -72,24 +71,16 @@ final class ServicePrivateConstants extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServicePrivateConstants()
-    : super(
-        name: 'service_private_constants',
-        description: "A top-level variable of 'lib/src/' is private to the file of its service.",
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: "A top-level variable of 'lib/src/' is private to the file of its service.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the variables and the uses that break [ServicePrivateConstants].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServicePrivateConstants rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServicePrivateConstants> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

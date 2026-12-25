@@ -27,32 +27,23 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart';
 
 /// The quick fix of `service_no_jobs_facade`: writes `jobs.cancel(id)` for
 /// `Jobs.cancel(id)`, and `jobs.backup.uploadBackup.add(UploadBackup(name))`
 /// for `Jobs.enqueue(task: UploadBackup(name))` of a job of the file.
-final class UseJobsWriter extends ResolvedCorrectionProducer {
+final class UseJobsWriter extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.useJobsWriter', DartFixKindPriority.standard, "Go through 'jobs'");
 
   /// The fix for the diagnostic of [context].
-  UseJobsWriter({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  UseJobsWriter({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

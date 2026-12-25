@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -71,7 +70,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: a list becomes one job per element, or a
 /// `String` the task encodes, and only the developer knows which.
-final class JobFieldType extends AnalysisRule {
+final class JobFieldType extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` what is wrong with it.
   static const LintCode code = LintCode(
     'job_field_type',
@@ -87,15 +86,11 @@ final class JobFieldType extends AnalysisRule {
   static const List<String> coreTypes = <String>['int', 'double', 'bool', 'String', 'DateTime', 'Duration'];
 
   /// The rule, as the plugin registers it.
-  JobFieldType()
-    : super(name: 'job_field_type', description: 'Each field of a job is final and of a type the queue stores.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  JobFieldType() : super(code: code, description: 'Each field of a job is final and of a type the queue stores.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// Whether the queue stores a field of [type].
   static bool isStored(DartType type) {
@@ -128,10 +123,8 @@ final class JobFieldType extends AnalysisRule {
 }
 
 /// Reports the fields that break [JobFieldType].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobFieldType rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobFieldType> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 ///
 /// The quick fix changes the type in the contract; the implementation then
 /// returns the `observable()` of its observable or of its preference.
-final class ReadOnlyObservableInContract extends AnalysisRule {
+final class ReadOnlyObservableInContract extends CodeRule {
   /// The diagnostic: `{0}` is the member, `{1}` the contract, `{2}` the
   /// type, `{3}` the type of its values.
   static const LintCode code = LintCode(
@@ -80,16 +79,13 @@ final class ReadOnlyObservableInContract extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ReadOnlyObservableInContract()
     : super(
-        name: 'read_only_observable_in_contract',
+        code: code,
         description: 'A contract exposes an Observable, never an observable or a preference that can be changed.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The writable types named by the contracts of [unit], with the type of
   /// their values, in the order of the file.
@@ -132,10 +128,8 @@ final class WritableType {
 }
 
 /// Reports the types that break [ReadOnlyObservableInContract].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ReadOnlyObservableInContract rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ReadOnlyObservableInContract> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

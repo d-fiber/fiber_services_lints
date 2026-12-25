@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/listener_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -83,7 +82,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// and the other statements together to one method named after the first,
 /// called right after the method where it is called, when it is called at
 /// one place and the statements read no local variable.
-final class ServiceStreamListenerAlone extends AnalysisRule {
+final class ServiceStreamListenerAlone extends CodeRule {
   /// The diagnostic: `{0}` is the method.
   static const LintCode code = LintCode(
     'service_stream_listener_alone',
@@ -95,23 +94,18 @@ final class ServiceStreamListenerAlone extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceStreamListenerAlone()
     : super(
-        name: 'service_stream_listener_alone',
+        code: code,
         description: 'A method of a service that subscribes to a stream holds that subscription alone.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the statements that break [ServiceStreamListenerAlone].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStreamListenerAlone rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStreamListenerAlone> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

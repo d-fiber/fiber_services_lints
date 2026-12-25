@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -66,7 +65,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The quick fix makes a field `final`, and a constructor without a body
 /// `const` once every field is `final`.
-final class EventFieldType extends AnalysisRule {
+final class EventFieldType extends CodeRule {
   /// The diagnostic: `{0}` is the field or the class, `{1}` what is wrong.
   static const LintCode code = LintCode(
     'event_field_type',
@@ -76,14 +75,11 @@ final class EventFieldType extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EventFieldType() : super(name: 'event_field_type', description: 'An event has final fields and a const constructor.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventFieldType() : super(code: code, description: 'An event has final fields and a const constructor.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The fields of [event] that are not `final`, static ones left out.
   static List<VariableDeclaration> mutableFieldsOf(EventDeclaration event) => <VariableDeclaration>[
@@ -98,10 +94,8 @@ final class EventFieldType extends AnalysisRule {
 }
 
 /// Reports the events that break [EventFieldType].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventFieldType rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventFieldType> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

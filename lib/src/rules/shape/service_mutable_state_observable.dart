@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -35,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -75,7 +75,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// left alone, as are the observables and the preferences. A collection
 /// changes in place with `add`, `remove`, `clear`, `[]=` and the like, in
 /// the implementation or in its extensions.
-final class ServiceMutableStateObservable extends AnalysisRule {
+final class ServiceMutableStateObservable extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` the service, `{2}` how it
   /// changes, `{3}` the observable that keeps it.
   static const LintCode code = LintCode(
@@ -112,24 +112,16 @@ final class ServiceMutableStateObservable extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceMutableStateObservable()
-    : super(
-        name: 'service_mutable_state_observable',
-        description: 'A service keeps the state it changes in observables.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service keeps the state it changes in observables.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the fields that break [ServiceMutableStateObservable].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceMutableStateObservable rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceMutableStateObservable> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

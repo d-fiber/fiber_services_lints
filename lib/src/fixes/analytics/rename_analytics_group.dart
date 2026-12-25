@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/service_analytics_group.dart';
 import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dart';
 
@@ -47,7 +47,7 @@ import 'package:fiber_services_lints/src/analysis/layout/class_names_in_file.dar
 /// The getter of the group on `analytika` and the names of its events
 /// follow the tag: the build writes them again, and the uses of the old
 /// getter, such as `analytika.checkout`, are renamed by hand.
-final class RenameAnalyticsGroup extends ResolvedCorrectionProducer {
+final class RenameAnalyticsGroup extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.renameAnalyticsGroup',
@@ -56,16 +56,7 @@ final class RenameAnalyticsGroup extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  RenameAnalyticsGroup({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  RenameAnalyticsGroup({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

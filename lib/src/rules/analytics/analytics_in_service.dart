@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/analytics_groups.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -70,7 +69,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// imports into those of the service, and merging two groups means choosing
 /// one tag, which renames the events of the other. `service_file_order`
 /// reports a group below the contract.
-final class AnalyticsInService extends AnalysisRule {
+final class AnalyticsInService extends CodeRule {
   /// The diagnostic: `{0}` is the group, `{1}` where it is.
   static const LintCode code = LintCode(
     'analytics_in_service',
@@ -83,24 +82,16 @@ final class AnalyticsInService extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   AnalyticsInService()
-    : super(
-        name: 'analytics_in_service',
-        description: 'A group of analytics events is declared in the file of a service.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A group of analytics events is declared in the file of a service.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the groups that break [AnalyticsInService].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final AnalyticsInService rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<AnalyticsInService> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

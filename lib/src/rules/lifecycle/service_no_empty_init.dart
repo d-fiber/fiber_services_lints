@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -58,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The quick fix removes it.
-final class ServiceNoEmptyInit extends AnalysisRule {
+final class ServiceNoEmptyInit extends CodeRule {
   /// The diagnostic: `{0}` is the service.
   static const LintCode code = LintCode(
     'service_no_empty_init',
@@ -68,15 +67,11 @@ final class ServiceNoEmptyInit extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNoEmptyInit()
-    : super(name: 'service_no_empty_init', description: 'A service overrides init() to do something.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceNoEmptyInit() : super(code: code, description: 'A service overrides init() to do something.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The empty `init()` of the services of [unit].
   static List<MethodDeclaration> inUnit(CompilationUnit unit) => <MethodDeclaration>[
@@ -91,10 +86,8 @@ final class ServiceNoEmptyInit extends AnalysisRule {
 }
 
 /// Reports the hooks that break [ServiceNoEmptyInit].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoEmptyInit rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoEmptyInit> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

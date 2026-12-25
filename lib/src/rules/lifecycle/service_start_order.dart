@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -73,7 +72,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// the builder reads it. Only the services the analyzer finds in the
 /// library of the contract are read. There is no quick fix: which order
 /// changes is a choice.
-final class ServiceStartOrder extends AnalysisRule {
+final class ServiceStartOrder extends CodeRule {
   /// The diagnostic: `{0}` is the service, `{1}` its order, `{2}` the
   /// service it needs, `{3}` its order.
   static const LintCode code = LintCode(
@@ -85,22 +84,16 @@ final class ServiceStartOrder extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceStartOrder()
-    : super(name: 'service_start_order', description: 'A service never needs a service created after it.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceStartOrder() : super(code: code, description: 'A service never needs a service created after it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the dependencies that break [ServiceStartOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStartOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStartOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

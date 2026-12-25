@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -35,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -75,7 +75,7 @@ import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart'
 /// A model of `lib/models/` and a type of Dart are left alone. The quick
 /// fix writes `@Event('<the class in snake_case>')` on a class of the
 /// file; moving the controller to `events` stays for the developer.
-final class EventAnnotation extends AnalysisRule {
+final class EventAnnotation extends CodeRule {
   /// The diagnostic: `{0}` is the class, `{1}` its name in snake_case.
   static const LintCode code = LintCode(
     'event_annotation',
@@ -86,15 +86,11 @@ final class EventAnnotation extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EventAnnotation()
-    : super(name: 'event_annotation', description: "An event a service sends is annotated with '@Event'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventAnnotation() : super(code: code, description: "An event a service sends is annotated with '@Event'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// What [type] sends when it is a sink of `dart:async`, such as a
   /// `StreamController` or a `StreamSink`, or null.
@@ -110,10 +106,8 @@ final class EventAnnotation extends AnalysisRule {
 }
 
 /// Reports the events that break [EventAnnotation].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventAnnotation rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventAnnotation> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

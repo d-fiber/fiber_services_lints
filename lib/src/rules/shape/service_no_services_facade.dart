@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -81,7 +81,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: a service that receives another one may close a
 /// cycle that the builder refuses.
-final class ServiceNoServicesFacade extends AnalysisRule {
+final class ServiceNoServicesFacade extends CodeRule {
   /// The diagnostic: `{0}` is what is read, `{1}` what to write instead.
   static const LintCode code = LintCode(
     'service_no_services_facade',
@@ -98,18 +98,15 @@ final class ServiceNoServicesFacade extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceNoServicesFacade()
     : super(
-        name: 'service_no_services_facade',
+        code: code,
         description:
             'A service receives the services it needs in its constructor and never reads Services, except in the '
             'run of a job.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// Whether [element] is `Services` or `FiberServices` of a generated file.
   static bool isFacade(Element? element) =>
@@ -119,10 +116,8 @@ final class ServiceNoServicesFacade extends AnalysisRule {
 }
 
 /// Reports the reads that break [ServiceNoServicesFacade].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoServicesFacade rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoServicesFacade> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// The quick fix of `typed_analytics_only` for what a service writes
 /// through the facade and its `analytika` writes too:
@@ -42,7 +42,7 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 ///
 /// It is offered only where `analytika` is a member, in a service or in its
 /// extension.
-final class UseAnalytikaWriter extends ResolvedCorrectionProducer {
+final class UseAnalytikaWriter extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.useAnalytikaWriter', DartFixKindPriority.standard, "Go through 'analytika'");
 
@@ -50,16 +50,7 @@ final class UseAnalytikaWriter extends ResolvedCorrectionProducer {
   static const List<String> methods = <String>['errorShown', 'retried', 'searched'];
 
   /// The fix for the diagnostic of [context].
-  UseAnalytikaWriter({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  UseAnalytikaWriter({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

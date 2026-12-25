@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -77,7 +77,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// in the file of the service whose work it does, the one it reads with
 /// `context.service`, even though no service adds it. There is no quick
 /// fix: only the developer knows which service it belongs to.
-final class JobInServiceFile extends AnalysisRule {
+final class JobInServiceFile extends CodeRule {
   /// The diagnostic: `{0}` is the job, `{1}` where it is.
   static const LintCode code = LintCode(
     'job_in_service_file',
@@ -87,22 +87,16 @@ final class JobInServiceFile extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  JobInServiceFile()
-    : super(name: 'job_in_service_file', description: 'A job is declared in the file of the service that adds it.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  JobInServiceFile() : super(code: code, description: 'A job is declared in the file of the service that adds it.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the jobs that break [JobInServiceFile].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobInServiceFile rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobInServiceFile> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

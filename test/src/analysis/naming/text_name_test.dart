@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:test/test.dart';
 
 void main() {

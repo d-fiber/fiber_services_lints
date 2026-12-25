@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/retention/retention_option.dart';
 
 /// A warning on a retention longer than 30 days written in the code: the
@@ -61,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/retention/retention_option.dar
 /// `Analytika.initialize`. A value only known when the app runs is left to
 /// the run-time cut. The quick fix removes the argument, so the default of
 /// 30 days applies.
-final class RetentionAtMostThirtyDays extends AnalysisRule {
+final class RetentionAtMostThirtyDays extends CodeRule {
   /// The diagnostic: `{0}` is the parameter, `{1}` its class or method,
   /// `{2}` the longest value.
   static const LintCode code = LintCode(
@@ -74,17 +73,11 @@ final class RetentionAtMostThirtyDays extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   RetentionAtMostThirtyDays()
-    : super(
-        name: 'retention_at_most_thirty_days',
-        description: 'The logs, analytics, measures and crashes are kept 30 days at most.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'The logs, analytics, measures and crashes are kept 30 days at most.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
-    final visitor = _Visitor(this);
+    final visitor = _Visitor(rule: this, context: context);
     registry
       ..addInstanceCreationExpression(this, visitor)
       ..addMethodInvocation(this, visitor);
@@ -92,10 +85,8 @@ final class RetentionAtMostThirtyDays extends AnalysisRule {
 }
 
 /// Reports the arguments that break [RetentionAtMostThirtyDays].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final RetentionAtMostThirtyDays rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<RetentionAtMostThirtyDays> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) =>

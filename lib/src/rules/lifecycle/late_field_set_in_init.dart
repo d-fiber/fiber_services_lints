@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/hook_body.dart';
 import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -75,7 +74,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// of the service that `init()` calls. A `late` field given a value where it
 /// is declared, `late final x = ...`, is set on its first read and is not
 /// reported.
-final class LateFieldSetInInit extends AnalysisRule {
+final class LateFieldSetInInit extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` the service.
   static const LintCode code = LintCode(
     'late_field_set_in_init',
@@ -88,22 +87,16 @@ final class LateFieldSetInInit extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  LateFieldSetInInit()
-    : super(name: 'late_field_set_in_init', description: 'A late field of a service is set in its init().');
-
-  @override
-  LintCode get diagnosticCode => code;
+  LateFieldSetInInit() : super(code: code, description: 'A late field of a service is set in its init().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the fields that break [LateFieldSetInInit].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final LateFieldSetInInit rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<LateFieldSetInInit> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/layout/top_level_uses.dart';
 
 /// The quick fix of `service_private_constants` and
@@ -53,7 +53,7 @@ import 'package:fiber_services_lints/src/analysis/layout/top_level_uses.dart';
 /// It is offered on the declaration only, and not when the new name is
 /// taken in the library, nor in a library of several files, whose other
 /// parts it does not rename.
-final class ToggleTopLevelPrivacy extends ResolvedCorrectionProducer {
+final class ToggleTopLevelPrivacy extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.toggleTopLevelPrivacy',
@@ -64,13 +64,7 @@ final class ToggleTopLevelPrivacy extends ResolvedCorrectionProducer {
   String _name = '';
 
   /// The fix for the diagnostic of [context].
-  ToggleTopLevelPrivacy({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  ToggleTopLevelPrivacy({required super.context}) : super(fixKind: kind);
 
   @override
   List<String> get fixArguments => <String>[_name];

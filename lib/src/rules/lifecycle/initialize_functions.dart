@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -35,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
@@ -70,7 +70,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// file, each one awaited. The file holds them, its imports, and the
 /// private `final` preferences they read. There
 /// is no quick fix.
-final class InitializeFunctions extends AnalysisRule {
+final class InitializeFunctions extends CodeRule {
   /// The path of the file of the functions, from `lib/`.
   static const String file = 'init.dart';
 
@@ -85,23 +85,18 @@ final class InitializeFunctions extends AnalysisRule {
   /// The rule, as the plugin registers it.
   InitializeFunctions()
     : super(
-        name: 'initialize_functions',
+        code: code,
         description: "The @Initialize() functions are public functions of 'lib/init.dart' without parameter.",
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the declarations that break [InitializeFunctions].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final InitializeFunctions rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<InitializeFunctions> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

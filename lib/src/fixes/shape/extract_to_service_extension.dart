@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
@@ -35,6 +34,7 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/extraction.dart';
 import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -66,7 +66,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// local variable, the value the work reads moves alone:
 /// `if (_isSyncing.value) return;` becomes `if (readIsSyncing()) return;`.
 /// The fix writes nothing for a `throw`, nor for a value that is written to.
-final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
+final class ExtractToServiceExtension extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.extractToServiceExtension',
@@ -75,13 +75,7 @@ final class ExtractToServiceExtension extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  ExtractToServiceExtension({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  ExtractToServiceExtension({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

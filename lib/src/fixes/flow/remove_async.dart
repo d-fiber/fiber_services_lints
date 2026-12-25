@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
 
 /// The quick fix of `service_async_needs_await`: removes `async` from a
@@ -49,18 +49,12 @@ import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.da
 /// A method whose body does something else, or returns a value that is not
 /// a `Future`, is left as it is: making it synchronous changes what it
 /// returns, which its callers decide.
-final class RemoveAsync extends ResolvedCorrectionProducer {
+final class RemoveAsync extends AcrossFilesFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.removeAsync', DartFixKindPriority.standard, "Remove 'async'");
 
   /// The fix for the diagnostic of [context].
-  RemoveAsync({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.acrossFiles;
-
-  @override
-  FixKind get fixKind => kind;
+  RemoveAsync({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

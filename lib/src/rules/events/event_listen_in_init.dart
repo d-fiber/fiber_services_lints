@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -74,7 +74,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// A lazy service has no `init()`, and a job or a function is no service:
 /// neither listens. A listener that must ignore the events for a while
 /// tests its state in its handler. There is no quick fix.
-final class EventListenInInit extends AnalysisRule {
+final class EventListenInInit extends CodeRule {
   /// The diagnostic: `{0}` is where the listen is.
   static const LintCode code = LintCode(
     'event_listen_in_init',
@@ -87,22 +87,16 @@ final class EventListenInInit extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  EventListenInInit()
-    : super(name: 'event_listen_in_init', description: 'A service listens to an event once, from its init().');
-
-  @override
-  LintCode get diagnosticCode => code;
+  EventListenInInit() : super(code: code, description: 'A service listens to an event once, from its init().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the listens that break [EventListenInInit].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final EventListenInInit rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<EventListenInInit> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

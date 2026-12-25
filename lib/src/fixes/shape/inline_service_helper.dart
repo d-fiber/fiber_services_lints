@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/inline_helper.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
@@ -40,21 +40,12 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// where it is called, its parameters replaced by their arguments, then
 /// deletes the helper, with its comment, and the extension when the helper
 /// was its only member.
-final class InlineServiceHelper extends ResolvedCorrectionProducer {
+final class InlineServiceHelper extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.inlineServiceHelper', DartFixKindPriority.standard, 'Call it directly');
 
   /// The fix for the diagnostic of [context].
-  InlineServiceHelper({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  InlineServiceHelper({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

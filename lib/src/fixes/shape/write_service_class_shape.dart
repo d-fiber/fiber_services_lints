@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_class_shape.dart';
 
@@ -41,21 +41,12 @@ import 'package:fiber_services_lints/src/rules/shape/service_class_shape.dart';
 /// `class` of an implementation, and `abstract interface` before the one
 /// of a contract, in place of the modifiers it had. A body stays where it
 /// is, for the developer to move.
-final class WriteServiceClassShape extends ResolvedCorrectionProducer {
+final class WriteServiceClassShape extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeServiceClassShape', DartFixKindPriority.standard, 'Write the modifiers');
 
   /// The fix for the diagnostic of [context].
-  WriteServiceClassShape({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  WriteServiceClassShape({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

@@ -27,14 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
 /// A warning on the `name` of a `@Service` that the build would refuse:
@@ -57,7 +55,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 ///
 /// The quick fix writes the name in snake_case. The getter stays the same,
 /// `Services.settings.sharedPrefs`.
-final class ServiceNameFormat extends AnalysisRule {
+final class ServiceNameFormat extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what is wrong with it, `{2}`
   /// the name to write instead.
   static const LintCode code = LintCode(
@@ -69,11 +67,7 @@ final class ServiceNameFormat extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNameFormat()
-    : super(name: 'service_name_format', description: 'The name of a @Service is in snake_case and gives its getter.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceNameFormat() : super(code: code, description: 'The name of a @Service is in snake_case and gives its getter.');
 
   /// The literal that names the service in [meta], `null` when [meta] is
   /// not a `@Service` or does not write its name as a plain string.
@@ -92,14 +86,12 @@ final class ServiceNameFormat extends AnalysisRule {
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addAnnotation(this, _Visitor(this));
+      registry.addAnnotation(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [ServiceNameFormat].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNameFormat rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNameFormat> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitAnnotation(Annotation node) {

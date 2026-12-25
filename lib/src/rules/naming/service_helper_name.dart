@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/helper_name.dart';
 import 'package:fiber_services_lints/src/analysis/services/inline_helper.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -76,7 +75,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `markBusy() => _isBusy.set(true)`, names its helper freely. A helper
 /// that `service_helper_inline` reports is not named: it goes. The quick
 /// fix renames the helper and its calls in the file.
-final class ServiceHelperName extends AnalysisRule {
+final class ServiceHelperName extends CodeRule {
   /// The diagnostic: `{0}` is the helper, `{1}` what it does, `{2}` its
   /// name.
   static const LintCode code = LintCode(
@@ -88,13 +87,7 @@ final class ServiceHelperName extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceHelperName()
-    : super(
-        name: 'service_helper_name',
-        description: 'A helper whose body is one named step takes the name of that step.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A helper whose body is one named step takes the name of that step.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -102,11 +95,8 @@ final class ServiceHelperName extends AnalysisRule {
 }
 
 /// Reports the helpers that break [ServiceHelperName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceHelperName rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ServiceHelperName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

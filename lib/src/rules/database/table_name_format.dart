@@ -27,14 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/database/database_name.dart';
-import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
 
 /// A warning on the name of a `@Table`, a `@DatabaseView` or a
 /// `@ColumnName` that is not in snake_case: the build of fiber_database
@@ -59,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
 /// devices may already hold, it also keeps the old name in
 /// `renamedFrom:` or `@RenamedFrom`, so the next version renames them and
 /// keeps their rows.
-final class TableNameFormat extends AnalysisRule {
+final class TableNameFormat extends CodeRule {
   /// The diagnostic: `{0}` is what the name names, `{1}` the name, `{2}`
   /// what is wrong with it, `{3}` the name to write instead.
   static const LintCode code = LintCode(
@@ -72,24 +70,16 @@ final class TableNameFormat extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   TableNameFormat()
-    : super(
-        name: 'table_name_format',
-        description: 'The names of the tables, the views and the columns are in snake_case.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'The names of the tables, the views and the columns are in snake_case.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addAnnotation(this, _Visitor(this));
+      registry.addAnnotation(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [TableNameFormat].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final TableNameFormat rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<TableNameFormat> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitAnnotation(Annotation node) {

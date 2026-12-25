@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/inline_helper.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -95,7 +94,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// statements, or called twice, stays too. The quick fix writes the call in
 /// place of the helper, its parameters replaced by their arguments, and
 /// deletes the helper.
-final class ServiceHelperInline extends AnalysisRule {
+final class ServiceHelperInline extends CodeRule {
   /// The diagnostic: `{0}` is the helper.
   static const LintCode code = LintCode(
     'service_helper_inline',
@@ -106,24 +105,16 @@ final class ServiceHelperInline extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceHelperInline()
-    : super(
-        name: 'service_helper_inline',
-        description: 'A helper that only makes one call, called once, is written where it is called.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A helper that only makes one call, called once, is written where it is called.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the helpers that break [ServiceHelperInline].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceHelperInline rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceHelperInline> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

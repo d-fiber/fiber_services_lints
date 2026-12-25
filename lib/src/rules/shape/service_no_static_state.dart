@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The implementation and the extensions on it are read.
-final class ServiceNoStaticState extends AnalysisRule {
+final class ServiceNoStaticState extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` the service, `{2}` what it
   /// is.
   static const LintCode code = LintCode(
@@ -78,22 +77,16 @@ final class ServiceNoStaticState extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNoStaticState()
-    : super(name: 'service_no_static_state', description: 'A static field of a service is a private const.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceNoStaticState() : super(code: code, description: 'A static field of a service is a private const.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the fields that break [ServiceNoStaticState].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoStaticState rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoStaticState> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

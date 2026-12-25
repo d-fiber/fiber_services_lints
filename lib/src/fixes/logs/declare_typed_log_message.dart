@@ -29,7 +29,6 @@
 
 import 'dart:math';
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
@@ -40,8 +39,8 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/logs/log_groups.dart';
-import 'package:fiber_services_lints/src/analysis/logs/raw_log_call.dart';
 import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
@@ -74,7 +73,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
 /// that nothing else reads is removed with it. Without a group, the fix
 /// writes one before the contract, named after the service, with its
 /// `part`. `dart run fiber_services:build` then writes the message.
-final class DeclareTypedLogMessage extends ResolvedCorrectionProducer {
+final class DeclareTypedLogMessage extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.declareTypedLogMessage',
@@ -89,18 +88,12 @@ final class DeclareTypedLogMessage extends ResolvedCorrectionProducer {
   static const List<String> _articles = <String>['a', 'an', 'the'];
 
   /// The fix for the diagnostic of [context].
-  DeclareTypedLogMessage({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  DeclareTypedLogMessage({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {
     final invocation = node.thisOrAncestorOfType<MethodInvocation>();
-    final call = invocation == null ? null : RawLogCall.of(invocation);
+    final call = invocation == null ? null : RawLogCall.of(invocation, isUnresolvedStaticKept: true);
     final annotation = call?.annotation;
     if (invocation == null || call == null || annotation == null) return;
     final receiver = call.isStatic ? _logOf(invocation) : invocation.target?.toSource();

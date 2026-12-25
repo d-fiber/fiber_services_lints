@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -60,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// There is no quick fix: an event of another file is sent by its own
 /// service.
-final class TypedEventsOnly extends AnalysisRule {
+final class TypedEventsOnly extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what it is.
   static const LintCode code = LintCode(
     'typed_events_only',
@@ -78,15 +78,11 @@ final class TypedEventsOnly extends AnalysisRule {
   static const String eventHub = 'EventHub';
 
   /// The rule, as the plugin registers it.
-  TypedEventsOnly()
-    : super(name: 'typed_events_only', description: "A service reaches the events through 'events' only.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  TypedEventsOnly() : super(code: code, description: "A service reaches the events through 'events' only.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// What [element] is when a service may not name it, or null.
   static String? issueOf(Element? element) {
@@ -99,10 +95,8 @@ final class TypedEventsOnly extends AnalysisRule {
 }
 
 /// Reports the names that break [TypedEventsOnly].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final TypedEventsOnly rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<TypedEventsOnly> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

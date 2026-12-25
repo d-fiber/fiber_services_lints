@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/layout/declaration_move.dart';
 import 'package:fiber_services_lints/src/analysis/layout/service_file_layout.dart';
 
@@ -39,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/layout/service_file_layout.dar
 /// comments and annotations, above the first declaration written before it
 /// that comes after it, such as a constant above the log messages or the
 /// contract above its implementation.
-final class MoveUpInServiceFile extends ResolvedCorrectionProducer {
+final class MoveUpInServiceFile extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.moveUpInServiceFile',
@@ -48,13 +48,7 @@ final class MoveUpInServiceFile extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  MoveUpInServiceFile({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  MoveUpInServiceFile({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

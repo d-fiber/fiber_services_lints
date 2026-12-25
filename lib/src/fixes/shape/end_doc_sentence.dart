@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 
 /// The quick fix of `service_doc_sentence`: ends the last sentence of the
@@ -39,7 +39,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 /// ```dart
 /// /// When [position] was reported // becomes: When [position] was reported.
 /// ```
-final class EndDocSentence extends ResolvedCorrectionProducer {
+final class EndDocSentence extends AcrossFilesFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.endDocSentence',
@@ -48,13 +48,7 @@ final class EndDocSentence extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  EndDocSentence({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.acrossFiles;
-
-  @override
-  FixKind get fixKind => kind;
+  EndDocSentence({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

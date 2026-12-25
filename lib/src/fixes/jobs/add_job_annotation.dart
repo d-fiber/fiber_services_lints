@@ -27,32 +27,23 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/naming/snake_case.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 
 /// The quick fix of `job_annotation`: writes `@Job('<the class in
 /// snake_case>')` above the job, below its comment and its other
 /// annotations.
-final class AddJobAnnotation extends ResolvedCorrectionProducer {
+final class AddJobAnnotation extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.addJobAnnotation', DartFixKindPriority.standard, "Add '@Job'");
 
   /// The fix for the diagnostic of [context].
-  AddJobAnnotation({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  AddJobAnnotation({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

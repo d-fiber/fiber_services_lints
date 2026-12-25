@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/dependency_order.dart';
 import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -74,7 +73,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// parameters changes nothing at run time. The positional and the named
 /// parameters are sorted apart. The quick fix sorts the fields and the
 /// parameters, with their comments.
-final class ServiceDependencyOrder extends AnalysisRule {
+final class ServiceDependencyOrder extends CodeRule {
   /// The diagnostic: `{0}` is the dependency, `{1}` its type, `{2}` the
   /// dependency it goes above, `{3}` the type of that one.
   static const LintCode code = LintCode(
@@ -88,25 +87,20 @@ final class ServiceDependencyOrder extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceDependencyOrder()
     : super(
-        name: 'service_dependency_order',
+        code: code,
         description:
             'A service sorts the fields its constructor sets, and the parameters that set them, by the name of '
             'their type.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the dependencies that break [ServiceDependencyOrder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceDependencyOrder rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceDependencyOrder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

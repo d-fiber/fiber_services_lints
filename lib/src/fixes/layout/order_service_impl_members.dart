@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/layout/member_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -42,7 +42,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// constructors, its other fields, the members of its contract in the order
 /// of the contract, its helpers, and the hooks of `ServiceImpl`, each group
 /// in the order it was written, with their comments.
-final class OrderServiceImplMembers extends ResolvedCorrectionProducer {
+final class OrderServiceImplMembers extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.orderServiceImplMembers',
@@ -51,13 +51,7 @@ final class OrderServiceImplMembers extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  OrderServiceImplMembers({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  OrderServiceImplMembers({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

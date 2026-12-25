@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
@@ -73,7 +72,7 @@ import 'package:fiber_services_lints/src/analysis/services/stream_listen.dart';
 /// the state of the service is private too, `_isSyncing`, and a field that
 /// keeps a subscription is left to `service_stream_subscription_field`.
 /// `fields_first` reports a constructor written above the fields.
-final class PrivateServiceDependencies extends AnalysisRule {
+final class PrivateServiceDependencies extends CodeRule {
   /// The diagnostic: `{0}` is the field or the parameter, `{1}` the service,
   /// `{2}` what it is, `{3}` how to fix it.
   static const LintCode code = LintCode(
@@ -85,24 +84,16 @@ final class PrivateServiceDependencies extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   PrivateServiceDependencies()
-    : super(
-        name: 'private_service_dependencies',
-        description: 'A service keeps its dependencies in private fields that its constructor sets.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A service keeps its dependencies in private fields that its constructor sets.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the fields and parameters that break [PrivateServiceDependencies].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PrivateServiceDependencies rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<PrivateServiceDependencies> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

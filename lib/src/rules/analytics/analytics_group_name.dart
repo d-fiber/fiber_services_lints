@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/analytics/service_analytics_group.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
@@ -64,7 +63,7 @@ import 'package:fiber_services_lints/src/rules/logs/log_group_name.dart';
 /// The diagnostic goes on the name of the group, or on its tag when only
 /// the tag differs. A tag that is not a plain string is left alone. The
 /// name of each event follows the tag: a new tag renames the events.
-final class AnalyticsGroupName extends AnalysisRule {
+final class AnalyticsGroupName extends CodeRule {
   /// The diagnostic: `{0}` is the group, `{1}` the service, `{2}` the name,
   /// `{3}` the tag, `{4}` the getter of the group on `analytika`.
   static const LintCode code = LintCode(
@@ -79,23 +78,18 @@ final class AnalyticsGroupName extends AnalysisRule {
   /// The rule, as the plugin registers it.
   AnalyticsGroupName()
     : super(
-        name: 'analytics_group_name',
+        code: code,
         description: 'The group of analytics events of a service is named after it, and so is its tag.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the group that breaks [AnalyticsGroupName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final AnalyticsGroupName rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<AnalyticsGroupName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

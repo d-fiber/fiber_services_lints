@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
@@ -102,7 +101,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// The quick fix moves the statement into a new method of the extension,
 /// named after what it does, `openDatabase`, `logLoaded`, `closeTasks`, or
 /// `listenToNetwork` for a subscription, and calls it in its place.
-final class ServiceOverridesCallExtension extends AnalysisRule {
+final class ServiceOverridesCallExtension extends CodeRule {
   /// The diagnostic: `{0}` is the override, `{1}` what it uses, such as
   /// `the field '_database'`.
   static const LintCode code = LintCode(
@@ -115,24 +114,16 @@ final class ServiceOverridesCallExtension extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   ServiceOverridesCallExtension()
-    : super(
-        name: 'service_overrides_call_extension',
-        description: 'An override of a service only calls the methods of its extension.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'An override of a service only calls the methods of its extension.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the work that breaks [ServiceOverridesCallExtension].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceOverridesCallExtension rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceOverridesCallExtension> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

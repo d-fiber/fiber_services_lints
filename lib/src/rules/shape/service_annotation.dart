@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -57,7 +56,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `@Service()`; add `isInternal: true`, `isLazy: true` or an `order` after. A
 /// class annotated with `@Service()` that does not extend `ServiceImpl` is
 /// reported by `service_impl_contract`.
-final class ServiceAnnotation extends AnalysisRule {
+final class ServiceAnnotation extends CodeRule {
   /// The diagnostic: `{0}` is the class.
   static const LintCode code = LintCode(
     'service_annotation',
@@ -67,21 +66,16 @@ final class ServiceAnnotation extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ServiceAnnotation() : super(name: 'service_annotation', description: "A service is annotated with '@Service()'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  ServiceAnnotation() : super(code: code, description: "A service is annotated with '@Service()'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the classes that break [ServiceAnnotation].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceAnnotation rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceAnnotation> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

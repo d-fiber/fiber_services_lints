@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.dart';
 
 /// The quick fix of `barrel_exports_contracts`: shows only the contracts of
@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/rules/shape/barrel_exports_contracts.da
 /// ```
 ///
 /// An export of a model that is a table or a preference is left to you.
-final class ExportOnlyContracts extends ResolvedCorrectionProducer {
+final class ExportOnlyContracts extends AcrossFilesFix {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.exportOnlyContracts',
@@ -54,13 +54,7 @@ final class ExportOnlyContracts extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  ExportOnlyContracts({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.acrossFiles;
-
-  @override
-  FixKind get fixKind => kind;
+  ExportOnlyContracts({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

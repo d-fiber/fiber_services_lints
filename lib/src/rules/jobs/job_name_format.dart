@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -57,7 +56,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The rule sees one file at a time: the build refuses two jobs of one name
 /// in two files. There is no quick fix: a name already shipped stays.
-final class JobNameFormat extends AnalysisRule {
+final class JobNameFormat extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what is wrong with it.
   static const LintCode code = LintCode(
     'job_name_format',
@@ -71,21 +70,16 @@ final class JobNameFormat extends AnalysisRule {
   static final RegExp format = RegExp(r'^[a-z][a-z0-9_]*$');
 
   /// The rule, as the plugin registers it.
-  JobNameFormat() : super(name: 'job_name_format', description: 'A job name is in snake_case and unique in the app.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  JobNameFormat() : super(code: code, description: 'A job name is in snake_case and unique in the app.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the names that break [JobNameFormat].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final JobNameFormat rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<JobNameFormat> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

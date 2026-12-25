@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/listen_to_method.dart';
 import 'package:fiber_services_lints/src/analysis/services/resubscription.dart';
@@ -91,7 +90,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// an arrow. The quick fix moves the two statements from the caller into
 /// the `listenTo`, writes them there when they are missing, or removes them
 /// from a `listenTo` that runs once.
-final class ServiceStreamResubscribe extends AnalysisRule {
+final class ServiceStreamResubscribe extends CodeRule {
   /// The diagnostic: `{0}` is the field of the nested subscription.
   static const LintCode code = LintCode(
     'service_stream_resubscribe',
@@ -133,23 +132,18 @@ final class ServiceStreamResubscribe extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceStreamResubscribe()
     : super(
-        name: 'service_stream_resubscribe',
+        code: code,
         description: 'A subscription nested in a handler cancels the previous one before it subscribes again.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the subscriptions that break [ServiceStreamResubscribe].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceStreamResubscribe rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceStreamResubscribe> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

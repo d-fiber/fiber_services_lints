@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
@@ -76,7 +75,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 ///   which only other services read, never a screen.
 ///
 /// Methods, which the app calls when it needs an answer, are not read.
-final class ContractObservableState extends AnalysisRule {
+final class ContractObservableState extends CodeRule {
   /// The diagnostic: `{0}` is the getter, `{1}` the contract, `{2}` its
   /// type, `{3}` the observable that keeps it.
   static const LintCode code = LintCode(
@@ -87,22 +86,16 @@ final class ContractObservableState extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  ContractObservableState()
-    : super(name: 'contract_observable_state', description: 'A contract gives its state as an observable.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ContractObservableState() : super(code: code, description: 'A contract gives its state as an observable.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the getters that break [ContractObservableState].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ContractObservableState rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ContractObservableState> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

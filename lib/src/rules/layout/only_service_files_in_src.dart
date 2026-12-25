@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -69,7 +68,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `model_in_models_folder`, which reports each of them, and the generated
 /// files, `lib/gen/`, `lib/models/` and the files at the root of `lib/` are
 /// not read. There is no quick fix, since the file has to be deleted.
-final class OnlyServiceFilesInSrc extends AnalysisRule {
+final class OnlyServiceFilesInSrc extends CodeRule {
   /// The diagnostic: `{0}` is the name of the file.
   static const LintCode code = LintCode(
     'only_service_files_in_src',
@@ -81,22 +80,16 @@ final class OnlyServiceFilesInSrc extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  OnlyServiceFilesInSrc()
-    : super(name: 'only_service_files_in_src', description: "'lib/src/' holds the files of the services only.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  OnlyServiceFilesInSrc() : super(code: code, description: "'lib/src/' holds the files of the services only.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
 /// Reports the files that break [OnlyServiceFilesInSrc].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final OnlyServiceFilesInSrc rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<OnlyServiceFilesInSrc> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

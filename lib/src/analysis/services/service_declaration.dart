@@ -31,7 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services_lints/src/analysis/naming/text_name.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// A class of a file that the builder of `fiber_services` creates: one
 /// annotated with `@Service()`, or one that extends or implements

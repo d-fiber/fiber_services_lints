@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/package_barrel.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -62,7 +61,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A contract with no member is left to `empty_contract_internal`, and a
 /// package without a library named after it is left alone. The quick fix
 /// writes the export in the library.
-final class ContractExported extends AnalysisRule {
+final class ContractExported extends CodeRule {
   /// The diagnostic: `{0}` is the contract, `{1}` the library.
   static const LintCode code = LintCode(
     'contract_exported',
@@ -74,12 +73,9 @@ final class ContractExported extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ContractExported()
     : super(
-        name: 'contract_exported',
+        code: code,
         description: 'The library of the package exports the contract of every service that is not internal.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -100,11 +96,8 @@ final class ContractExported extends AnalysisRule {
 }
 
 /// Reports the contracts that break [ContractExported].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ContractExported rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ContractExported> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

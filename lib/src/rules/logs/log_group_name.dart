@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/logs/service_log_group.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
@@ -62,7 +61,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// The diagnostic goes on the name of the group, or on its tag when only
 /// the tag differs. A tag that is not a plain string is left alone.
-final class LogGroupName extends AnalysisRule {
+final class LogGroupName extends CodeRule {
   /// The diagnostic: `{0}` is the group, `{1}` the service, `{2}` the name,
   /// `{3}` the tag, `{4}` the getter of the group on `log`.
   static const LintCode code = LintCode(
@@ -76,17 +75,11 @@ final class LogGroupName extends AnalysisRule {
 
   /// The rule, as the plugin registers it.
   LogGroupName()
-    : super(
-        name: 'log_group_name',
-        description: 'The group of log messages of a service is named after it, and so is its tag.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'The group of log messages of a service is named after it, and so is its tag.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The getter the log builder gives a group of [tag]: [tag] in
   /// lowerCamelCase, so `launch_counter` gives `launchCounter`.
@@ -99,10 +92,8 @@ final class LogGroupName extends AnalysisRule {
 }
 
 /// Reports the group that breaks [LogGroupName].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final LogGroupName rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<LogGroupName> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

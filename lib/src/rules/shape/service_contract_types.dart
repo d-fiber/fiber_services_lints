@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/contract_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/event_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -71,7 +70,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// as `Observable` or `Money`, the other contracts of the package, and the
 /// models of its `lib/models/`. Every type is checked, those in the type
 /// arguments and the function types included.
-final class ServiceContractTypes extends AnalysisRule {
+final class ServiceContractTypes extends CodeRule {
   /// The diagnostic: `{0}` is the member, `{1}` the contract, `{2}` the type,
   /// `{3}` what the type is.
   static const LintCode code = LintCode(
@@ -87,16 +86,13 @@ final class ServiceContractTypes extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceContractTypes()
     : super(
-        name: 'service_contract_types',
+        code: code,
         description: 'A contract exposes only models, contracts, and the types of Dart and of other packages.',
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// What [element], named by a contract of [source], is when the contract
   /// may not expose it, or null when it may.
@@ -127,10 +123,8 @@ final class ServiceContractTypes extends AnalysisRule {
 }
 
 /// Reports the types that break [ServiceContractTypes].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceContractTypes rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceContractTypes> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

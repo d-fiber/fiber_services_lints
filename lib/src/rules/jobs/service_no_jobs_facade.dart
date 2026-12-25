@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/job_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -68,7 +68,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// built in place, its `after` and `runAt` kept. A periodic job, or a job of
 /// another file, is left to the developer: the queue adds the first, and
 /// the service of the other file adds the second.
-final class ServiceNoJobsFacade extends AnalysisRule {
+final class ServiceNoJobsFacade extends CodeRule {
   /// The diagnostic: `{0}` is the call, `{1}` what to write instead.
   static const LintCode code = LintCode(
     'service_no_jobs_facade',
@@ -80,16 +80,13 @@ final class ServiceNoJobsFacade extends AnalysisRule {
   /// The rule, as the plugin registers it.
   ServiceNoJobsFacade()
     : super(
-        name: 'service_no_jobs_facade',
+        code: code,
         description: "A service adds, reads and changes the jobs through its 'jobs' getter, never through 'Jobs'.",
       );
 
   @override
-  LintCode get diagnosticCode => code;
-
-  @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
-      registry.addCompilationUnit(this, _Visitor(this));
+      registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// Whether [element] is the static `Jobs` of fiber_services.
   static bool isJobsFacade(Element? element) =>
@@ -156,10 +153,8 @@ final class ServiceNoJobsFacade extends AnalysisRule {
 }
 
 /// Reports the uses that break [ServiceNoJobsFacade].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ServiceNoJobsFacade rule;
-
-  _Visitor(this.rule);
+final class _Visitor extends RuleVisitor<ServiceNoJobsFacade> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {

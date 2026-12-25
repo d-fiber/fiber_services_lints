@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/package_barrel.dart';
 import 'package:fiber_services_lints/src/rules/shape/contract_exported.dart';
 
@@ -46,18 +46,12 @@ import 'package:fiber_services_lints/src/rules/shape/contract_exported.dart';
 /// When the file is already exported with `show`, the contract is added to
 /// it; otherwise the export is written among the others, in the order of
 /// their URIs.
-final class ExportContract extends ResolvedCorrectionProducer {
+final class ExportContract extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.exportContract', DartFixKindPriority.standard, 'Export the contract');
 
   /// The fix for the diagnostic of [context].
-  ExportContract({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
-
-  @override
-  FixKind get fixKind => kind;
+  ExportContract({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

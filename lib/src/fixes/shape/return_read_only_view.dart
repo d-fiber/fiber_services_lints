@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_service.dart';
 
 /// The quick fix of `read_only_observable_from_service`: returns the
@@ -40,18 +40,12 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_s
 /// ```dart
 /// Observable<bool> get showDone => _showDone; // becomes _showDone.observable()
 /// ```
-final class ReturnReadOnlyView extends ResolvedCorrectionProducer {
+final class ReturnReadOnlyView extends AcrossFilesFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.returnReadOnlyView', DartFixKindPriority.standard, "Return 'observable()'");
 
   /// The fix for the diagnostic of [context].
-  ReturnReadOnlyView({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.acrossFiles;
-
-  @override
-  FixKind get fixKind => kind;
+  ReturnReadOnlyView({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

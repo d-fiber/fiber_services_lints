@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/preference_keys.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
@@ -65,7 +65,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_types.dart';
 /// writes a literal key in snake_case, unless another preference already
 /// has that key. Changing a key loses the value kept under the old one on
 /// each device: choose the key before a version ships.
-final class PreferenceKey extends AnalysisRule {
+final class PreferenceKey extends CodeRule {
   /// The diagnostic: `{0}` is what is wrong and what to write.
   static const LintCode code = LintCode(
     'preference_key',
@@ -77,11 +77,7 @@ final class PreferenceKey extends AnalysisRule {
   );
 
   /// The rule, as the plugin registers it.
-  PreferenceKey()
-    : super(name: 'preference_key', description: 'The key of a preference is a unique snake_case string literal.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  PreferenceKey() : super(code: code, description: 'The key of a preference is a unique snake_case string literal.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -109,11 +105,8 @@ final class PreferenceKey extends AnalysisRule {
 }
 
 /// Reports the keys that break [PreferenceKey].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PreferenceKey rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<PreferenceKey> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
