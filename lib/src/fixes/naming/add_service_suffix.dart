@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_names.dart';
@@ -39,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/uses/class_names_in_file.dart'
 /// the class and to its uses in the same file, such as
 /// `implements Clock` or `final Clock _clock`. A use in another file is
 /// renamed by hand.
-final class AddServiceSuffix extends AutomaticFix {
+final class AddServiceSuffix extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.addServiceSuffix', DartFixKindPriority.standard, "Add 'Service' to the name");
 
@@ -47,14 +46,12 @@ final class AddServiceSuffix extends AutomaticFix {
   AddServiceSuffix({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-    if (declaration == null) return;
-    final ranges = ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration);
-    await builder.addDartFileEdit(file, (builder) {
-      for (final range in ranges) {
-        builder.addSimpleInsertion(range.end, ServiceNames.suffix);
-      }
-    });
+    if (declaration == null) return const <TextEdit>[];
+    return <TextEdit>[
+      for (final range in ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration))
+        Insertion(offset: range.end, text: ServiceNames.suffix),
+    ];
   }
 }

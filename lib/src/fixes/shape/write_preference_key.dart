@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/preferences/preference_keys.dart';
@@ -39,7 +38,7 @@ import 'package:fiber_services_lints/src/rules/shape/preference_key.dart';
 /// The quick fix of `preference_key`: writes a literal key in snake_case,
 /// `'auto_sync'` for `'autoSync'`, unless a preference of the package
 /// already has that key.
-final class WritePreferenceKey extends AutomaticFix {
+final class WritePreferenceKey extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.writePreferenceKey',
@@ -51,17 +50,16 @@ final class WritePreferenceKey extends AutomaticFix {
   WritePreferenceKey({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final key = node;
-    if (key is! SimpleStringLiteral || PreferenceKeys.form.hasMatch(key.value)) return;
+    if (key is! SimpleStringLiteral || PreferenceKeys.form.hasMatch(key.value)) return const <TextEdit>[];
     final snake = PreferenceKeys.snakeCaseOf(key.value);
-    if (snake == null || RegExp("['\"]${RegExp.escape(snake)}['\"]").hasMatch(unitResult.content)) return;
+    if (snake == null || RegExp("['\"]${RegExp.escape(snake)}['\"]").hasMatch(unitResult.content)) {
+      return const <TextEdit>[];
+    }
     final lib = PreferenceKey.libOf(unitResult.session.resourceProvider.getFile(file));
-    if (lib != null && PreferenceKeys.inFolder(lib).declarationsOf(snake).isNotEmpty) return;
+    if (lib != null && PreferenceKeys.inFolder(lib).declarationsOf(snake).isNotEmpty) return const <TextEdit>[];
     final quote = key.isSingleQuoted ? "'" : '"';
-    await builder.addDartFileEdit(
-      file,
-      (builder) => builder.addSimpleReplacement(SourceRange(key.offset, key.length), '$quote$snake$quote'),
-    );
+    return <TextEdit>[Replacement(range: SourceRange(key.offset, key.length), text: '$quote$snake$quote')];
   }
 }

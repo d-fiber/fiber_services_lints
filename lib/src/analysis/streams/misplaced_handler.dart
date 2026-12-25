@@ -28,12 +28,12 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/streams/handler_size.dart';
 import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
+import 'package:fiber_services_lints/src/analysis/uses/element_references.dart';
 
 /// The handler of a subscription written in the wrong place, as
 /// `service_stream_listener_handler` reads it: a complex function written
@@ -75,33 +75,16 @@ final class MisplacedHandler {
       };
       if (element is! MethodElement || !extension.isMember(element)) continue;
       final method = methods.where((entry) => entry.declaredFragment?.element == element).firstOrNull;
-      if (method == null || method.isGetter || method.isSetter || _usesOf(unit: unit, element: element) != 1) continue;
+      if (method == null ||
+          method.isGetter ||
+          method.isSetter ||
+          ElementReferences.of(root: unit, element: element).length != 1)
+        continue;
       final size = HandlerSize.of(method.body);
       if (size.isSimple) {
         misplaced.add(MisplacedHandler._(listen: listen, handler: handler!, method: method, size: size));
       }
     }
     return misplaced;
-  }
-
-  static int _usesOf({required CompilationUnit unit, required Element element}) {
-    final counter = _Uses(element);
-    unit.accept(counter);
-    return counter.count;
-  }
-}
-
-/// Counts the uses of a method in a file.
-final class _Uses extends RecursiveAstVisitor<void> {
-  final Element target;
-  int count = 0;
-
-  _Uses(this.target);
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (!node.inDeclarationContext() && node.element == target) {
-      count++;
-    }
   }
 }
