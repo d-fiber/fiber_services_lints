@@ -30,11 +30,9 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/database/database_name.dart';
-import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 
 /// The quick fix of `table_name_format`: writes the name in snake_case.
 ///
@@ -53,7 +51,7 @@ import 'package:fiber_services_lints/src/analysis/text/indentation.dart';
 /// A view holds no rows, and a name the build never accepted, such as
 /// `bookTags`, names nothing on a device: the name is only rewritten. A
 /// table or a column already renamed once is left for the developer.
-final class WriteTableNameInSnakeCase extends AutomaticFix {
+final class WriteTableNameInSnakeCase extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.writeTableNameInSnakeCase',
@@ -65,47 +63,18 @@ final class WriteTableNameInSnakeCase extends AutomaticFix {
   WriteTableNameInSnakeCase({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final meta = node.thisOrAncestorOfType<Annotation>();
     final written = meta == null ? null : DatabaseName.of(meta);
-    if (written == null || written.literal != node) return;
+    if (written == null || written.literal != node) return const <TextEdit>[];
     final old = written.literal.value;
     final fixed = TextName(TextName(old).snakeCase);
-    if (!fixed.isValid || fixed.text == old) return;
+    if (!fixed.isValid || fixed.text == old) return const <TextEdit>[];
     final keepsOld = written.isMaybeStored;
-    if (keepsOld && _isRenamedAlready(written)) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(written.literal.offset, written.literal.length), "'${fixed.text}'");
-      if (!keepsOld) return;
-      switch (written.kind) {
-        case DatabaseNameKind.table:
-          builder.addSimpleInsertion(written.literal.end, ", renamedFrom: '$old'");
-        case DatabaseNameKind.column:
-          final indent = Indentation.of(content: unitResult.content, offset: written.annotation.offset);
-          builder.addSimpleInsertion(written.annotation.end, "\n$indent@RenamedFrom('$old')");
-        case DatabaseNameKind.view:
-          break;
-      }
-    });
+    if (keepsOld && written.isRenamedAlready) return const <TextEdit>[];
+    return <TextEdit>[
+      Replacement(range: SourceRange(written.literal.offset, written.literal.length), text: "'${fixed.text}'"),
+      if (keepsOld) ?written.keepingOldName(old: old, content: unitResult.content),
+    ];
   }
-
-  /// Whether the table or the field of [written] already carries the old
-  /// name of an earlier rename.
-  static bool _isRenamedAlready(DatabaseName written) => switch (written.kind) {
-    DatabaseNameKind.table =>
-      written.annotation.arguments?.arguments.any(
-            (argument) => argument is NamedArgument && argument.name.lexeme == 'renamedFrom',
-          ) ??
-          false,
-    DatabaseNameKind.column => switch (written.annotation.parent) {
-      final AnnotatedNode field => field.metadata.any(
-        (meta) => switch (meta.name) {
-          PrefixedIdentifier(:final identifier) => identifier.name == 'RenamedFrom',
-          final Identifier identifier => identifier.name == 'RenamedFrom',
-        },
-      ),
-      _ => false,
-    },
-    DatabaseNameKind.view => false,
-  };
 }

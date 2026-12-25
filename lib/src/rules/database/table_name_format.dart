@@ -90,7 +90,7 @@ final class _Visitor extends RuleVisitor<TableNameFormat> {
     if (fault == null) return;
     rule.reportAtNode(
       written.literal,
-      arguments: <Object>[written.kind.name, name.text, fault, name.suggestion('${written.kind.name}s')],
+      arguments: <Object>[written.what, name.text, fault, name.suggestion('${written.what}s')],
     );
   }
 }
