@@ -32,7 +32,6 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
@@ -66,7 +65,7 @@ import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 /// local variable, the value the work reads moves alone:
 /// `if (_isSyncing.value) return;` becomes `if (readIsSyncing()) return;`.
 /// The fix writes nothing for a `throw`, nor for a value that is written to.
-final class ExtractToServiceExtension extends SingleLocationFix {
+final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.extractToServiceExtension',
@@ -78,30 +77,27 @@ final class ExtractToServiceExtension extends SingleLocationFix {
   ExtractToServiceExtension({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
-    if (service == null) return;
+    if (service == null) return const <TextEdit>[];
     final unit = unitResult.unit;
     final offset = diagnosticOffset ?? selectionOffset;
     final works = OverrideWork.of(service: service, unit: unit);
     final work = works.where((entry) => entry.node.offset == offset).firstOrNull;
-    if (work == null) return;
+    if (work == null) return const <TextEdit>[];
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final statement = work.statement;
     final setter = _setterOf(statement: statement, works: works, extension: extension);
     if (setter != null) {
-      await builder.addDartFileEdit(file, (builder) {
-        builder.addSimpleReplacement(
-          SourceRange(statement.offset, statement.length),
-          _isReturned(statement) ? setter.call.replaceFirst(RegExp('^await '), '') : setter.call,
-        );
-        if (!setter.isReused) {
-          extension.addMember(builder: builder, member: setter.method);
-        }
-      });
-      return;
+      return <TextEdit>[
+        Replacement(
+          range: SourceRange(statement.offset, statement.length),
+          text: _isReturned(statement) ? setter.call.replaceFirst(RegExp('^await '), '') : setter.call,
+        ),
+        if (!setter.isReused) extension.memberAddition(setter.method),
+      ];
     }
     final replaced = switch (statement) {
       ExpressionStatement() => statement,
@@ -116,23 +112,21 @@ final class ExtractToServiceExtension extends SingleLocationFix {
         ? null
         : _extract(replaced: replaced, name: Extraction.nameOf(statement));
     final target = whole != null ? replaced : value;
-    if (target == null) return;
+    if (target == null) return const <TextEdit>[];
     final named = whole != null ? statement : value;
     final same = extension.methods
         .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method == _textOf(method))
         .firstOrNull;
     final name = same?.name.lexeme ?? extension.freeName(Extraction.nameOf(named ?? target));
-    if (name == null) return;
+    if (name == null) return const <TextEdit>[];
     final extraction = _extract(replaced: target, name: name);
-    if (extraction == null) return;
+    if (extraction == null) return const <TextEdit>[];
     final replacedNode = target;
     final call = _isReturned(replacedNode) ? extraction.call.replaceFirst(RegExp('^await '), '') : extraction.call;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(replacedNode.offset, replacedNode.length), call);
-      if (same == null) {
-        extension.addMember(builder: builder, member: extraction.method);
-      }
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(replacedNode.offset, replacedNode.length), text: call),
+      if (same == null) extension.memberAddition(extraction.method),
+    ];
   }
 
   /// [statement] as the call of a method that sets a field to the value it
@@ -207,8 +201,6 @@ final class ExtractToServiceExtension extends SingleLocationFix {
     );
   }
 
-  /// Whether [element] is a field of the service or a variable of its file,
-  /// such as a preference.
   /// Whether [node] is what an arrow body or a `return` gives back, where
   /// the future of the call is returned as it is, with no `await`.
   static bool _isReturned(AstNode node) {
@@ -216,6 +208,8 @@ final class ExtractToServiceExtension extends SingleLocationFix {
     return parent is ExpressionFunctionBody || parent is ReturnStatement;
   }
 
+  /// Whether [element] is a field of the service or a variable of its file,
+  /// such as a preference.
   static bool _isOwnVariable(Element? element) {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     return (variable is FieldElement && !variable.isStatic) || variable is TopLevelVariableElement;

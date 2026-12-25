@@ -32,7 +32,6 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -77,7 +76,7 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 ///
 /// The fix writes nothing when the function reads a local variable or a
 /// parameter of the method around it.
-final class ExtractHandler extends SingleLocationFix {
+final class ExtractHandler extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.extractHandler',
@@ -89,23 +88,28 @@ final class ExtractHandler extends SingleLocationFix {
   ExtractHandler({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final function = node.thisOrAncestorOfType<FunctionExpression>();
-    final declaration = node.thisOrAncestorOfType<ClassDeclaration>() ?? _serviceOfExtension();
-    final service = declaration == null ? null : ServiceDeclaration.of(declaration);
-    if (function == null || service == null) return;
+    final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
+    final enclosing = node.thisOrAncestorOfType<ExtensionDeclaration>();
+    final service = declaration != null
+        ? ServiceDeclaration.of(declaration)
+        : enclosing == null
+        ? null
+        : ServiceExtension.serviceOf(unit: unitResult.unit, extension: enclosing);
+    if (function == null || service == null) return const <TextEdit>[];
     final unit = unitResult.unit;
     final misplaced = MisplacedHandler.of(
       service: service,
       unit: unit,
     ).where((entry) => entry.method == null && entry.handler == function).firstOrNull;
     final parameters = function.parameters;
-    if (misplaced == null || parameters == null || _readsOutside(function)) return;
+    if (misplaced == null || parameters == null || _readsOutside(function)) return const <TextEdit>[];
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final what = ListenerName.of(misplaced.listen.node).substring(ListenerName.prefix.length);
     final name = extension.freeName('on$what');
-    if (name == null) return;
+    if (name == null) return const <TextEdit>[];
     final declared = <String>[for (final parameter in parameters.parameters) _declared(parameter)];
     final body = function.body;
     final isAsync = body.isAsynchronous;
@@ -115,7 +119,7 @@ final class ExtractHandler extends SingleLocationFix {
     var text = content.substring(body.offset, body.end);
     for (final nested in _nestedSubscriptions(function).reversed) {
       final listener = extension.freeName(ListenerName.of(nested.listen), taken: taken);
-      if (listener == null) return;
+      if (listener == null) return const <TextEdit>[];
       taken.add(listener);
       final indent = Indentation.of(content: content, offset: nested.statement.offset).length;
       final expression = nested.statement.expression;
@@ -131,10 +135,10 @@ final class ExtractHandler extends SingleLocationFix {
     final returned = isAsync ? 'Future<void>' : 'void';
     final ending = body is ExpressionFunctionBody ? ';' : '';
     final method = '  $returned $name(${declared.join(', ')}) $bodyText$ending';
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(function.offset, function.length), name);
-      extension.addMember(builder: builder, member: <String>[method, ...listeners].join('\n\n'));
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(function.offset, function.length), text: name),
+      extension.memberAddition(<String>[method, ...listeners].join('\n\n')),
+    ];
   }
 
   /// The subscriptions written to a field as statements of the block of
@@ -163,15 +167,6 @@ final class ExtractHandler extends SingleLocationFix {
     final finder = _Reads(elements);
     node.accept(finder);
     return finder.isFound;
-  }
-
-  ClassDeclaration? _serviceOfExtension() {
-    final extension = node.thisOrAncestorOfType<ExtensionDeclaration>();
-    final element = extension?.onClause?.extendedType.type?.element;
-    for (final declaration in unitResult.unit.declarations) {
-      if (declaration is ClassDeclaration && declaration.declaredFragment?.element == element) return declaration;
-    }
-    return null;
   }
 
   static String _declared(FormalParameter parameter) {
