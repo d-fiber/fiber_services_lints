@@ -31,6 +31,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/source/source_range.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// The uses of a field of a service in its file, and what changes in them
 /// when a fix makes the field nullable, as `_xSub` and `_xTimer` are.
@@ -59,6 +61,19 @@ abstract final class FieldUses {
       _ => null,
     };
     return operator?.type == TokenType.PERIOD ? operator : null;
+  }
+
+  /// The edits that read [use] once its field is nullable: `?.` in place of
+  /// its plain `.`, and `async` on the arrow body that returns it as a
+  /// `Future`; none when [use] is not read that way.
+  static List<TextEdit> nullableAccessOf(SimpleIdentifier use) {
+    final operator = plainAccessAfter(use);
+    if (operator == null) return const <TextEdit>[];
+    final arrow = futureArrowOf(use.parent);
+    return <TextEdit>[
+      Replacement(range: SourceRange(operator.offset, operator.length), text: '?.'),
+      if (arrow != null) Insertion(offset: arrow.functionDefinition.offset, text: 'async '),
+    ];
   }
 
   /// The arrow body that returns [access] as a non-nullable `Future`, which
