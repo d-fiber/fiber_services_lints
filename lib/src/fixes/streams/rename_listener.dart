@@ -30,7 +30,7 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
 import 'package:fiber_services_lints/src/analysis/streams/listener_name.dart';
 import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';

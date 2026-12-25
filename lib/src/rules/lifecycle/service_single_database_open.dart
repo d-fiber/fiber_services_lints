@@ -33,7 +33,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
-import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
 /// A warning on a service that opens the database of the package, with

@@ -35,6 +35,7 @@ import 'package:fiber_services_lints/src/analysis/helpers/trivial_call.dart';
 import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/syntax/expressions.dart';
 import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
@@ -262,19 +263,11 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   static Element? _elementOf(SimpleIdentifier node) {
     final parent = node.parent;
-    if (parent is CompoundAssignmentExpression && _isTargetOf(node: node, parent: parent)) {
+    if (parent is CompoundAssignmentExpression && Expressions.isTargetOf(node: node, parent: parent)) {
       return parent.writeElement ?? parent.readElement;
     }
     return node.element;
   }
-
-  static bool _isTargetOf({required SimpleIdentifier node, required CompoundAssignmentExpression parent}) =>
-      switch (parent) {
-        AssignmentExpression(:final leftHandSide) => leftHandSide == node,
-        PrefixExpression(:final operand) => operand == node,
-        PostfixExpression(:final operand) => operand == node,
-        _ => false,
-      };
 
   static bool _isQualified(SimpleIdentifier node) {
     final parent = node.parent;

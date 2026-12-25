@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 
 /// The text of the members of a class, with their comments and their
 /// indentation, as the quick fixes that move a member write it.

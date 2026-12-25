@@ -33,11 +33,12 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_lint/fiber_lint.dart';
+import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/helpers/extraction.dart';
 import 'package:fiber_services_lints/src/analysis/hooks/override_work.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_extension.dart';
+import 'package:fiber_services_lints/src/analysis/syntax/expressions.dart';
 import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 
@@ -178,7 +179,7 @@ final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
     }
     if (value is SimpleIdentifier || type == null || type is DynamicType || type is InvalidType) return null;
     if (works.any((work) => work.node.offset >= value.offset && work.node.end <= value.end)) return null;
-    final root = Extraction.rootNameOf(target);
+    final root = Expressions.rootNameOf(target);
     if (root == null) return null;
     final name = root.replaceFirst(RegExp('^_+'), '');
     final content = unitResult.content;
