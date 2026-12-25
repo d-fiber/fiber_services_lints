@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dart';
@@ -44,7 +43,7 @@ import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dar
 /// bool get isInit;                 // becomes Observable<bool> get isInit;
 /// Stream<bool> get isInitStream;   // removed
 /// ```
-final class UseObservableInContract extends SingleLocationFix {
+final class UseObservableInContract extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.useObservableInContract',
@@ -56,18 +55,17 @@ final class UseObservableInContract extends SingleLocationFix {
   UseObservableInContract({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final member = node.thisOrAncestorOfType<MethodDeclaration>();
     final pair = ValueStreamPair.inUnit(unitResult.unit).where((entry) => entry.stream == member).firstOrNull;
     final type = pair?.value.returnType;
-    if (pair == null || type == null) return;
+    if (pair == null || type == null) return const <TextEdit>[];
     final members = (pair.stream.parent! as BlockClassBody).members;
     final index = members.indexOf(pair.stream);
     final start = index == 0 ? pair.stream.offset : members[index - 1].end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder
-        ..addSimpleReplacement(SourceRange(type.offset, type.length), 'Observable<${pair.type}>')
-        ..addDeletion(SourceRange(start, pair.stream.end - start));
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(type.offset, type.length), text: 'Observable<${pair.type}>'),
+      Deletion(SourceRange(start, pair.stream.end - start)),
+    ];
   }
 }

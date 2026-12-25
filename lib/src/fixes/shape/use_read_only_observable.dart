@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_contract.dart';
@@ -42,7 +41,7 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_in_con
 /// ```
 ///
 /// The implementation then returns `observable()`, by hand.
-final class UseReadOnlyObservable extends AcrossFilesFix {
+final class UseReadOnlyObservable extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.useReadOnlyObservable',
@@ -54,16 +53,16 @@ final class UseReadOnlyObservable extends AcrossFilesFix {
   UseReadOnlyObservable({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final found = ReadOnlyObservableInContract.inUnit(unitResult.unit)
         .where((entry) => entry.node.offset == selectionOffset)
         .firstOrNull;
-    if (found == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(
-        SourceRange(found.node.offset, found.node.length),
-        'Observable<${found.value}>${found.node.question == null ? '' : '?'}',
-      );
-    });
+    if (found == null) return const <TextEdit>[];
+    return <TextEdit>[
+      Replacement(
+        range: SourceRange(found.node.offset, found.node.length),
+        text: 'Observable<${found.value}>${found.node.question == null ? '' : '?'}',
+      ),
+    ];
   }
 }

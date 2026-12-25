@@ -58,6 +58,18 @@ final class ServiceExtension {
   /// The extension of [service], declared in [unit] whose text is [content].
   const ServiceExtension({required this.service, required this.unit, required this.content});
 
+  /// The service of [unit] that [extension] is on, or null when it is on
+  /// none of its services.
+  static ServiceDeclaration? serviceOf({required CompilationUnit unit, required ExtensionDeclaration extension}) {
+    final element = extension.onClause?.extendedType.type?.element;
+    for (final declaration in unit.declarations) {
+      if (declaration is ClassDeclaration && declaration.declaredFragment?.element == element) {
+        return ServiceDeclaration.of(declaration);
+      }
+    }
+    return null;
+  }
+
   /// The unnamed extensions on the service declared in the file, wherever
   /// they are.
   List<ExtensionDeclaration> get declarations => <ExtensionDeclaration>[

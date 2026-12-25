@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
@@ -38,7 +37,7 @@ import 'package:fiber_services_lints/src/analysis/uses/class_names_in_file.dart'
 /// The quick fix of `service_impl_name`: renames the service after its
 /// contract, followed by `Impl`, and its uses in the same file, such as its
 /// constructor. A use in another file is renamed by hand.
-final class RenameServiceImpl extends AutomaticFix {
+final class RenameServiceImpl extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.renameServiceImpl',
@@ -50,21 +49,19 @@ final class RenameServiceImpl extends AutomaticFix {
   RenameServiceImpl({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final contract = service?.contract?.name;
-    if (declaration == null || contract == null) return;
+    if (declaration == null || contract == null) return const <TextEdit>[];
     final name = ServiceDeclaration.implementationNameOf(contract);
     final isTaken = unitResult.unit.declarations.any(
       (member) => member is ClassDeclaration && member.namePart.typeName.lexeme == name,
     );
-    if (isTaken) return;
-    final ranges = ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration);
-    await builder.addDartFileEdit(file, (builder) {
-      for (final range in ranges) {
-        builder.addSimpleReplacement(range, name);
-      }
-    });
+    if (isTaken) return const <TextEdit>[];
+    return <TextEdit>[
+      for (final range in ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration))
+        Replacement(range: range, text: name),
+    ];
   }
 }

@@ -28,7 +28,6 @@
 // in legal action.
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
@@ -39,7 +38,7 @@ import 'package:fiber_services_lints/src/rules/shape/service_doc_sentence.dart';
 /// ```dart
 /// /// When [position] was reported // becomes: When [position] was reported.
 /// ```
-final class EndDocSentence extends AcrossFilesFix {
+final class EndDocSentence extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.endDocSentence',
@@ -51,11 +50,11 @@ final class EndDocSentence extends AcrossFilesFix {
   EndDocSentence({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final doc = ServiceDocSentence.inUnit(unitResult.unit)
         .where((entry) => entry.line.offset == (diagnosticOffset ?? selectionOffset))
         .firstOrNull;
-    if (doc == null) return;
-    await builder.addDartFileEdit(file, (builder) => builder.addSimpleInsertion(doc.end, '.'));
+    if (doc == null) return const <TextEdit>[];
+    return <TextEdit>[Insertion(offset: doc.end, text: '.')];
   }
 }

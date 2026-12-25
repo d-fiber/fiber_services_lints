@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dart';
@@ -41,7 +40,7 @@ import 'package:fiber_services_lints/src/rules/shape/empty_contract_internal.dar
 /// ```dart
 /// @Service() // becomes @Service(isInternal: true)
 /// ```
-final class MakeServiceInternal extends AcrossFilesFix {
+final class MakeServiceInternal extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.makeServiceInternal',
@@ -53,29 +52,27 @@ final class MakeServiceInternal extends AcrossFilesFix {
   MakeServiceInternal({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final annotation = EmptyContractInternal.inUnit(unitResult.unit)
         .where((entry) => entry.offset == selectionOffset)
         .firstOrNull;
-    if (annotation == null) return;
+    if (annotation == null) return const <TextEdit>[];
     final arguments = annotation.arguments;
     final internal = arguments?.arguments
         .whereType<NamedArgument>()
         .where((argument) => argument.name.lexeme == 'isInternal')
         .firstOrNull;
-    await builder.addDartFileEdit(file, (builder) {
-      if (arguments == null) {
-        builder.addSimpleInsertion(annotation.end, '(isInternal: true)');
-      } else if (internal != null) {
-        builder.addSimpleReplacement(
-          SourceRange(internal.argumentExpression.offset, internal.argumentExpression.length),
-          'true',
-        );
-      } else if (arguments.arguments.isEmpty) {
-        builder.addSimpleInsertion(arguments.rightParenthesis.offset, 'isInternal: true');
-      } else {
-        builder.addSimpleInsertion(arguments.arguments.last.end, ', isInternal: true');
-      }
-    });
+    final TextEdit edit;
+    if (arguments == null) {
+      edit = Insertion(offset: annotation.end, text: '(isInternal: true)');
+    } else if (internal != null) {
+      final value = internal.argumentExpression;
+      edit = Replacement(range: SourceRange(value.offset, value.length), text: 'true');
+    } else if (arguments.arguments.isEmpty) {
+      edit = Insertion(offset: arguments.rightParenthesis.offset, text: 'isInternal: true');
+    } else {
+      edit = Insertion(offset: arguments.arguments.last.end, text: ', isInternal: true');
+    }
+    return <TextEdit>[edit];
   }
 }

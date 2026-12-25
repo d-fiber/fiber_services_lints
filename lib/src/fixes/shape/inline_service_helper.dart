@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/helpers/inline_helper.dart';
@@ -40,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// where it is called, its parameters replaced by their arguments, then
 /// deletes the helper, with its comment, and the extension when the helper
 /// was its only member.
-final class InlineServiceHelper extends AutomaticFix {
+final class InlineServiceHelper extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.inlineServiceHelper', DartFixKindPriority.standard, 'Call it directly');
 
@@ -48,19 +47,18 @@ final class InlineServiceHelper extends AutomaticFix {
   InlineServiceHelper({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final method = node.thisOrAncestorOfType<MethodDeclaration>();
     final unit = node.thisOrAncestorOfType<CompilationUnit>();
-    if (method == null || unit == null) return;
+    if (method == null || unit == null) return const <TextEdit>[];
     InlineHelper? inline;
     for (final service in ServiceDeclaration.inUnit(unit)) {
       for (final candidate in InlineHelper.of(service: service, unit: unit)) {
         if (candidate.helper == method) inline = candidate;
       }
     }
-    if (inline == null) return;
+    if (inline == null) return const <TextEdit>[];
     final call = inline.call;
-    final replacement = inline.replacement;
     final extension = method.thisOrAncestorOfType<ExtensionDeclaration>();
     final removed = extension != null && extension.body.members.length == 1 ? extension : method;
     final first = removed.metadata.isEmpty
@@ -68,10 +66,9 @@ final class InlineServiceHelper extends AutomaticFix {
         : removed.metadata.first.beginToken;
     final previous = first.previous;
     final start = previous == null || previous.isEof ? 0 : previous.end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder
-        ..addSimpleReplacement(SourceRange(call.offset, call.length), replacement)
-        ..addDeletion(SourceRange(start, removed.end - start));
-    });
+    return <TextEdit>[
+      Replacement(range: SourceRange(call.offset, call.length), text: inline.replacement),
+      Deletion(SourceRange(start, removed.end - start)),
+    ];
   }
 }

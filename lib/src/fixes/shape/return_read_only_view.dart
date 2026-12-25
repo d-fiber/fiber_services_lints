@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_service.dart';
@@ -40,7 +39,7 @@ import 'package:fiber_services_lints/src/rules/shape/read_only_observable_from_s
 /// ```dart
 /// Observable<bool> get showDone => _showDone; // becomes _showDone.observable()
 /// ```
-final class ReturnReadOnlyView extends AcrossFilesFix {
+final class ReturnReadOnlyView extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.returnReadOnlyView', DartFixKindPriority.standard, "Return 'observable()'");
 
@@ -48,11 +47,11 @@ final class ReturnReadOnlyView extends AcrossFilesFix {
   ReturnReadOnlyView({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final found = ReadOnlyObservableFromService.inUnit(unitResult.unit)
         .where((entry) => entry.expression.offset == selectionOffset)
         .firstOrNull;
-    if (found == null) return;
+    if (found == null) return const <TextEdit>[];
     final expression = found.expression;
     final isPrimary =
         expression is Identifier ||
@@ -60,11 +59,9 @@ final class ReturnReadOnlyView extends AcrossFilesFix {
         expression is MethodInvocation ||
         expression is IndexExpression ||
         expression is ParenthesizedExpression;
-    await builder.addDartFileEdit(file, (builder) {
-      if (!isPrimary) {
-        builder.addSimpleInsertion(expression.offset, '(');
-      }
-      builder.addSimpleInsertion(expression.end, isPrimary ? '.observable()' : ').observable()');
-    });
+    return <TextEdit>[
+      if (!isPrimary) Insertion(offset: expression.offset, text: '('),
+      Insertion(offset: expression.end, text: isPrimary ? '.observable()' : ').observable()'),
+    ];
   }
 }
