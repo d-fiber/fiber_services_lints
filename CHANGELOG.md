@@ -4,6 +4,14 @@
 * `TextName`, `RawLogCall` and `WriteNameInSnakeCase` come from fiber_lint, and the fixes that edit other files of the package read them through its `PackageFiles`.
 * The analysis is split by family: services, types, jobs, events, members, streams, hooks, helpers, groups, database, text and syntax, one class per file, without folder cycles. The `@Log` and `@Analytics` groups share one sealed `ServiceGroup`, with one rule and one quick fix base for their name and tag format; the names of tables, views and columns are one sealed `DatabaseName`.
 
+### Dependencies
+
+* Raises `fiber_lint` to `^1.4.0`.
+
+## 5.1.2
+
+* Requires `fiber_lint` 1.3.0 or later, its latest version, and checks the fixes of the convergence corpus against `fiber_services` 9.0.2.
+
 ## 5.1.1
 
 * Every Dart file, the files of the convergence corpus included, starts with the full Fiber copyright header followed by a blank line.
