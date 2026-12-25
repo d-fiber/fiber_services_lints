@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
@@ -41,7 +40,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.d
 /// @override
 /// Future<void> init() async {} // removed
 /// ```
-final class RemoveEmptyInit extends AcrossFilesFix {
+final class RemoveEmptyInit extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.removeEmptyInit', DartFixKindPriority.standard, "Remove the empty 'init()'");
 
@@ -49,17 +48,15 @@ final class RemoveEmptyInit extends AcrossFilesFix {
   RemoveEmptyInit({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final init = ServiceNoEmptyInit.inUnit(unitResult.unit)
         .where((entry) => entry.name.offset == (diagnosticOffset ?? selectionOffset))
         .firstOrNull;
-    if (init == null) return;
+    if (init == null) return const <TextEdit>[];
     final content = unitResult.content;
     var start = content.lastIndexOf('\n', init.offset - 1) + 1;
     if (start >= 2 && content.substring(start - 2, start) == '\n\n') start--;
     final end = content.indexOf('\n', init.end);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addDeletion(SourceRange(start, (end < 0 ? content.length : end + 1) - start));
-    });
+    return <TextEdit>[Deletion(SourceRange(start, (end < 0 ? content.length : end + 1) - start))];
   }
 }

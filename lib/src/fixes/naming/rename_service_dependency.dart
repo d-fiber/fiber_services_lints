@@ -28,7 +28,6 @@
 // in legal action.
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
@@ -38,6 +37,7 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/services/dependency_name.dart';
+import 'package:fiber_services_lints/src/fixes/files/package_units.dart';
 
 /// The quick fix of `service_dependency_name`: renames the field of a
 /// dependency after the getter of its service, with the `this._x` of the
@@ -59,7 +59,7 @@ import 'package:fiber_services_lints/src/analysis/services/dependency_name.dart'
 ///
 /// A name already written in the file is left alone, so that the rename
 /// never makes a use point to another member.
-final class RenameServiceDependency extends AutomaticFix {
+final class RenameServiceDependency extends AutomaticFix with PackageUnits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.renameServiceDependency',
@@ -85,7 +85,7 @@ final class RenameServiceDependency extends AutomaticFix {
       final label = parameter.name.lexeme.replaceFirst(RegExp('^_+'), '');
       final constructor = parameter.thisOrAncestorOfType<ConstructorDeclaration>()?.declaredFragment?.element;
       if (constructor == null) continue;
-      for (final unit in await _units(constructor)) {
+      for (final unit in await unitsNaming(constructor.enclosingElement.name ?? '')) {
         final calls = _Labels(constructor: constructor, label: label);
         unit.unit.accept(calls);
         labels.putIfAbsent(unit.path, () => <Token>[]).addAll(calls.found);
@@ -109,28 +109,6 @@ final class RenameServiceDependency extends AutomaticFix {
         }
       });
     }
-  }
-
-  /// The resolved files of the package that name the class of
-  /// [constructor], the file of the diagnostic first.
-  Future<List<ResolvedUnitResult>> _units(ConstructorElement constructor) async {
-    final units = <ResolvedUnitResult>[unitResult];
-    final session = unitResult.session;
-    final provider = session.resourceProvider;
-    final className = constructor.enclosingElement.name;
-    for (final path in session.analysisContext.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart') || path == unitResult.path) continue;
-      final String content;
-      try {
-        content = provider.getFile(path).readAsStringSync();
-      } on Exception {
-        continue;
-      }
-      if (className != null && !content.contains(className)) continue;
-      final unit = await session.getResolvedUnit(path);
-      if (unit is ResolvedUnitResult) units.add(unit);
-    }
-    return units;
   }
 }
 

@@ -29,16 +29,14 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// Moves a declaration of a file, with its comments and annotations, above
 /// another one, and leaves one blank line between them: what the quick fixes
 /// that reorder a file of services write.
 ///
 /// ```dart
-/// await builder.addDartFileEdit(file, (builder) {
-///   DeclarationMove(unit: unit, content: content).moveAbove(moved: contract, target: service, builder: builder);
-/// });
+/// DeclarationMove(unit: unit, content: content).moveAbove(moved: contract, target: service);
 /// ```
 final class DeclarationMove {
   /// The file whose declarations move.
@@ -50,20 +48,17 @@ final class DeclarationMove {
   /// A move in [unit], whose text is [content].
   const DeclarationMove({required this.unit, required this.content});
 
-  /// Writes in [builder] the edits that move [moved] above [target], or
-  /// nothing when [moved] is already above it.
-  void moveAbove({
-    required CompilationUnitMember moved,
-    required CompilationUnitMember target,
-    required DartFileEditBuilder builder,
-  }) {
+  /// The edits that move [moved] above [target], none when [moved] is
+  /// already above it.
+  List<TextEdit> moveAbove({required CompilationUnitMember moved, required CompilationUnitMember target}) {
     final declarations = unit.declarations;
     final index = declarations.indexOf(moved);
-    if (index < 1 || moved.offset < target.offset) return;
+    if (index < 1 || moved.offset < target.offset) return const <TextEdit>[];
     final start = declarations[index - 1].end;
     final text = content.substring(moved.offset, moved.end);
-    builder
-      ..addSimpleInsertion(target.offset, '$text\n\n')
-      ..addDeletion(SourceRange(start, moved.end - start));
+    return <TextEdit>[
+      Insertion(offset: target.offset, text: '$text\n\n'),
+      Deletion(SourceRange(start, moved.end - start)),
+    ];
   }
 }

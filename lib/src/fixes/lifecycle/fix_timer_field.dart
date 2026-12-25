@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/members/implementation_members.dart';
@@ -52,7 +51,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_timer_field.dar
 ///
 /// A declaration of several fields is left alone. `service_impl_member_order`
 /// moves the field to the bottom of the class.
-final class FixTimerField extends AutomaticFix {
+final class FixTimerField extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.fixTimerField',
@@ -64,24 +63,24 @@ final class FixTimerField extends AutomaticFix {
   FixTimerField({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final variable = node.thisOrAncestorOfType<VariableDeclaration>();
     final field = variable?.thisOrAncestorOfType<FieldDeclaration>();
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final element = variable?.declaredFragment?.element;
-    if (variable == null || field == null || service == null || element == null) return;
-    if (field.fields.variables.length != 1) return;
+    if (variable == null || field == null || service == null || element == null) return const <TextEdit>[];
+    if (field.fields.variables.length != 1) return const <TextEdit>[];
     final unit = unitResult.unit;
     final members = ImplementationMembers.of(service: service, unit: unit);
-    if (members == null || !members.isTimer(field)) return;
+    if (members == null || !members.isTimer(field)) return const <TextEdit>[];
     final content = unitResult.content;
     final current = variable.name.lexeme;
     final expected = ServiceTimerField.expectedNameOf(name: current, service: service.name.lexeme);
     final name = expected == current
         ? expected
         : ServiceExtension(service: service, unit: unit, content: content).freeName(expected);
-    if (name == null || !ServiceTimerField.namePattern.hasMatch(name)) return;
+    if (name == null || !ServiceTimerField.namePattern.hasMatch(name)) return const <TextEdit>[];
     final type = field.fields.type;
     final typeText = type == null ? element.type.getDisplayString() : type.toSource();
     final isMadeNullable = !typeText.endsWith('?');
@@ -89,18 +88,24 @@ final class FixTimerField extends AutomaticFix {
     final initializer = variable.initializer;
     final initial = initializer == null ? '' : ' = ${content.substring(initializer.offset, initializer.end)}';
     final start = field.firstTokenAfterCommentAndMetadata.offset;
-    final uses = FieldUses.of(unit: unit, field: element);
-    await builder.addDartFileEdit(file, (builder) {
-      for (final use in uses) {
-        final operator = isMadeNullable ? FieldUses.plainAccessAfter(use) : null;
-        builder.addSimpleReplacement(SourceRange(use.offset, use.length), name);
-        if (operator != null) {
-          builder.addSimpleReplacement(SourceRange(operator.offset, operator.length), '?.');
-          final arrow = FieldUses.futureArrowOf(use.parent);
-          if (arrow != null) builder.addSimpleInsertion(arrow.functionDefinition.offset, 'async ');
-        }
-      }
-      builder.addSimpleReplacement(SourceRange(start, field.end - start), '$nullable $name$initial;');
-    });
+    return <TextEdit>[
+      for (final use in FieldUses.of(unit: unit, field: element)) ...<TextEdit>[
+        Replacement(range: SourceRange(use.offset, use.length), text: name),
+        if (isMadeNullable) ..._madeNullable(use),
+      ],
+      Replacement.between(offset: start, end: field.end, text: '$nullable $name$initial;'),
+    ];
+  }
+
+  /// The edits that read [use] of a field made nullable: `?.` in place of
+  /// `.`, and `async` on the arrow body that returns it as a `Future`.
+  static List<TextEdit> _madeNullable(SimpleIdentifier use) {
+    final operator = FieldUses.plainAccessAfter(use);
+    if (operator == null) return const <TextEdit>[];
+    final arrow = FieldUses.futureArrowOf(use.parent);
+    return <TextEdit>[
+      Replacement(range: SourceRange(operator.offset, operator.length), text: '?.'),
+      if (arrow != null) Insertion(offset: arrow.functionDefinition.offset, text: 'async '),
+    ];
   }
 }

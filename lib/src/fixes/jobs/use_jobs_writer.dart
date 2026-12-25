@@ -30,7 +30,6 @@
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart';
@@ -38,7 +37,7 @@ import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart'
 /// The quick fix of `service_no_jobs_facade`: writes `jobs.cancel(id)` for
 /// `Jobs.cancel(id)`, and `jobs.backup.uploadBackup.add(UploadBackup(name))`
 /// for `Jobs.enqueue(task: UploadBackup(name))` of a job of the file.
-final class UseJobsWriter extends AutomaticFix {
+final class UseJobsWriter extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.useJobsWriter', DartFixKindPriority.standard, "Go through 'jobs'");
 
@@ -46,16 +45,13 @@ final class UseJobsWriter extends AutomaticFix {
   UseJobsWriter({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final use = _reportedUse();
     final uri = unitResult.unit.declaredFragment?.source.uri;
-    if (use == null || uri == null) return;
+    if (use == null || uri == null) return const <TextEdit>[];
     final rewrite = ServiceNoJobsFacade.rewriteOf(use: use, unit: unitResult.unit, uri: uri);
-    if (rewrite == null) return;
-    await builder.addDartFileEdit(
-      file,
-      (builder) => builder.addSimpleReplacement(SourceRange(use.offset, use.length), rewrite),
-    );
+    if (rewrite == null) return const <TextEdit>[];
+    return <TextEdit>[Replacement(range: SourceRange(use.offset, use.length), text: rewrite)];
   }
 
   /// The use of `Jobs` the diagnostic covers.

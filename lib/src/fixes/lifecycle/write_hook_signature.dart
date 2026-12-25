@@ -29,8 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/hooks/hook_signature.dart';
@@ -40,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// body asks for, `void init() => ...`, `Future<void> init() => ...` or
 /// `Future<void> init() async { ... }`, removing `async` and the `await` of
 /// a single step.
-final class WriteHookSignature extends SingleLocationFix {
+final class WriteHookSignature extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeHookSignature', DartFixKindPriority.standard, "Write the form of 'init'");
 
@@ -48,16 +46,13 @@ final class WriteHookSignature extends SingleLocationFix {
   WriteHookSignature({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final service = declaration == null ? null : ServiceDeclaration.of(declaration);
     final signature = service == null ? null : HookSignature.of(service);
-    if (signature == null || signature.isWritten) return;
+    if (signature == null || signature.isWritten) return const <TextEdit>[];
     final method = signature.method;
     final start = method.returnType?.offset ?? method.name.offset;
-    final text = signature.textIn(unitResult.content);
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(start, method.end - start), text);
-    });
+    return <TextEdit>[Replacement.between(offset: start, end: method.end, text: signature.textIn(unitResult.content))];
   }
 }

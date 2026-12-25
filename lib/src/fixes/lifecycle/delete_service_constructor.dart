@@ -28,16 +28,15 @@
 // in legal action.
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/file_system/file_system.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
+import 'package:fiber_services_lints/src/fixes/files/package_units.dart';
 import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dart';
 
 /// The quick fix of `service_constructor`: deletes a constructor that does
@@ -47,7 +46,7 @@ import 'package:fiber_services_lints/src/rules/lifecycle/service_constructor.dar
 /// deleted `const` constructor, in any file of the package, such as a test,
 /// loses its `const`. A call that is constant without the keyword, inside
 /// a `const` list or variable, leaves the constructor alone.
-final class DeleteServiceConstructor extends AutomaticFix {
+final class DeleteServiceConstructor extends AutomaticFix with PackageUnits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.deleteServiceConstructor',
@@ -80,7 +79,7 @@ final class DeleteServiceConstructor extends AutomaticFix {
     final element = constructor.declaredFragment?.element;
     final calls = <String, List<int>>{};
     if (constructor.constKeyword != null && element != null) {
-      for (final unit in await _units(constructor.typeName?.name ?? '')) {
+      for (final unit in await unitsNaming(constructor.typeName?.name ?? '')) {
         final finder = _ConstCalls(element);
         unit.unit.accept(finder);
         if (finder.isImplicit) return;
@@ -101,25 +100,6 @@ final class DeleteServiceConstructor extends AutomaticFix {
         }
       });
     }
-  }
-
-  /// The resolved files of the package that name [name], this one first.
-  Future<List<ResolvedUnitResult>> _units(String name) async {
-    final units = <ResolvedUnitResult>[unitResult];
-    final session = unitResult.session;
-    for (final path in session.analysisContext.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart') || path == unitResult.path) continue;
-      final String content;
-      try {
-        content = session.resourceProvider.getFile(path).readAsStringSync();
-      } on FileSystemException {
-        continue;
-      }
-      if (!content.contains(name)) continue;
-      final unit = await session.getResolvedUnit(path);
-      if (unit is ResolvedUnitResult) units.add(unit);
-    }
-    return units;
   }
 }
 

@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/events/event_declaration.dart';
@@ -38,7 +37,7 @@ import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 /// The quick fix of `event_annotation`: writes `@Event('<the class in
 /// snake_case>')` above a class of the file, below its comment and its
 /// other annotations.
-final class AddEventAnnotation extends AutomaticFix {
+final class AddEventAnnotation extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.addEventAnnotation', DartFixKindPriority.standard, "Add '@Event'");
 
@@ -46,12 +45,12 @@ final class AddEventAnnotation extends AutomaticFix {
   AddEventAnnotation({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-    if (declaration == null || declaration.namePart.typeName.offset != node.offset) return;
-    if (EventDeclaration.of(declaration) != null) return;
+    if (declaration == null || declaration.namePart.typeName.offset != node.offset) return const <TextEdit>[];
+    if (EventDeclaration.of(declaration) != null) return const <TextEdit>[];
     final offset = declaration.firstTokenAfterCommentAndMetadata.offset;
     final name = LetterCase.snakeCaseOf(declaration.namePart.typeName.lexeme);
-    await builder.addDartFileEdit(file, (builder) => builder.addSimpleInsertion(offset, "@Event('$name')\n"));
+    return <TextEdit>[Insertion(offset: offset, text: "@Event('$name')\n")];
   }
 }

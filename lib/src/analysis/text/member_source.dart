@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fiber_lint/fiber_lint.dart';
 
 /// The text of the members of a class, with their comments and their
 /// indentation, as the quick fixes that move a member write it.
@@ -63,4 +64,10 @@ final class MemberSource {
 
   /// The start of the line of [offset].
   int lineStartOf(int offset) => content.lastIndexOf('\n', offset - 1) + 1;
+
+  /// The text of [members], written in the order of the file, from the
+  /// start of the first to the end of the last, written over with [text]:
+  /// how a quick fix reorders them.
+  Replacement replacing({required List<ClassMember> members, required String text}) =>
+      Replacement.between(offset: startOf(members.first), end: members.last.end, text: text);
 }
