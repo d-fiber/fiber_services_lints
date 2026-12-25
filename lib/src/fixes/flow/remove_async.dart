@@ -31,7 +31,6 @@ import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.dart';
@@ -49,7 +48,7 @@ import 'package:fiber_services_lints/src/rules/flow/service_async_needs_await.da
 /// A method whose body does something else, or returns a value that is not
 /// a `Future`, is left as it is: making it synchronous changes what it
 /// returns, which its callers decide.
-final class RemoveAsync extends AcrossFilesFix {
+final class RemoveAsync extends AcrossFilesFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.removeAsync', DartFixKindPriority.standard, "Remove 'async'");
 
@@ -57,13 +56,13 @@ final class RemoveAsync extends AcrossFilesFix {
   RemoveAsync({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final method = ServiceAsyncNeedsAwait.inUnit(unitResult.unit)
         .where((entry) => entry.name.offset == (diagnosticOffset ?? selectionOffset))
         .firstOrNull;
     final body = method?.body;
     final keyword = body?.keyword;
-    if (body == null || keyword == null) return;
+    if (body == null || keyword == null) return const <TextEdit>[];
     final returned = switch (body) {
       ExpressionFunctionBody(:final expression) => expression,
       BlockFunctionBody(block: Block(:final statements))
@@ -72,14 +71,12 @@ final class RemoveAsync extends AcrossFilesFix {
       _ => null,
     };
     final type = returned?.staticType;
-    if (type is! InterfaceType || !type.isDartAsyncFuture) return;
+    if (type is! InterfaceType || !type.isDartAsyncFuture) return const <TextEdit>[];
     final content = unitResult.content;
     var start = keyword.offset;
     while (start > 0 && content[start - 1] == ' ') {
       start--;
     }
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addDeletion(SourceRange(start, keyword.end - start));
-    });
+    return <TextEdit>[Deletion(SourceRange(start, keyword.end - start))];
   }
 }

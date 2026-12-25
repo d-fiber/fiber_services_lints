@@ -29,14 +29,13 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 
 /// The quick fix of `periodic_job_constructor`: makes the unnamed
 /// constructor of a periodic job const when it takes no parameter.
-final class MakePeriodicConstructorConst extends AutomaticFix {
+final class MakePeriodicConstructorConst extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.makePeriodicConstructorConst',
@@ -48,7 +47,7 @@ final class MakePeriodicConstructorConst extends AutomaticFix {
   MakePeriodicConstructorConst({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final job = declaration == null ? null : JobDeclaration.of(declaration);
     final constructor = job?.unnamedConstructor;
@@ -57,9 +56,8 @@ final class MakePeriodicConstructorConst extends AutomaticFix {
         constructor.factoryKeyword != null ||
         constructor.parameters.parameters.isNotEmpty ||
         constructor.body is! EmptyFunctionBody) {
-      return;
+      return const <TextEdit>[];
     }
-    final offset = constructor.firstTokenAfterCommentAndMetadata.offset;
-    await builder.addDartFileEdit(file, (builder) => builder.addSimpleInsertion(offset, 'const '));
+    return <TextEdit>[Insertion(offset: constructor.firstTokenAfterCommentAndMetadata.offset, text: 'const ')];
   }
 }

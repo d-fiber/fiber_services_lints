@@ -29,7 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
@@ -38,7 +37,7 @@ import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 /// The quick fix of `job_annotation`: writes `@Job('<the class in
 /// snake_case>')` above the job, below its comment and its other
 /// annotations.
-final class AddJobAnnotation extends AutomaticFix {
+final class AddJobAnnotation extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.addJobAnnotation', DartFixKindPriority.standard, "Add '@Job'");
 
@@ -46,14 +45,11 @@ final class AddJobAnnotation extends AutomaticFix {
   AddJobAnnotation({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final job = declaration == null ? null : JobDeclaration.of(declaration);
-    if (declaration == null || job == null || job.annotation != null) return;
+    if (declaration == null || job == null || job.annotation != null) return const <TextEdit>[];
     final offset = declaration.firstTokenAfterCommentAndMetadata.offset;
-    await builder.addDartFileEdit(
-      file,
-      (builder) => builder.addSimpleInsertion(offset, "@Job('${LetterCase.snakeCaseOf(job.name)}')\n"),
-    );
+    return <TextEdit>[Insertion(offset: offset, text: "@Job('${LetterCase.snakeCaseOf(job.name)}')\n")];
   }
 }

@@ -29,8 +29,6 @@
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_services_lints/src/analysis/members/contract_order.dart';
@@ -41,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/text/member_source.dart';
 /// contract again, its observables, its other getters, its methods that
 /// return a value, then its methods that change something, each group in
 /// the order it was written, with their comments.
-final class OrderContractMembers extends SingleLocationFix {
+final class OrderContractMembers extends SingleLocationFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.orderContractMembers',
@@ -53,18 +51,14 @@ final class OrderContractMembers extends SingleLocationFix {
   OrderContractMembers({required super.context}) : super(fixKind: kind);
 
   @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     final contract = ContractDeclaration.inUnit(unitResult.unit)
         .where((contract) => contract.node == declaration)
         .firstOrNull;
-    if (contract == null || ContractOrder.misplacedIn(contract).isEmpty) return;
+    if (contract == null || ContractOrder.misplacedIn(contract).isEmpty) return const <TextEdit>[];
     final source = MemberSource(unitResult.content);
     final text = ContractOrder.orderedOf(contract).map(source.textOf).join('\n\n');
-    final start = source.startOf(contract.members.first);
-    final end = contract.members.last.end;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(start, end - start), text);
-    });
+    return <TextEdit>[source.replacing(members: contract.members, text: text)];
   }
 }
