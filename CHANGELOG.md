@@ -1,3 +1,9 @@
+## 5.2.0
+
+* The rules and quick fixes are built on the base types of fiber_lint: every rule is a `CodeRule` with a `RuleVisitor`, and every quick fix an `AutomaticFix`, a `SingleLocationFix` or an `AcrossFilesFix` that lists its `TextEdit`s. The names, messages, offsets and edits stay the same.
+* `TextName`, `RawLogCall` and `WriteNameInSnakeCase` come from fiber_lint, and the fixes that edit other files of the package read them through its `PackageFiles`.
+* The analysis is split by family: services, types, jobs, events, members, streams, hooks, helpers, groups, database, text and syntax, one class per file, without folder cycles. The `@Log` and `@Analytics` groups share one sealed `ServiceGroup`, with one rule and one quick fix base for their name and tag format; the names of tables, views and columns are one sealed `DatabaseName`.
+
 ## 5.1.1
 
 * Every Dart file, the files of the convergence corpus included, starts with the full Fiber copyright header followed by a blank line.
