@@ -1,3 +1,8 @@
+## 6.0.2
+
+* Requires `fiber_lint` 1.6.9 or later, its latest version.
+* The fix convergence corpus runs on fiber_services 11.0.1.
+
 ## 6.0.1
 
 6.0.0 targeted fiber_services 11 but its fixes still wrote 10's forms; they now write 11's.
