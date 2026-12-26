@@ -253,10 +253,8 @@ final class _Finder extends RecursiveAstVisitor<void> {
   static String? _staticLabelOf(Element? element) {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     final owner = element?.enclosingElement;
-    if (variable is FieldElement) {
-      if (!variable.isStatic || variable.isEnumConstant || variable.isConst) return null;
-    } else if (element is! MethodElement || !element.isStatic)
-      return null;
+    if (variable is FieldElement && (!variable.isStatic || variable.isEnumConstant || variable.isConst)) return null;
+    if (variable is! FieldElement && (element is! MethodElement || !element.isStatic)) return null;
     return "the static member '${owner?.name}.${variable?.name}'";
   }
 

@@ -12,7 +12,7 @@ dependencies:
   analysis_server_plugin: ^0.3.27
   analyzer: ^14.8.0
   analyzer_plugin: ^0.14.21
-  fiber_lint: ^1.6.3
+  fiber_lint: ^1.6.4
 
 dev_dependencies:
   analyzer_testing: ^0.4.6

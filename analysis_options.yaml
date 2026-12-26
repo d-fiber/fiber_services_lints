@@ -1,6 +1,6 @@
 plugins:
   fiber_lint:
-    version: ^1.6.3
+    version: ^1.6.4
     diagnostics:
       no_watch_word: true
       no_scoped_verb: true

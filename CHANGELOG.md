@@ -28,7 +28,7 @@ The rules follow the setup hook of fiber_services 11.0.0, `Future<void> initiali
 
 ### Dependencies
 
-* Raises `fiber_lint` to `^1.6.3`. The package turns on the rules of the naming guide in its own `analysis_options.yaml`, `no_watch_word`, `no_scoped_verb`, `root_selectors`, `initialized_flag` and `no_open_word`, with the other rules of fiber_lint, and follows them.
+* Raises `fiber_lint` to `^1.6.4`. The package turns on the rules of the naming guide in its own `analysis_options.yaml`, `no_watch_word`, `no_scoped_verb`, `root_selectors`, `initialized_flag` and `no_open_word`, with the other rules of fiber_lint, and follows them.
 
 ## 5.2.1
 
