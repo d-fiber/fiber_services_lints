@@ -89,7 +89,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
 extension on SyncServiceImpl {
   DateTime nowClock() => _clock.now();
 
-  Future<JobId> enqueueTask() => jobs.sync.addSyncTask.add(const AddSyncTask());
+  Future<JobId> enqueueTask() => jobs.sync.addSyncTask.add(task: const AddSyncTask());
 
   Future<void> uploadTasks() async {
     _isSyncing.value = true;

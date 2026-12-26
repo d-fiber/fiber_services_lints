@@ -6,6 +6,7 @@
 * `job_name_format` reads the name of `@Job(name: 'x')`, so it reports a bad job name on fiber_services 11 again.
 * The fix of `service_no_jobs_facade` writes `add(task: ...)`, and it moves the `key`, `latest` and `state` reads of `Jobs` to `jobs`, after the renames of fiber_services 11.
 * The fix convergence corpus runs on fiber_services 11.
+* Requires `fiber_lint` 1.6.7 or later.
 
 ## 6.0.0
 

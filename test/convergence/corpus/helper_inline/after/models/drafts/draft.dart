@@ -40,7 +40,7 @@ final class Draft with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('id', id)
-    ..value('text', text)
-    ..value('updatedAt', updatedAt);
+    ..value(name: 'id', value: id)
+    ..value(name: 'text', value: text)
+    ..value(name: 'updatedAt', value: updatedAt);
 }
