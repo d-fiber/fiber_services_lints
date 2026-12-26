@@ -38,7 +38,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// A warning on a service that does not extend `ServiceImpl`, or that
 /// implements no contract: every service is a contract that the rest of the
 /// app reads, and an implementation that extends `ServiceImpl`, the only way
-/// it gets `init()` and its `log`, `analytika` and `daemon`.
+/// it gets `initialize()` and its `log`, `analytika` and `daemon`.
 ///
 /// Bad:
 ///

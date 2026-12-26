@@ -32,16 +32,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(PrivateServiceDependenciesTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(PrivateServiceDependenciesTest));
 
 @reflectiveTest
 final class PrivateServiceDependenciesTest extends ServicesRuleTest {
   static const String _file = 'src/cloud/sync_service.dart';
-
   static const String _contracts =
       '${ServicesRuleTest.import}'
       'abstract interface class TaskService {}\n'

@@ -71,7 +71,7 @@ abstract final class ServiceFileLayout {
     final services = ServiceDeclaration.inUnit(unit);
     if (services.isEmpty) return const <MisplacedDeclaration>[];
     final contracts = <Element>[for (final service in services) ?service.contract];
-    final implementations = <Element>[for (final service in services) service.element];
+    final implementations = services.map<Element>((service) => service.element).toList();
     final groups = LogGroups.of(unit);
     final misplaced = <MisplacedDeclaration>[];
     final seen = <CompilationUnitMember>[];

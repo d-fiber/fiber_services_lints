@@ -44,7 +44,7 @@ import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dar
 /// A warning on a subscription to a stream kept where it should not be.
 ///
 /// A service lives as long as the app, so a subscription that runs once,
-/// from `init()` or a `listenTo` that only `init()` calls, is never
+/// from `initialize()` or a `listenTo` that only `initialize()` calls, is never
 /// cancelled: it is kept in no field. A subscription that can run again,
 /// from a handler, an override the app calls or a `listenTo` called from
 /// there, cancels the previous one first, so it is kept in a field, and
@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dar
 /// @Service()
 /// final class MessageServiceImpl extends ServiceImpl implements MessageService {
 ///   @override
-///   void init() => listenToNetwork();
+///   Future<void> initialize() async => listenToNetwork();
 ///
 ///   StreamSubscription<DeviceNetwork>? _networkSub; // runs once
 ///   late StreamSubscription<int> _pendingChanges; // late, not named _pendingSub
@@ -70,7 +70,7 @@ import 'package:fiber_services_lints/src/analysis/streams/subscription_field.dar
 /// @Service()
 /// final class MessageServiceImpl extends ServiceImpl implements MessageService {
 ///   @override
-///   void init() => listenToNetwork();
+///   Future<void> initialize() async => listenToNetwork();
 ///
 ///   StreamSubscription<int>? _pendingSub;
 /// }
@@ -143,7 +143,7 @@ final class ServiceStreamSubscriptionField extends CodeRule {
 
   /// The subscriptions of [service] that can run again and are kept in no
   /// field. A listen of an event that can run again is left to
-  /// `event_listen_in_init`.
+  /// `event_listen_in_initialize`.
   static List<ServiceListen> unkeptOf({required ServiceDeclaration service, required CompilationUnit unit}) =>
       <ServiceListen>[
         for (final listen in ServiceListen.of(service: service, unit: unit))

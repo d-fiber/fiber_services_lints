@@ -32,22 +32,15 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceExtensionLayoutTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceExtensionLayoutTest));
 
 @reflectiveTest
 final class ServiceExtensionLayoutTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _contract = 'abstract interface class TaskService {}\n';
-
   static const String _impl =
       '@Service()\n'
       'final class TaskServiceImpl extends ServiceImpl implements TaskService {}\n';
-
   static const String _extension = 'extension on TaskServiceImpl {\n  void reload() {}\n}\n';
 
   @override

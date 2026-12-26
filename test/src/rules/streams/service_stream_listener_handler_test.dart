@@ -37,11 +37,7 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamListenerHandlerTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamListenerHandlerTest));
 
 @reflectiveTest
 final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
@@ -58,7 +54,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_simpleFunctionAndComplexMethod() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToUser() => _userSub = _user.stream.listen((isSignedIn) {\n'
           '    _network.value = isSignedIn;\n'
@@ -81,7 +77,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_nestedSubscriptionAndItsResetsCountAsOne() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    print(isOnline);\n'
@@ -98,7 +94,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_guardBetweenTheResetsAndTheSubscription() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    _userSub?.cancel();\n'
@@ -116,7 +112,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_complexFunction() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    for (var index = 0; index < 2; index++) {\n'
@@ -132,7 +128,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_tooManyStatements() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    print(1);\n'
@@ -149,7 +145,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_simpleMethodUsedOnce() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToUser() => _userSub = _user.stream.listen(showUser);\n'
           '\n'
@@ -163,7 +159,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_simpleMethodUsedTwice() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToUser() => _userSub = _user.stream.listen(showUser);\n'
           '\n'
@@ -179,7 +175,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_fixInlinesTheSimpleMethod() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToUser() => _userSub = _user.stream.listen(showUser);\n'
           '\n'
@@ -194,7 +190,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members,
+        members: _members,
         extension:
             '  void listenToUser() => _userSub = _user.stream.listen((isSignedIn) => _network.value = isSignedIn);\n',
       ),
@@ -204,7 +200,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_fixExtractsTheComplexFunction() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    for (var index = 0; index < 2; index++) {\n'
@@ -221,7 +217,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members,
+        members: _members,
         extension:
             '  void listenToNetwork() => _networkSub = _network.stream.listen(onNetwork);\n'
             '\n'
@@ -237,7 +233,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
   Future<void> test_fixMovesANestedSubscriptionToItsOwnListener() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    _userSub?.cancel();\n'
@@ -259,7 +255,7 @@ final class ServiceStreamListenerHandlerTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members,
+        members: _members,
         extension:
             '  void listenToNetwork() => _networkSub = _network.stream.listen(onNetwork);\n'
             '\n'

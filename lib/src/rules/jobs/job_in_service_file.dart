@@ -103,9 +103,9 @@ final class _Visitor extends RuleVisitor<JobInServiceFile> {
     if (ServiceSource.of(node) == null) return;
     final jobs = JobDeclaration.inUnit(node);
     if (jobs.isEmpty) return;
-    final hasService = ServiceDeclaration.inUnit(node).isNotEmpty;
+    final isServiceFile = ServiceDeclaration.inUnit(node).isNotEmpty;
     for (final job in jobs) {
-      final where = !hasService
+      final where = !isServiceFile
           ? 'is declared in a file without service'
           : (job.isPeriodic || _isUsed(unit: node, job: job) ? null : 'is not added in the file of its service');
       if (where == null) continue;

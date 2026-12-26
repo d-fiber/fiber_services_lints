@@ -79,7 +79,7 @@ final class FixSubscriptionField extends SingleLocationFix with FileEdits {
     final content = unitResult.content;
     final name = field.expectedName == variable.name.lexeme
         ? field.expectedName
-        : ServiceExtension(service: service, unit: unit, content: content).freeName(field.expectedName);
+        : ServiceExtension(service: service, unit: unit, content: content).freeName(base: field.expectedName);
     if (name == null) return const <TextEdit>[];
     final type = field.declaration.fields.type;
     final typeText = type == null ? element.type.getDisplayString() : type.toSource();

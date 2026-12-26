@@ -34,19 +34,13 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceJsonByHandTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceJsonByHandTest));
 
 @reflectiveTest
 final class ServiceJsonByHandTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _toJson =
       'Object? _costToJson(Cost cost) => <String, Object>{_minorUnitsKey: cost.minorUnits, _currencyKey: cost.code};\n\n';
-
   static const String _fromJson =
       'Cost _costFromJson(Object json) {\n'
       '  if (json is! Map<String, Object?>) {\n'
@@ -59,7 +53,6 @@ final class ServiceJsonByHandTest extends ServicesRuleTest {
       '  }\n'
       '  return Cost(minorUnits: minorUnits, code: code);\n'
       '}\n\n';
-
   static const String _keys =
       "const String _minorUnitsKey = 'minor_units';\n\n"
       "const String _currencyKey = 'currency';\n\n";

@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(TypedAnalyticsOnlyTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(TypedAnalyticsOnlyTest));
 
 @reflectiveTest
 final class TypedAnalyticsOnlyTest extends ServicesRuleTest {
   static const String _file = 'src/payments/payment_service.dart';
-
   static const String _analytika = '''
 final class InteractionBook {
   const InteractionBook();

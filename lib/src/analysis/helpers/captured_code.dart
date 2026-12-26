@@ -83,17 +83,17 @@ final class CapturedCode extends RecursiveAstVisitor<void> {
 
   /// `name(parameters)`: one positional parameter, or named ones from two.
   String signature(String name) {
-    final declared = <String>[
-      for (final variable in variables) '${(_types[variable] ?? variable.type).getDisplayString()} ${variable.name}',
-    ];
+    final declared = variables
+        .map((variable) => '${(_types[variable] ?? variable.type).getDisplayString()} ${variable.name}')
+        .toList();
     if (declared.length < 2) return '$name(${declared.join()})';
-    return '$name({${<String>[for (final entry in declared) 'required $entry'].join(', ')}})';
+    return '$name({${declared.map((entry) => 'required $entry').toList().join(', ')}})';
   }
 
   /// The call of [name] with the variables read.
   String call(String name) {
     if (variables.length < 2) return '$name(${variables.map((variable) => variable.name).join()})';
-    return '$name(${<String>[for (final variable in variables) '${variable.name}: ${variable.name}'].join(', ')})';
+    return '$name(${variables.map((variable) => '${variable.name}: ${variable.name}').toList().join(', ')})';
   }
 
   @override

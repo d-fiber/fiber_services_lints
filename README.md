@@ -23,9 +23,9 @@ It reports, in `dart analyze` and in your editor, code of a services package tha
 
 - **One file per service.** A service lives in a file named after its contract, `clock_service.dart` for `ClockService`, with its implementation right below it and its helpers at the bottom; `lib/src/` holds nothing else, and its constants and enums stay in that file.
 - **A contract the app can trust.** It only holds models of `lib/models/`, other contracts and read-only `Observable<T>` values, and `lib/services.dart` never exports an implementation.
-- **Overrides that orchestrate.** An override of a service only calls the methods of its extension, each named after what it does: `openDatabase()`, `logLoaded()`, `listenToNetwork()`.
-- **Subscriptions kept only when they restart.** A `listenTo` method holds one subscription. Called once from `init()`, it keeps no field; when it can run again, it keeps its subscription in a nullable `_<what>Sub` field at the bottom of the class and cancels the previous one first.
-- **Work at start in its place.** `init()` sets every `late` field, and a service that only runs work once at start is an `@Initialize()` function of `lib/init.dart`.
+- **Overrides that orchestrate.** An override of a service only calls the methods of its extension, each named after what it does: `initializeDatabase()`, `logLoaded()`, `listenToNetwork()`.
+- **Subscriptions kept only when they restart.** A `listenTo` method holds one subscription. Called once from `initialize()`, it keeps no field; when it can run again, it keeps its subscription in a nullable `_<what>Sub` field at the bottom of the class and cancels the previous one first.
+- **Work at start in its place.** `initialize()` sets every `late` field, and a service that only runs work once at start is an `@Initialize()` function of `lib/init.dart`.
 - **Jobs that belong to their service.** A job lives in the file of the service that adds it through `jobs`, reads that service with `context.service`, keeps only fields the queue stores, and a background task reaches nothing of the main isolate.
 - **Typed logs.** A service writes only the messages of its `@Log` group, `log.payment.paying(amountCents: 300)`, never a free text.
 - **Typed analytics.** A service sends only the events of its `@Analytics` group, `analytika.payment.succeeded(amountCents: 300)`, never through the `Analytika` facade, and an event keeps counts, choices and flags, never a text nor a name that points at a person.

@@ -94,20 +94,21 @@ final class JsonByHand {
               ),
     ];
     if (candidates.isEmpty) return const <JsonByHand>[];
-    final keys = _keysOnlyIn(unit: unit, nodes: <AstNode>[for (final candidate in candidates) candidate.node]);
-    return <JsonByHand>[
-      for (final candidate in candidates)
-        JsonByHand._(
-          node: candidate.node,
-          name: candidate.name,
-          model: candidate.model,
-          isWriting: candidate.isWriting,
-          keys: <String>[
-            for (final key in keys)
-              if (_reads(node: candidate.node, name: key)) key,
-          ],
-        ),
-    ];
+    final keys = _keysOnlyIn(unit: unit, nodes: candidates.map<AstNode>((candidate) => candidate.node).toList());
+    return candidates
+        .map(
+          (candidate) => JsonByHand._(
+            node: candidate.node,
+            name: candidate.name,
+            model: candidate.model,
+            isWriting: candidate.isWriting,
+            keys: <String>[
+              for (final key in keys)
+                if (_reads(node: candidate.node, name: key)) key,
+            ],
+          ),
+        )
+        .toList();
   }
 
   static List<ClassMember> _membersOf(CompilationUnitMember declaration) {
@@ -149,11 +150,8 @@ final class JsonByHand {
 /// A function that may convert a model by hand, before its keys are read.
 final class _Candidate {
   final Declaration node;
-
   final String name;
-
   final String model;
-
   final bool isWriting;
 
   const _Candidate({required this.node, required this.name, required this.model, required this.isWriting});
@@ -226,7 +224,6 @@ final class _Candidate {
 /// or tests a value against `Map`.
 final class _Shapes extends RecursiveAstVisitor<void> {
   bool isBuilt = false;
-
   bool isRead = false;
 
   @override
@@ -263,7 +260,6 @@ final class _Shapes extends RecursiveAstVisitor<void> {
 /// Finds the identifiers named [name].
 final class _Readers extends RecursiveAstVisitor<void> {
   final String name;
-
   final List<SimpleIdentifier> found = <SimpleIdentifier>[];
 
   _Readers(this.name);

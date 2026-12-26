@@ -41,7 +41,7 @@ abstract final class StreamServiceFile {
 
   /// The file of [members], the body of `SyncServiceImpl`, and of
   /// [extension], the body of its extension, which is left out when null.
-  static String of(String members, {String? extension}) =>
+  static String of({required String members, String? extension}) =>
       "${'$members${extension ?? ''}'.contains(_async) ? "import 'dart:async';\n\n" : ''}"
       '${ServicesRuleTest.import}'
       'abstract interface class SyncService {}\n'

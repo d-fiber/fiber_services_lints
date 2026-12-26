@@ -35,20 +35,13 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceFileOrderTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceFileOrderTest));
 
 @reflectiveTest
 final class ServiceFileOrderTest extends ServicesRuleTest {
   static const String _file = 'src/cloud/sync_service.dart';
-
   static const String _timeout = 'const Duration _timeout = Duration(seconds: 10);';
-
   static const String _retries = 'final int _retries = 3;';
-
   static const String _logs = '''
 /// What the sync writes.
 @Log(tag: 'sync')
@@ -56,7 +49,6 @@ abstract final class SyncLogs {
   @InfoLog('Tasks synced.')
   void synced();
 }''';
-
   static const String _analytics = '''
 /// What the sync sends to the analytics.
 @Analytics(tag: 'sync')
@@ -64,43 +56,42 @@ abstract final class SyncAnalytics {
   @Track()
   void synced();
 }''';
-
   static const String _upload = '''
 /// Sends the tasks.
 @Job('upload_tasks')
 final class UploadTasks extends JobTask {
   const UploadTasks();
 }''';
-
   static const String _clean = '''
 @Job('clean_tasks')
 final class CleanTasks extends JobTask {
   const CleanTasks();
 }''';
-
   static const String _contract = '''
 /// What the app reads of the sync.
 abstract interface class SyncService {
   void sync();
 }''';
-
   static const String _impl = '''
 @Service()
 final class SyncServiceImpl extends ServiceImpl implements SyncService {
   @override
   void sync() => print('\$_timeout \$_retries');
 }''';
-
   static const String _local = '''
 @Service()
 final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
   @override
   void sync() {}
 }''';
-
   static const String _helpers = 'extension on SyncServiceImpl {\n  void reload() {}\n}';
-
   static const String _shortcuts = 'extension SyncShortcutsExtension on SyncService {\n  void syncNow() => sync();\n}';
+  static const String _synced = '''
+/// Tells that the tasks are synced.
+@Event('tasks_synced')
+final class TasksSynced {
+  const TasksSynced();
+}''';
 
   @override
   void setUp() {
@@ -347,13 +338,6 @@ final class LocalSyncServiceImpl extends ServiceImpl implements SyncService {
     // Assert
     expect(twice, _fileOf(<String>[_timeout, _retries, _logs, _upload, _clean, _contract, _impl, _helpers]));
   }
-
-  static const String _synced = '''
-/// Tells that the tasks are synced.
-@Event('tasks_synced')
-final class TasksSynced {
-  const TasksSynced();
-}''';
 
   Future<void> test_eventsAfterTheJobsAndBeforeTheContract() async {
     // Arrange

@@ -32,59 +32,54 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
-/// The form `init()` of a service takes from its body, of the three that
-/// `FutureOr<void> init()` of `ServiceImpl` allows:
+/// The form `initialize()` of a service takes from its body, of the three that
+/// `Future<void> initialize()` of `ServiceImpl` allows:
 ///
 /// ```dart
 /// @override
-/// void init() => listenToNetwork(); // nothing is awaited
+/// Future<void> initialize() async => listenToNetwork(); // nothing is awaited
 ///
 /// @override
-/// Future<void> init() => loadVersion(); // one step is awaited
+/// Future<void> initialize() => loadVersion(); // one step is awaited
 ///
 /// @override
-/// Future<void> init() async { ... } // several steps are awaited
+/// Future<void> initialize() async { ... } // several steps are awaited
 /// ```
 ///
-/// A block that awaits nothing is `void init() { ... }`, or
-/// `Future<void> init() { ... }` when it returns a `Future`.
+/// A block that awaits nothing is `Future<void> initialize() async { ... }`,
+/// or `Future<void> initialize() { ... }` when it returns a `Future`.
 final class HookSignature {
-  /// The declaration of `init`.
+  /// The return type every form of `initialize` takes.
+  static const String type = 'Future<void>';
+  static const String _awaitsNothing = 'it awaits nothing';
+
+  /// The declaration of `initialize`.
   final MethodDeclaration method;
 
-  /// The return type `init` takes: `void` or `Future<void>`.
-  final String type;
-
-  /// Whether `init` takes `async`.
+  /// Whether `initialize` takes `async`.
   final bool isAsync;
 
-  /// The expression of the arrow `init` takes, or null when it keeps its
-  /// block.
+  /// The expression of the arrow `initialize` takes, or null when it keeps
+  /// its block.
   final Expression? arrow;
 
-  /// Why `init` takes that form, as a diagnostic says it.
+  /// Why `initialize` takes that form, as a diagnostic says it.
   final String reason;
 
-  const HookSignature._({
-    required this.method,
-    required this.type,
-    required this.isAsync,
-    required this.arrow,
-    required this.reason,
-  });
+  const HookSignature._({required this.method, required this.isAsync, required this.arrow, required this.reason});
 
-  /// The `init` of [service] that `ServiceImpl` declares and the class
+  /// The `initialize` of [service] that `ServiceImpl` declares and the class
   /// overrides, with the form its body asks for, or null when the class
   /// does not override it.
   static HookSignature? of(ServiceDeclaration service) {
-    if (service.contract?.getMethod('init') != null) return null;
+    if (service.contract?.getMethod('initialize') != null) return null;
     final body = service.node.body;
     if (body is! BlockClassBody) return null;
     final method = body.members
         .whereType<MethodDeclaration>()
         .where(
           (member) =>
-              member.name.lexeme == 'init' &&
+              member.name.lexeme == 'initialize' &&
               !member.isStatic &&
               !member.isGetter &&
               !member.isSetter &&
@@ -92,10 +87,10 @@ final class HookSignature {
         )
         .firstOrNull;
     if (method == null || method.body.isGenerator) return null;
-    return _formOf(method);
+    return formOf(method);
   }
 
-  /// Whether `init` is written in the form its body asks for.
+  /// Whether `initialize` is written in the form its body asks for.
   bool get isWritten {
     final body = method.body;
     final written = method.returnType?.toSource() ?? '';
@@ -107,29 +102,39 @@ final class HookSignature {
         (arrow == null || arrowWritten == arrow);
   }
 
-  /// `init` as it is written, up to its body, such as `FutureOr<void> init() async`.
+  /// `initialize` as it is written, up to its body, such as
+  /// `FutureOr<void> initialize() async`.
   String get written {
     final type = method.returnType?.toSource();
-    return '${type == null ? '' : '$type '}init()${method.body.isAsynchronous ? ' async' : ''}';
+    return '${type == null ? '' : '$type '}initialize()${method.body.isAsynchronous ? ' async' : ''}';
   }
 
-  /// `init` in the form it takes, its block written `{ ... }`.
+  /// `initialize` in the form it takes, its block written `{ ... }`.
   String get expected {
     final expression = arrow;
-    if (expression != null) return '$type init() => ${expression.toSource()};';
-    return '$type init()${isAsync ? ' async' : ''} { ... }';
+    if (expression != null) return '$type initialize()$_async => ${expression.toSource()};';
+    return '$type initialize()$_async { ... }';
   }
 
-  /// The text of `init` in the form it takes, from its return type to its
-  /// end, taken from [content], the text of its file.
+  /// The text of `initialize` in the form it takes, from its return type to
+  /// its end, taken from [content], the text of its file.
   String textIn(String content) {
     final expression = arrow;
-    if (expression != null) return '$type init() => ${content.substring(expression.offset, expression.end)};';
+    if (expression != null) {
+      return '$type initialize()$_async => ${content.substring(expression.offset, expression.end)};';
+    }
     final body = method.body as BlockFunctionBody;
-    return '$type init()${isAsync ? ' async' : ''} ${content.substring(body.block.offset, body.block.end)}';
+    return '$type initialize()$_async ${content.substring(body.block.offset, body.block.end)}';
   }
 
-  static HookSignature _formOf(MethodDeclaration method) {
+  /// Whether the body awaits nothing and returns no `Future`.
+  bool get isAwaitingNothing => reason == _awaitsNothing;
+
+  String get _async => isAsync ? ' async' : '';
+
+  /// The form [method], an `initialize` without parameters, takes from its
+  /// body.
+  static HookSignature formOf(MethodDeclaration method) {
     final body = method.body;
     if (body is ExpressionFunctionBody) {
       final expression = body.expression;
@@ -137,21 +142,19 @@ final class HookSignature {
       final isFuture = _isFuture(step.staticType);
       return HookSignature._(
         method: method,
-        type: isFuture ? 'Future<void>' : 'void',
-        isAsync: false,
+        isAsync: !isFuture,
         arrow: step,
-        reason: isFuture ? 'it returns the Future of one step' : 'it awaits nothing',
+        reason: isFuture ? 'it returns the Future of one step' : _awaitsNothing,
       );
     }
     if (body is! BlockFunctionBody) {
-      return HookSignature._(method: method, type: 'void', isAsync: false, arrow: null, reason: 'it awaits nothing');
+      return HookSignature._(method: method, isAsync: true, arrow: null, reason: _awaitsNothing);
     }
     final statements = body.block.statements;
     final single = statements.length == 1 ? statements.first : null;
     if (single is ExpressionStatement && single.expression is AwaitExpression) {
       return HookSignature._(
         method: method,
-        type: 'Future<void>',
         isAsync: false,
         arrow: (single.expression as AwaitExpression).expression,
         reason: 'it awaits one step',
@@ -160,22 +163,15 @@ final class HookSignature {
     final awaits = _Awaits();
     body.block.accept(awaits);
     if (awaits.isFound) {
-      return HookSignature._(
-        method: method,
-        type: 'Future<void>',
-        isAsync: true,
-        arrow: null,
-        reason: 'it awaits several steps',
-      );
+      return HookSignature._(method: method, isAsync: true, arrow: null, reason: 'it awaits several steps');
     }
     final returns = _Returns();
     body.block.accept(returns);
     return HookSignature._(
       method: method,
-      type: returns.isFuture ? 'Future<void>' : 'void',
-      isAsync: false,
+      isAsync: !returns.isFuture,
       arrow: null,
-      reason: returns.isFuture ? 'it returns a Future without awaiting it' : 'it awaits nothing',
+      reason: returns.isFuture ? 'it returns a Future without awaiting it' : _awaitsNothing,
     );
   }
 

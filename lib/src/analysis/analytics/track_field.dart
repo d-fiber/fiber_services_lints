@@ -112,11 +112,8 @@ abstract final class TrackField {
       var kind = TrackFieldKind.accepted;
       for (final field in fieldsOf(erased.element)) {
         final fieldType = field.type.extensionTypeErasure;
-        if (fieldType.isDartCoreString) {
-          kind = TrackFieldKind.text;
-        } else if (!_isScalar(fieldType)) {
-          return TrackFieldKind.refused;
-        }
+        if (!fieldType.isDartCoreString && !_isScalar(fieldType)) return TrackFieldKind.refused;
+        if (fieldType.isDartCoreString) kind = TrackFieldKind.text;
       }
       return kind;
     }

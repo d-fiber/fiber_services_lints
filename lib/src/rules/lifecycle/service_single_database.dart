@@ -36,57 +36,61 @@ import 'package:analyzer/file_system/file_system.dart';
 import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
-/// A warning on a service that opens the database of the package, with
-/// `ServicesTables.open()`, when another file of the package opens it too:
-/// each open makes its own connection to the same file, whose writes and
-/// streams the other one does not see, and both write at once.
+/// A warning on a service that builds the tables of the package, with
+/// `ServicesTables()`, when another file of the package builds them too:
+/// each one, once initialized, is its own connection to the same file, whose
+/// writes and streams the other one does not see, and both write at once.
 ///
 /// Bad:
 ///
 /// ```dart
 /// // lib/src/tasks/task_service.dart
-/// Future<void> openDatabase() async => _database = await ServicesTables.open();
+/// final ServicesTables _database = ServicesTables();
+/// Future<void> initializeDatabase() => _database.initialize();
 ///
 /// // lib/src/drafts/draft_service.dart
-/// Future<void> openDatabase() async => _database = await ServicesTables.open();
+/// final ServicesTables _database = ServicesTables();
+/// Future<void> initializeDatabase() => _database.initialize();
 /// ```
 ///
 /// Good:
 ///
 /// ```dart
 /// // lib/src/tasks/task_service.dart
-/// Future<void> openDatabase() async => _database = await ServicesTables.open();
+/// final ServicesTables _database = ServicesTables();
+/// Future<void> initializeDatabase() => _database.initialize();
 ///
 /// // lib/src/drafts/draft_service.dart
 /// final TaskService _tasks; // reads and writes the drafts through the service that owns the tables
 /// ```
 ///
 /// The other files of `lib/` are read as text, the generated ones left out,
-/// so an open written in another file is seen once that file is saved.
-final class ServiceSingleDatabaseOpen extends CodeRule {
-  /// The diagnostic: `{0}` is the other files that open the database.
+/// so tables built in another file are seen once that file is saved.
+final class ServiceSingleDatabase extends CodeRule {
+  /// The diagnostic: `{0}` is the other files that build the tables.
   static const LintCode code = LintCode(
-    'service_single_database_open',
-    'The database is opened here and in {0}: each open is its own connection to the same file, whose writes and '
-        'streams the other does not see.',
+    'service_single_database',
+    'The tables of the package are built here and in {0}: each one, once initialized, is its own connection to the '
+        'same file, whose writes and streams the other does not see.',
     correctionMessage:
-        'Open it in one service that owns the tables, and read them through its contract everywhere else.',
+        'Build and initialize them in one service that owns the tables, and read them through its contract '
+        'everywhere else.',
     severity: DiagnosticSeverity.WARNING,
   );
 
-  /// `ServicesTables.open(`, as text.
-  static final RegExp _open = RegExp(r'\bServicesTables\s*\.\s*open\s*\(');
+  /// `ServicesTables()`, as text.
+  static final RegExp _construction = RegExp(r'\bServicesTables\s*\(\s*\)');
 
   /// The rule, as the plugin registers it.
-  ServiceSingleDatabaseOpen() : super(code: code, description: 'One service of the package opens its database.');
+  ServiceSingleDatabase() : super(code: code, description: 'One service of the package initializes its database.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
   /// The paths, relative to `lib/`, of the hand-written files of the
-  /// package of [file] other than [file] that open the database.
-  static List<String> otherOpensOf(File file) {
+  /// package of [file] other than [file] that build the tables.
+  static List<String> otherInitializationsOf(File file) {
     var folder = file.parent;
     while (!folder.getFile('pubspec.yaml').exists) {
       final parent = folder.parent;
@@ -103,7 +107,7 @@ final class ServiceSingleDatabaseOpen extends CodeRule {
             child.path != file.path &&
             child.path.endsWith('.dart') &&
             !child.path.endsWith('.g.dart') &&
-            _open.hasMatch(child.readAsStringSync())) {
+            _construction.hasMatch(child.readAsStringSync())) {
           found.add(child.path.substring(lib.path.length + 1).replaceAll(r'\', '/'));
         }
       }
@@ -114,35 +118,36 @@ final class ServiceSingleDatabaseOpen extends CodeRule {
   }
 }
 
-/// Reports the opens that break [ServiceSingleDatabaseOpen].
-final class _Visitor extends RuleVisitor<ServiceSingleDatabaseOpen> {
+/// Reports the tables built against [ServiceSingleDatabase].
+final class _Visitor extends RuleVisitor<ServiceSingleDatabase> {
   _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
     final file = context.currentUnit?.file;
     if (ServiceSource.of(node) == null || file == null) return;
-    final opens = _Opens();
-    node.accept(opens);
-    if (opens.calls.isEmpty) return;
-    final others = ServiceSingleDatabaseOpen.otherOpensOf(file);
+    final initializations = _Initializations();
+    node.accept(initializations);
+    if (initializations.constructions.isEmpty) return;
+    final others = ServiceSingleDatabase.otherInitializationsOf(file);
     if (others.isEmpty) return;
-    for (final call in opens.calls) {
-      rule.reportAtNode(call, arguments: <Object>[others.map((other) => "'lib/$other'").join(', ')]);
+    for (final construction in initializations.constructions) {
+      rule.reportAtNode(construction, arguments: <Object>[others.map((other) => "'lib/$other'").join(', ')]);
     }
   }
 }
 
-/// Collects the calls of `ServicesTables.open()`.
-final class _Opens extends RecursiveAstVisitor<void> {
-  final List<MethodInvocation> calls = <MethodInvocation>[];
+/// Collects the constructions of `ServicesTables()`, each the start of a
+/// connection once initialized.
+final class _Initializations extends RecursiveAstVisitor<void> {
+  final List<InstanceCreationExpression> constructions = <InstanceCreationExpression>[];
 
   @override
-  void visitMethodInvocation(MethodInvocation node) {
-    final target = node.target;
-    if (node.methodName.name == 'open' && target is SimpleIdentifier && target.name == 'ServicesTables') {
-      calls.add(node);
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final type = node.constructorName.type;
+    if (type.importPrefix == null && type.name.lexeme == 'ServicesTables' && node.argumentList.arguments.isEmpty) {
+      constructions.add(node);
     }
-    super.visitMethodInvocation(node);
+    super.visitInstanceCreationExpression(node);
   }
 }

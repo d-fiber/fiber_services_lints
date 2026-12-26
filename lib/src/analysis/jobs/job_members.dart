@@ -61,7 +61,7 @@ abstract final class JobMembers {
     if (segments.length < 2) return const <String>[];
     final folders = segments.sublist(1, segments.length - 1);
     final kept = folders.isNotEmpty && folders.first == 'src' ? folders.sublist(1) : folders;
-    return <String>[for (final folder in kept) LetterCase.camelCaseOf(folder)];
+    return kept.map(LetterCase.camelCaseOf).toList();
   }
 
   /// The member of the job class [className] under `jobs`: `uploadBackup`

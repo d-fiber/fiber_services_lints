@@ -185,7 +185,7 @@ final class DeclareTypedLogMessage extends SingleLocationFix with FileEdits {
   /// The `log` a static call of `Log` is written with: the one of the
   /// service, inside the service or its extension.
   String? _logOf(MethodInvocation invocation) {
-    final services = <Element>[for (final service in ServiceDeclaration.inUnit(unitResult.unit)) service.element];
+    final services = ServiceDeclaration.inUnit(unitResult.unit).map<Element>((service) => service.element).toList();
     final container = invocation.thisOrAncestorMatching(
       (entry) => entry is ClassDeclaration || entry is ExtensionDeclaration,
     );

@@ -32,30 +32,30 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
 
 # Overrides that only orchestrate
 
-An implementation whose `init()` does the work itself:
+An implementation whose `initialize()` does the work itself:
 
 ```dart
 @override
-Future<void> init() async {
-  _database = await ServicesTables.open();
+Future<void> initialize() async {
+  await _database.initialize();
   daemon.network.stream.listen((network) {
     log.sync.networkChanged();
   });
 }
 ```
 
-`dart analyze` reports `service_overrides_call_extension` on each statement. Once fixed, each step is a method of the extension. The subscription runs once, from `init()`, so it is kept in no field; a `listenTo` that can run again keeps it in a `_<what>Sub` field and cancels it first:
+`dart analyze` reports `service_overrides_call_extension` on each statement. Once fixed, each step is a method of the extension. The subscription runs once, from `initialize()`, so it is kept in no field; a `listenTo` that can run again keeps it in a `_<what>Sub` field and cancels it first:
 
 ```dart
 @override
-Future<void> init() async {
-  await openDatabase();
+Future<void> initialize() async {
+  await initializeDatabase();
   listenToNetwork();
 }
 }
 
 extension on SyncServiceImpl {
-  Future<void> openDatabase() async => _database = await ServicesTables.open();
+  Future<void> initializeDatabase() async => await _database.initialize();
 
   void listenToNetwork() => daemon.network.stream.listen((network) => log.sync.networkChanged());
 }

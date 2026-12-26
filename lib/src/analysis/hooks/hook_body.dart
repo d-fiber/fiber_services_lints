@@ -31,23 +31,23 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
-/// A hook of an implementation, such as `init`, read with the
+/// A hook of an implementation, such as `initialize`, read with the
 /// helpers it calls: the methods of the unnamed extension below the class
 /// that its body calls by name, and those they call in turn.
 ///
 /// The rules that ask a hook to do something, such as set a `late` field
-/// in `init()`, read these bodies, so the work can move to a helper with a
+/// in `initialize()`, read these bodies, so the work can move to a helper with a
 /// name:
 ///
 /// ```dart
 /// @override
-/// Future<void> init() async {
-///   await openDatabase(); // read too
+/// Future<void> initialize() async {
+///   await initializeDatabase(); // read too
 ///   reload(); // read too
 /// }
 ///
 /// extension on TaskServiceImpl {
-///   Future<void> openDatabase() async => _database = await ServicesTables.open();
+///   Future<void> initializeDatabase() async => await _database.initialize();
 ///
 ///   void reload() => showTasks(); // read too
 ///

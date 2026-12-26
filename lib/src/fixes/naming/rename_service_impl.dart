@@ -59,9 +59,9 @@ final class RenameServiceImpl extends AutomaticFix with FileEdits {
       (member) => member is ClassDeclaration && member.namePart.typeName.lexeme == name,
     );
     if (isTaken) return const <TextEdit>[];
-    return <TextEdit>[
-      for (final range in ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration))
-        Replacement(range: range, text: name),
-    ];
+    return ClassNamesInFile.of(
+      unit: unitResult.unit,
+      declaration: declaration,
+    ).map<TextEdit>((range) => Replacement(range: range, text: name)).toList();
   }
 }

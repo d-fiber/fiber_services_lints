@@ -66,13 +66,15 @@ final class MoveCancelIntoListenTo extends SingleLocationFix with FileEdits {
           return <TextEdit>[Replacement(range: listenTo.bodyRange, text: listenTo.arrowBody(content))];
         }
         final isMissing = node == listenTo.listener.listen.node.methodName;
-        final callers = <List<Statement>>[for (final call in listenTo.calls) listenTo.cancelsAround(call)]
+        final callers = listenTo.calls
+            .map(listenTo.cancelsAround)
+            .toList()
             .where((cancels) => cancels.isNotEmpty)
             .toList();
         final isInCaller = callers.any((cancels) => cancels.first == node);
         if (!isMissing && !isInCaller) continue;
         return <TextEdit>[
-          if (!listenTo.hasCancel)
+          if (!listenTo.isCancelling)
             Replacement(
               range: listenTo.bodyRange,
               text: listenTo.bodyWithCancel(content: content, indent: indent),

@@ -42,24 +42,24 @@ import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dar
 /// Bad:
 ///
 /// ```dart
-/// abstract interface class ClockService {
-///   bool get isInit;
+/// abstract interface class SyncService {
+///   bool get isSyncing;
 ///
-///   Stream<bool> get isInitStream;
+///   Stream<bool> get isSyncingStream;
 /// }
 /// ```
 ///
 /// Good:
 ///
 /// ```dart
-/// abstract interface class ClockService {
-///   Observable<bool> get isInit;
+/// abstract interface class SyncService {
+///   Observable<bool> get isSyncing;
 /// }
 /// ```
 ///
-/// The stream is found by its name, `isInitStream`, `isInitChanges`,
-/// `onIsInitChanged` or `watchIsInit()`, and its type, `Stream<T>` for a
-/// value `T`. A stream alone, with no value next to it, is not reported.
+/// The stream is a getter found by its name, `isSyncingStream`,
+/// `isSyncingChanges` or `onIsSyncingChanged`, and its type, `Stream<T>`
+/// for a value `T`. A stream alone, with no value next to it, is not reported.
 /// The quick fix changes the contract only: the implementation then keeps
 /// a private observable, such as an `ObservableBoolean`, and returns its
 /// `observable()`.

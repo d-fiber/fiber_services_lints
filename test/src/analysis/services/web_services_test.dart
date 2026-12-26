@@ -32,18 +32,13 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(WebServicesTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(WebServicesTest));
 
 /// The rules read the services of `fiber_web_services`, the services side
 /// of the web projects, as those of `fiber_services`.
 @reflectiveTest
 final class WebServicesTest extends ServicesRuleTest {
   static const String _file = 'src/clock/clock_service.dart';
-
   static const String _import = "import 'package:fiber_web_services/fiber_web_services.dart';\n\n";
 
   @override

@@ -49,7 +49,7 @@ enum ImplementationPart {
   /// moves to the extension of the service.
   helper('a helper'),
 
-  /// An override of a hook of `ServiceImpl`, such as `init` or `log`.
+  /// An override of a hook of `ServiceImpl`, such as `initialize` or `log`.
   lifecycle("a hook of 'ServiceImpl'"),
 
   /// A field that keeps a `Timer`, `_expiryTimer`, below the hooks.

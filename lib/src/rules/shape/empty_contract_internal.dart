@@ -40,7 +40,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// `@Service(isInternal: true)`.
 ///
 /// A contract with no member gives the app nothing to read: such a service
-/// only works in its `init()` or for the other services, so it stays out of
+/// only works in its `initialize()` or for the other services, so it stays out of
 /// `Services`, where a getter would return an empty interface. An internal
 /// service is still created, started and released with the others.
 ///

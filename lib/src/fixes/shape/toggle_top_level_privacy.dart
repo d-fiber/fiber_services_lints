@@ -60,7 +60,6 @@ final class ToggleTopLevelPrivacy extends SingleLocationFix {
     DartFixKindPriority.standard,
     "Rename it '{0}' in the file",
   );
-
   String _name = '';
 
   /// The fix for the diagnostic of [context].
@@ -83,8 +82,8 @@ final class ToggleTopLevelPrivacy extends SingleLocationFix {
     if (element == null || name == null || element.enclosingElement is! LibraryElement) return;
     final renamed = name.startsWith('_') ? name.replaceFirst(RegExp('^_+'), '') : '_$name';
     final library = element.library;
-    final hasParts = (library?.fragments.length ?? 0) > 1;
-    if (library == null || hasParts || _isTaken(library: library, name: renamed)) return;
+    final isSplitInParts = (library?.fragments.length ?? 0) > 1;
+    if (library == null || isSplitInParts || _isTaken(library: library, name: renamed)) return;
     _name = renamed;
     final tokens = TopLevelUses.tokensOf(element: element, unit: unitResult.unit);
     await builder.addDartFileEdit(file, (builder) {

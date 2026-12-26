@@ -35,11 +35,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceNameSuffixTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceNameSuffixTest));
 
 @reflectiveTest
 final class ServiceNameSuffixTest extends ServicesRuleTest {

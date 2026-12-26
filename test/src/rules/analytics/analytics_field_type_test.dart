@@ -32,16 +32,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(AnalyticsFieldTypeTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(AnalyticsFieldTypeTest));
 
 @reflectiveTest
 final class AnalyticsFieldTypeTest extends ServicesRuleTest {
   static const String _file = 'src/payments/payment_service.dart';
-
   static const String _types = '''
 enum PaymentMethod { card, cash }
 

@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// A contract declares a `Future` only when its implementation awaits
 /// something: an override that awaits nothing is made synchronous, in the
-/// contract too. `init()` and `start()` are left alone: `init()` may
+/// contract too. `initialize()` and `start()` are left alone: `initialize()` may
 /// return `FutureOr<void>`, and `start()` has the form `JobTask` gives it. An `await` in a function written inside the method, such
 /// as a handler, does not count. A method with `async*` is left alone. The quick fix
 /// removes `async` when the method returns a `Future` it is given, with
@@ -76,6 +76,10 @@ final class ServiceAsyncNeedsAwait extends CodeRule {
     correctionMessage: "Remove 'async'; when nothing is awaited, make it synchronous, in the contract too: '{1}'.",
     severity: DiagnosticSeverity.WARNING,
   );
+
+  /// The hooks whose form another rule or `JobTask` decides, whose body may
+  /// await nothing.
+  static const List<String> hooks = <String>['initialize', 'start'];
 
   /// The rule, as the plugin registers it.
   ServiceAsyncNeedsAwait() : super(code: code, description: 'An async method of a service awaits something.');
@@ -92,10 +96,6 @@ final class ServiceAsyncNeedsAwait extends CodeRule {
         for (final member in scope.allMembers)
           if (member is MethodDeclaration && !_isHook(member) && _isAsyncWithoutAwait(member.body)) member,
   ];
-
-  /// The hooks whose form another rule or `JobTask` decides, whose body may
-  /// await nothing.
-  static const List<String> hooks = <String>['init', 'start'];
 
   static bool _isHook(MethodDeclaration method) =>
       hooks.contains(method.name.lexeme) && method.parameters?.parameters.isEmpty == true;

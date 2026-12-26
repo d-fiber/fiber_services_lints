@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceMutableStateObservableTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceMutableStateObservableTest));
 
 @reflectiveTest
 final class ServiceMutableStateObservableTest extends ServicesRuleTest {
@@ -48,7 +44,7 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  static String _fileOf(String members, {String extension = ''}) =>
+  static String _fileOf({required String members, String extension = ''}) =>
       '${ServicesRuleTest.import}'
       'final class Connection {\n'
       '  void close() {}\n'
@@ -67,7 +63,7 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
 
   Future<void> test_fieldSetAgain() async {
     // Arrange
-    final code = _fileOf('  DateTime? _fetchedAt;\n');
+    final code = _fileOf(members: '  DateTime? _fetchedAt;\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^_fetchedAt^']);
@@ -76,7 +72,7 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
   Future<void> test_collectionChangedInPlace() async {
     // Arrange
     final code = _fileOf(
-      '  final Set<int> _votedPollIds = <int>{};\n',
+      members: '  final Set<int> _votedPollIds = <int>{};\n',
       extension: '  void markVoted(int pollId) => _votedPollIds.add(pollId);\n',
     );
 
@@ -87,7 +83,7 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
   Future<void> test_mapWrittenByIndex() async {
     // Arrange
     final code = _fileOf(
-      '  final Map<int, int> _images = <int, int>{};\n',
+      members: '  final Map<int, int> _images = <int, int>{};\n',
       extension: '  void keep(int url, int size) => _images[url] = size;\n',
     );
 
@@ -98,7 +94,7 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
   Future<void> test_collectionOnlyRead() async {
     // Arrange
     final code = _fileOf(
-      '  final List<int> _seeds = <int>[1, 2];\n',
+      members: '  final List<int> _seeds = <int>[1, 2];\n',
       extension: '  int readFirst() => _seeds.first;\n',
     );
 
@@ -109,10 +105,11 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
   Future<void> test_allowedFields() async {
     // Arrange
     final code = _fileOf(
-      '  final ObservableBoolean _isBusy = ObservableBoolean();\n'
-      '  Timer? _timer;\n'
-      '  Connection? _connection;\n'
-      '  StreamSubscription<int>? _countSub;\n',
+      members:
+          '  final ObservableBoolean _isBusy = ObservableBoolean();\n'
+          '  Timer? _timer;\n'
+          '  Connection? _connection;\n'
+          '  StreamSubscription<int>? _countSub;\n',
     ).replaceFirst(ServicesRuleTest.import, "import 'dart:async';\n\n${ServicesRuleTest.import}");
 
     // Assert
@@ -121,7 +118,9 @@ final class ServiceMutableStateObservableTest extends ServicesRuleTest {
 
   Future<void> test_dependency() async {
     // Arrange
-    final code = _fileOf('  final List<int> _ids;\n\n  PollServiceImpl(this._ids);\n\n  void add() => _ids.add(1);\n');
+    final code = _fileOf(
+      members: '  final List<int> _ids;\n\n  PollServiceImpl(this._ids);\n\n  void add() => _ids.add(1);\n',
+    );
 
     // Assert
     await assertInFile(file: _file, code: code);

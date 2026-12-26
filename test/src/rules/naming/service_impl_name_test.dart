@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceImplNameTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceImplNameTest));
 
 @reflectiveTest
 final class ServiceImplNameTest extends ServicesRuleTest {
   static const String _file = 'src/clock/clock_service.dart';
-
   static const String _contract = 'abstract interface class ClockService {}\n\n';
 
   @override

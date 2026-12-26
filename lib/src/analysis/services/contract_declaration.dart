@@ -78,7 +78,7 @@ final class ContractDeclaration {
   /// field.
   static List<Token> namesOf(ClassMember member) => switch (member) {
     MethodDeclaration(:final name) => <Token>[name],
-    FieldDeclaration(:final fields) => <Token>[for (final variable in fields.variables) variable.name],
+    FieldDeclaration(:final fields) => fields.variables.map((variable) => variable.name).toList(),
     _ => const <Token>[],
   };
 

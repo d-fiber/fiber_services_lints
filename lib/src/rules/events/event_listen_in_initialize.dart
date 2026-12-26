@@ -41,12 +41,12 @@ import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// A warning on a listen of an event that does not run once, from the
-/// `init()` of a service: such a listen keeps no field, is never
+/// `initialize()` of a service: such a listen keeps no field, is never
 /// cancelled by the service, and is closed when the services stop.
 ///
-/// "From `init()`" means that it runs once from there, through the
-/// `listenTo` method `init()` calls, never that it is written in the body
-/// of `init()`, where `service_overrides_call_extension` reports it.
+/// "From `initialize()`" means that it runs once from there, through the
+/// `listenTo` method `initialize()` calls, never that it is written in the body
+/// of `initialize()`, where `service_overrides_call_extension` reports it.
 ///
 /// Bad:
 ///
@@ -63,7 +63,7 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 ///
 /// ```dart
 /// @override
-/// void init() => listenToPaymentSucceeded();
+/// Future<void> initialize() async => listenToPaymentSucceeded();
 ///
 /// extension on OrderServiceImpl {
 ///   void listenToPaymentSucceeded() =>
@@ -71,31 +71,32 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 /// }
 /// ```
 ///
-/// A lazy service has no `init()`, and a job or a function is no service:
+/// A lazy service has no `initialize()`, and a job or a function is no service:
 /// neither listens. A listener that must ignore the events for a while
 /// tests its state in its handler. There is no quick fix.
-final class EventListenInInit extends CodeRule {
+final class EventListenInInitialize extends CodeRule {
   /// The diagnostic: `{0}` is where the listen is.
   static const LintCode code = LintCode(
-    'event_listen_in_init',
-    'This listen of an event {0}: a service listens to an event once, from its init(), and the listen is closed '
+    'event_listen_in_initialize',
+    'This listen of an event {0}: a service listens to an event once, from its initialize(), and the listen is closed '
         'when the services stop.',
     correctionMessage:
-        "Call the 'listenTo' method that holds it from 'init()' alone, and test the state of the service in the "
+        "Call the 'listenTo' method that holds it from 'initialize()' alone, and test the state of the service in the "
         'handler.',
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
-  EventListenInInit() : super(code: code, description: 'A service listens to an event once, from its init().');
+  EventListenInInitialize()
+    : super(code: code, description: 'A service listens to an event once, from its initialize().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
-/// Reports the listens that break [EventListenInInit].
-final class _Visitor extends RuleVisitor<EventListenInInit> {
+/// Reports the listens that break [EventListenInInitialize].
+final class _Visitor extends RuleVisitor<EventListenInInitialize> {
   _Visitor({required super.rule, required super.context});
 
   @override
@@ -109,7 +110,7 @@ final class _Visitor extends RuleVisitor<EventListenInInit> {
       final isLazy = ServiceDeclaration.isLazy(service.element);
       for (final listen in ServiceListen.of(service: service, unit: node)) {
         inServices[listen.node] = isLazy
-            ? 'is in a lazy service, which has no init()'
+            ? 'is in a lazy service, which has no initialize()'
             : (ListenToMethod.runsOnce(listen: listen, service: service, unit: node) ? null : 'can run again');
       }
     }

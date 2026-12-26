@@ -37,15 +37,15 @@ import 'package:fiber_services_lints/src/analysis/helpers/extracted_name.dart';
 /// the text of that method, and the call that replaces the code.
 ///
 /// ```dart
-/// _database = await ServicesTables.open();
+/// await _database.initialize();
 ///
 /// // becomes the call
 ///
-/// await openDatabase();
+/// await initializeDatabase();
 ///
 /// // to the method
 ///
-/// Future<void> openDatabase() async => _database = await ServicesTables.open();
+/// Future<void> initializeDatabase() async => await _database.initialize();
 /// ```
 ///
 /// The parameters and local variables the code reads become the parameters
@@ -57,14 +57,14 @@ final class Extraction {
   /// The new method, indented for the extension.
   final String method;
 
-  /// The call to the new method, such as `await openDatabase()`.
+  /// The call to the new method, such as `await initializeDatabase()`.
   final String call;
 
   /// Whether the call passes parameters or local variables, which exist
   /// only where the code was.
-  final bool hasArguments;
+  final bool isCapturing;
 
-  const Extraction._({required this.method, required this.call, this.hasArguments = false});
+  const Extraction._({required this.method, required this.call, this.isCapturing = false});
 
   /// Whether the call awaits the new method.
   bool get isAwaited => call.startsWith('await ');
@@ -84,7 +84,7 @@ final class Extraction {
             ? '  Future<void> $signature => $source ?? Future<void>.value();'
             : '  ${_futureTextOf(future.staticType) ?? type} $signature => $source;',
         call: 'await ${captures.call(name)}',
-        hasArguments: captures.variables.isNotEmpty,
+        isCapturing: captures.variables.isNotEmpty,
       );
     }
     final type = _typeOf(expression.staticType);
@@ -94,7 +94,7 @@ final class Extraction {
       return Extraction._(
         method: '  Future<void> $signature => $source ?? Future<void>.value();',
         call: captures.call(name),
-        hasArguments: captures.variables.isNotEmpty,
+        isCapturing: captures.variables.isNotEmpty,
       );
     }
     if (captures.isAsync()) {
@@ -102,14 +102,14 @@ final class Extraction {
         method:
             '  Future<$type> $signature async => ${captures.textOf(start: expression.offset, end: expression.end, content: content)};',
         call: 'await ${captures.call(name)}',
-        hasArguments: captures.variables.isNotEmpty,
+        isCapturing: captures.variables.isNotEmpty,
       );
     }
     return Extraction._(
       method:
           '  $type $signature => ${captures.textOf(start: expression.offset, end: expression.end, content: content)};',
       call: captures.call(name),
-      hasArguments: captures.variables.isNotEmpty,
+      isCapturing: captures.variables.isNotEmpty,
     );
   }
 
@@ -122,11 +122,11 @@ final class Extraction {
     final effect = ofEffect(expression: statement.expression, name: name, content: content);
     return effect == null
         ? null
-        : Extraction._(method: effect.method, call: '${effect.call};', hasArguments: effect.hasArguments);
+        : Extraction._(method: effect.method, call: '${effect.call};', isCapturing: effect.isCapturing);
   }
 
   /// [expression], run for what it does rather than for its value, as a
-  /// method [name], such as the body of `init() async => _xSub = ...listen(...)`.
+  /// method [name], such as the body of `initialize() async => _xSub = ...listen(...)`.
   static Extraction? ofEffect({required Expression expression, required String name, required String content}) {
     if (expression is ThrowExpression) return null;
     if (expression is AwaitExpression) return ofValue(expression: expression, name: name, content: content);
@@ -138,7 +138,7 @@ final class Extraction {
       return Extraction._(
         method: '  Future<void> $signature async => $source;',
         call: 'await ${captures.call(name)}',
-        hasArguments: captures.variables.isNotEmpty,
+        isCapturing: captures.variables.isNotEmpty,
       );
     }
     final type = expression.staticType;
@@ -150,13 +150,13 @@ final class Extraction {
       return Extraction._(
         method: '  Future<void> $signature => $source ?? Future<void>.value();',
         call: captures.call(name),
-        hasArguments: captures.variables.isNotEmpty,
+        isCapturing: captures.variables.isNotEmpty,
       );
     }
     return Extraction._(
       method: '  $returned $signature => $source;',
       call: captures.call(name),
-      hasArguments: captures.variables.isNotEmpty,
+      isCapturing: captures.variables.isNotEmpty,
     );
   }
 
@@ -182,15 +182,15 @@ final class Extraction {
     return Extraction._(
       method: '  ${isAsync ? 'Future<void>' : 'void'} $signature ${isAsync ? 'async ' : ''}{\n$body\n  }',
       call: '${isAsync ? 'await ' : ''}${captures.call(name)};',
-      hasArguments: captures.variables.isNotEmpty,
+      isCapturing: captures.variables.isNotEmpty,
     );
   }
 
   /// The name of a method that does [node]: `listenTo` and the stream when
   /// it subscribes to one, `log` and the message when it logs, `enqueue`
   /// and the job when it adds one through `jobs`, the verb of
-  /// the call and what it acts on otherwise, as `openDatabase` for
-  /// `_database = await ServicesTables.open()` and `closeTasks` for
+  /// the call and what it acts on otherwise, as `initializeDatabase` for
+  /// `await _database.initialize()` and `closeTasks` for
   /// `_tasks.close()`.
   static String nameOf(AstNode node) => ExtractedName.of(node);
 

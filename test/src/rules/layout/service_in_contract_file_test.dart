@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceInContractFileTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceInContractFileTest));
 
 @reflectiveTest
 final class ServiceInContractFileTest extends ServicesRuleTest {

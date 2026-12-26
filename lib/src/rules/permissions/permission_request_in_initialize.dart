@@ -36,8 +36,8 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
-/// A warning on a permission asked in the `init()` of a service, or in a
-/// method of its extension that `init()` calls: the dialog of the system
+/// A warning on a permission asked in the `initialize()` of a service, or in a
+/// method of its extension that `initialize()` calls: the dialog of the system
 /// would show as the app starts, before the user sees why it is needed.
 ///
 /// A service exposes the status and a method that asks; the screen calls
@@ -47,7 +47,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 ///
 /// ```dart
 /// @override
-/// Future<void> init() => permissions.camera.request();
+/// Future<void> initialize() => permissions.camera.request();
 /// ```
 ///
 /// Good:
@@ -56,26 +56,27 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// @override
 /// Future<PermissionStatus> allowCamera() => requestCamera();
 /// ```
-final class PermissionRequestInInit extends CodeRule {
+final class PermissionRequestInInitialize extends CodeRule {
   /// The diagnostic: `{0}` is the call.
   static const LintCode code = LintCode(
-    'permission_request_in_init',
+    'permission_request_in_initialize',
     "'{0}' asks for a permission as the app starts, before the user knows why.",
     correctionMessage: 'Expose a method that asks, and let the screen call it when the user reaches the feature.',
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
-  PermissionRequestInInit() : super(code: code, description: 'A service never asks for a permission from its init().');
+  PermissionRequestInInitialize()
+    : super(code: code, description: 'A service never asks for a permission from its initialize().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addMethodDeclaration(this, _Visitor(rule: this, context: context));
 
-  /// Whether [node] asks for a permission: `request`, `requestAll` or
+  /// Whether [node] asks for a permission: `request` or
   /// `selectMore` on the `permissions` getter of a service.
   static bool isRequest(MethodInvocation node) {
-    const names = <String>['request', 'requestAll', 'selectMore'];
+    const names = <String>['request', 'selectMore'];
     if (!names.contains(node.methodName.name)) return false;
     var target = node.realTarget;
     while (target != null) {
@@ -100,13 +101,13 @@ final class PermissionRequestInInit extends CodeRule {
       ServiceDeclaration.isFromFiberServices(element);
 }
 
-/// Reports the requests of an `init()`.
-final class _Visitor extends RuleVisitor<PermissionRequestInInit> {
+/// Reports the requests of an `initialize()`.
+final class _Visitor extends RuleVisitor<PermissionRequestInInitialize> {
   _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (node.name.lexeme != 'init' || node.isStatic) return;
+    if (node.name.lexeme != 'initialize' || node.isStatic) return;
     final owner = node.thisOrAncestorOfType<ClassDeclaration>();
     final element = owner?.declaredFragment?.element;
     if (owner == null || element == null || !ServiceDeclaration.isServiceElement(element)) return;
@@ -130,9 +131,9 @@ final class _Visitor extends RuleVisitor<PermissionRequestInInit> {
 }
 
 /// Finds the requests of a body, and of the helpers it calls, reporting
-/// them at the call in `init()`.
+/// them at the call in `initialize()`.
 final class _Requests extends RecursiveAstVisitor<void> {
-  final PermissionRequestInInit rule;
+  final PermissionRequestInInitialize rule;
   final Map<Element, MethodDeclaration> helpers;
   final AstNode reported;
   final List<Element> _visited = <Element>[];
@@ -141,7 +142,7 @@ final class _Requests extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (PermissionRequestInInit.isRequest(node)) {
+    if (PermissionRequestInInitialize.isRequest(node)) {
       rule.reportAtNode(node, arguments: <Object>[node.toSource()]);
     } else if (node.methodName.element case final Element element) {
       final helper = helpers[element];
@@ -162,7 +163,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (PermissionRequestInInit.isRequest(node)) isAsking = true;
+    if (PermissionRequestInInitialize.isRequest(node)) isAsking = true;
     super.visitMethodInvocation(node);
   }
 }

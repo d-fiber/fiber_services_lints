@@ -34,13 +34,17 @@ import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/hooks/hook_signature.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 
-/// The quick fix of `service_hook_signature`: writes `init` in the form its
-/// body asks for, `void init() => ...`, `Future<void> init() => ...` or
-/// `Future<void> init() async { ... }`, removing `async` and the `await` of
+/// The quick fix of `service_hook_signature`: writes `initialize` in the form its
+/// body asks for, `Future<void> initialize() async => ...`, `Future<void> initialize() => ...` or
+/// `Future<void> initialize() async { ... }`, removing `async` and the `await` of
 /// a single step.
 final class WriteHookSignature extends SingleLocationFix with FileEdits {
   /// The fix kind.
-  static const kind = FixKind('fiber.fix.writeHookSignature', DartFixKindPriority.standard, "Write the form of 'init'");
+  static const kind = FixKind(
+    'fiber.fix.writeHookSignature',
+    DartFixKindPriority.standard,
+    "Write the form of 'initialize'",
+  );
 
   /// The fix for the diagnostic of [context].
   WriteHookSignature({required super.context}) : super(fixKind: kind);

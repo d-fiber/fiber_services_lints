@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceNoSwallowedCatchTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceNoSwallowedCatchTest));
 
 @reflectiveTest
 final class ServiceNoSwallowedCatchTest extends ServicesRuleTest {
@@ -53,7 +49,7 @@ abstract base class ServiceImpl {
 
   LogWriter get log => const LogWriter();
 
-  FutureOr<void> init() {}
+  Future<void> initialize() async {}
 
 }
 ''';

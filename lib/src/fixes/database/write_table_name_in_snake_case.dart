@@ -70,11 +70,11 @@ final class WriteTableNameInSnakeCase extends AutomaticFix with FileEdits {
     final old = written.literal.value;
     final fixed = TextName(TextName(old).snakeCase);
     if (!fixed.isValid || fixed.text == old) return const <TextEdit>[];
-    final keepsOld = written.isMaybeStored;
-    if (keepsOld && written.isRenamedAlready) return const <TextEdit>[];
+    final isOldNameKept = written.isMaybeStored;
+    if (isOldNameKept && written.isRenamedAlready) return const <TextEdit>[];
     return <TextEdit>[
       Replacement(range: SourceRange(written.literal.offset, written.literal.length), text: "'${fixed.text}'"),
-      if (keepsOld) ?written.keepingOldName(old: old, content: unitResult.content),
+      if (isOldNameKept) ?written.keepingOldName(old: old, content: unitResult.content),
     ];
   }
 }

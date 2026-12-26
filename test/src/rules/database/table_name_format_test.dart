@@ -35,11 +35,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(TableNameFormatTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(TableNameFormatTest));
 
 @reflectiveTest
 final class TableNameFormatTest extends ServicesRuleTest {

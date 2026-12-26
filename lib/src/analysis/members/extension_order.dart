@@ -60,13 +60,13 @@ final class MisplacedHelper {
 ///   Future<void> sync() => uploadTasks();
 ///
 ///   @override
-///   void init() => listenToNetwork();
+///   Future<void> initialize() async => listenToNetwork();
 /// }
 ///
 /// extension on SyncServiceImpl {
 ///   Future<void> uploadTasks() async { ... } // called first, by sync
 ///
-///   void listenToNetwork() => daemon.network.stream.listen(onNetwork); // then by init
+///   void listenToNetwork() => daemon.network.stream.listen(onNetwork); // then by initialize
 ///
 ///   void onNetwork(DeviceNetwork network) { ... } // called by listenToNetwork
 /// }
@@ -123,7 +123,6 @@ final class ExtensionOrder {
 /// then walking that helper before going on.
 final class _Walk extends RecursiveAstVisitor<void> {
   final List<MethodDeclaration> helpers;
-
   final List<MethodDeclaration> ordered = <MethodDeclaration>[];
 
   _Walk(this.helpers);

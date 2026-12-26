@@ -36,17 +36,13 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamListenerAloneTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamListenerAloneTest));
 
 @reflectiveTest
 final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   static const String _members =
       '  @override\n'
-      '  Future<void> init() async {\n'
+      '  Future<void> initialize() async {\n'
       '    listenToNetwork();\n'
       '    reload();\n'
       '  }\n'
@@ -63,7 +59,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_subscriptionAlone() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n'
           '\n'
@@ -77,7 +73,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_otherStatementsAndSecondSubscription() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub = _network.stream.listen(print);\n'
@@ -99,7 +95,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_subscriptionInAnIf() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    if (_user.value) _networkSub = _network.stream.listen(print);\n'
@@ -119,7 +115,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_fixMovesTheOtherStatementsAfterTheCall() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub = _network.stream.listen(print);\n'
@@ -137,7 +133,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members.replaceFirst('    listenToNetwork();\n', '    listenToNetwork();\n    setUser();\n'),
+        members: _members.replaceFirst('    listenToNetwork();\n', '    listenToNetwork();\n    setUser();\n'),
         extension:
             '  void listenToNetwork() {\n'
             '    _networkSub = _network.stream.listen(print);\n'
@@ -153,7 +149,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_fixMovesTheStatementsBeforeTheSubscriptionBeforeTheCall() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _user.value = false;\n'
@@ -171,7 +167,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members.replaceFirst('    listenToNetwork();\n', '    setUser();\n    listenToNetwork();\n'),
+        members: _members.replaceFirst('    listenToNetwork();\n', '    setUser();\n    listenToNetwork();\n'),
         extension:
             '  void listenToNetwork() {\n'
             '    _networkSub = _network.stream.listen(print);\n'
@@ -187,7 +183,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_fixMovesASecondSubscriptionToItsOwnMethod() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub = _network.stream.listen(print);\n'
@@ -205,7 +201,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members.replaceFirst('    listenToNetwork();\n', '    listenToNetwork();\n    listenToUser();\n'),
+        members: _members.replaceFirst('    listenToNetwork();\n', '    listenToNetwork();\n    listenToUser();\n'),
         extension:
             '  void listenToNetwork() {\n'
             '    _networkSub = _network.stream.listen(print);\n'
@@ -221,7 +217,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_noFixWhenCalledTwice() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members.replaceFirst('    reload();\n', '    listenToNetwork();\n'),
+      members: _members.replaceFirst('    reload();\n', '    listenToNetwork();\n'),
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub = _network.stream.listen(print);\n'
@@ -240,7 +236,7 @@ final class ServiceStreamListenerAloneTest extends ServicesRuleTest {
   Future<void> test_subscriptionThatCancelsThePreviousOne() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub?.cancel();\n'

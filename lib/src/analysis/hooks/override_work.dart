@@ -49,8 +49,8 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 ///
 /// ```dart
 /// @override
-/// Future<void> init() async {
-///   _database = await ServicesTables.open(); // the field '_database', the static member 'ServicesTables.open'
+/// Future<void> initialize() async {
+///   await _database.initialize(); // the field '_database'
 ///   reload(); // a member of the extension
 ///   log.task.loaded(count: _tasks.value.length); // 'log', the field '_tasks'
 /// }
@@ -161,7 +161,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitPropertyAccess(PropertyAccess node) {
-    if (StreamTypes.isStream(node.propertyName.name, node.staticType)) {
+    if (StreamTypes.isStream(name: node.propertyName.name, type: node.staticType)) {
       _add(node: node.propertyName, label: "'.stream'");
     }
     super.visitPropertyAccess(node);
@@ -169,7 +169,7 @@ final class _Finder extends RecursiveAstVisitor<void> {
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (StreamTypes.isStream(node.identifier.name, node.staticType)) {
+    if (StreamTypes.isStream(name: node.identifier.name, type: node.staticType)) {
       _add(node: node.identifier, label: "'.stream'");
     }
     final element = node.identifier.element;
@@ -253,11 +253,8 @@ final class _Finder extends RecursiveAstVisitor<void> {
   static String? _staticLabelOf(Element? element) {
     final variable = element is PropertyAccessorElement ? element.variable : element;
     final owner = element?.enclosingElement;
-    if (variable is FieldElement) {
-      if (!variable.isStatic || variable.isEnumConstant || variable.isConst) return null;
-    } else if (element is! MethodElement || !element.isStatic) {
-      return null;
-    }
+    if (variable is FieldElement && (!variable.isStatic || variable.isEnumConstant || variable.isConst)) return null;
+    if (variable is! FieldElement && (element is! MethodElement || !element.isStatic)) return null;
     return "the static member '${owner?.name}.${variable?.name}'";
   }
 

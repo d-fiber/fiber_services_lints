@@ -39,22 +39,18 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamSubscriptionFieldTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamSubscriptionFieldTest));
 
 @reflectiveTest
 final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   static const String _hooks =
       '  @override\n'
-      '  void init() => listenToNetwork();\n';
+      '  Future<void> initialize() async => listenToNetwork();\n';
 
-  /// `listenToNetwork`, called once from `init()`, whose handler calls
+  /// `listenToNetwork`, called once from `initialize()`, whose handler calls
   /// `listenToUser`, which runs again on each value.
   static String _again({required String user, String fields = ''}) => StreamServiceFile.of(
-    '$_hooks$fields',
+    members: '$_hooks$fields',
     extension:
         '  void listenToNetwork() => _network.stream.listen(onNetwork);\n'
         '\n'
@@ -72,7 +68,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   Future<void> test_runsOnceInNoField() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _hooks,
+      members: _hooks,
       extension: '  void listenToNetwork() => _network.stream.listen(print);\n',
     );
 
@@ -83,7 +79,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   Future<void> test_runsOnceInAField() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+      members: '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
       extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
     );
 
@@ -95,15 +91,16 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     );
   }
 
-  Future<void> test_runsOnceFromInitInAField() async {
+  Future<void> test_runsOnceFromInitializeInAField() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '  @override\n'
-      '  void init() {\n'
-      '    _networkSub = _network.stream.listen(print);\n'
-      '  }\n'
-      '\n'
-      '  StreamSubscription<bool>? _networkSub;\n',
+      members:
+          '  @override\n'
+          '  Future<void> initialize() async {\n'
+          '    _networkSub = _network.stream.listen(print);\n'
+          '  }\n'
+          '\n'
+          '  StreamSubscription<bool>? _networkSub;\n',
     );
 
     // Assert
@@ -135,7 +132,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
 
   Future<void> test_overrideRunsAgain() async {
     // Arrange
-    final code = StreamServiceFile.of('  void watch() => _user.stream.listen(print);\n');
+    final code = StreamServiceFile.of(members: '  void watch() => _user.stream.listen(print);\n');
 
     // Assert
     await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
@@ -161,7 +158,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     final once = await resolve(
       file: StreamServiceFile.path,
       code: StreamServiceFile.of(
-        '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+        members: '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
         extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
       ),
     );
@@ -200,7 +197,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
   Future<void> test_fixDropsTheFieldOfASubscriptionThatRunsOnce() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+      members: '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
       extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
     );
     final unit = await resolve(file: StreamServiceFile.path, code: code);
@@ -211,14 +208,14 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     // Assert
     expect(
       fixed,
-      StreamServiceFile.of(_hooks, extension: '  void listenToNetwork() => _network.stream.listen(print);\n'),
+      StreamServiceFile.of(members: _hooks, extension: '  void listenToNetwork() => _network.stream.listen(print);\n'),
     );
   }
 
   Future<void> test_fixLeavesAFieldReadElsewhere() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
+      members: '$_hooks\n  StreamSubscription<bool>? _networkSub;\n',
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n'
           '\n'
@@ -295,7 +292,7 @@ final class ServiceStreamSubscriptionFieldTest extends ServicesRuleTest {
     EventServiceFile.writeGenerated(this);
     write(file: EventServiceFile.path, code: EventServiceFile.emitter());
     final code = EventServiceFile.listener(
-      members: '  @override\n  void init() => _network.stream.listen(onNetwork);\n\n  final ObservableBoolean _network = ObservableBoolean();\n',
+      members: '  @override\n  Future<void> initialize() async => _network.stream.listen(onNetwork);\n\n  final ObservableBoolean _network = ObservableBoolean();\n',
       extension:
           '  void onNetwork(bool isOnline) => listenToPaymentSucceeded();\n'
           '\n'

@@ -32,16 +32,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ContractWithoutExtensionTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ContractWithoutExtensionTest));
 
 @reflectiveTest
 final class ContractWithoutExtensionTest extends ServicesRuleTest {
   static const String _file = 'src/flags/feature_flag_service.dart';
-
   static const String _service =
       '${ServicesRuleTest.import}'
       'abstract interface class FeatureFlagService {\n'

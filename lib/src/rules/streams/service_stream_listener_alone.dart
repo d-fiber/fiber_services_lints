@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/streams/listener_method.dart';
 ///
 /// ```dart
 /// @override
-/// Future<void> init() async {
+/// Future<void> initialize() async {
 ///   listenToNetwork();
 ///   logFollowing();
 ///   listenToUser();

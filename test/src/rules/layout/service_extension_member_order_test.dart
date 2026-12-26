@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceExtensionMemberOrderTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceExtensionMemberOrderTest));
 
 @reflectiveTest
 final class ServiceExtensionMemberOrderTest extends ServicesRuleTest {
   static const String _file = 'src/sync/sync_service.dart';
-
   static const String _class =
       'abstract interface class SyncService {\n'
       '  Future<void> sync();\n'
@@ -54,17 +49,12 @@ final class ServiceExtensionMemberOrderTest extends ServicesRuleTest {
       '  @override\n'
       '  Future<void> sync() => uploadTasks();\n\n'
       '  @override\n'
-      '  void init() => listenToTicks();\n'
+      '  Future<void> initialize() async => listenToTicks();\n'
       '}\n\n';
-
   static const String _upload = '  Future<void> uploadTasks() async => countTasks();\n';
-
   static const String _count = '  /// The tasks.\n  int countTasks() => 0;\n';
-
   static const String _listen = '  void listenToTicks() => <int>[].forEach(onTick);\n';
-
   static const String _onTick = '  void onTick(int tick) {}\n';
-
   static const String _unused = '  void forget() {}\n';
 
   @override

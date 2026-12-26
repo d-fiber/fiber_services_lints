@@ -1,3 +1,35 @@
+## 6.0.0
+
+The rules follow the setup hook of fiber_services 11.0.0, `Future<void> initialize()`, which every service overrides in place of `init()`, and the database tables of fiber_database 3, built with `ServicesTables()` and set up with `initialize()`. A code written in `analysis_options.yaml` under its former name is no longer read: write the new one.
+
+### Breaking changes
+
+| Removed or renamed | Replacement |
+|---|---|
+| rule `service_single_database_open` | `service_single_database` |
+| rule `service_init_only` | `service_initialize_only` |
+| rule `service_no_empty_init` | `service_no_empty_initialize` |
+| rule `late_field_set_in_init` | `late_field_set_in_initialize` |
+| rule `event_listen_in_init` | `event_listen_in_initialize` |
+| rule `permission_request_in_init` | `permission_request_in_initialize` |
+| the hook `init()` read by every rule and quick fix | `initialize()` |
+| `service_hook_signature` form `void init() => ...` | `Future<void> initialize() async => ...` |
+| `service_hook_signature` forms `Future<void> init() => ...` and `Future<void> init() async { ... }` | `Future<void> initialize() => ...` and `Future<void> initialize() async { ... }` |
+| `service_single_database` on `ServicesTables.open()` | `service_single_database` on `ServicesTables()` |
+| `observable_in_contract` on a `watchX()` method next to a value `x` | nothing: a stream next to a value is a getter, `xStream`, `xChanges` or `onXChanged` |
+| `permission_request_in_initialize` on `permissions.requestAll(parts)` | `permissions.request(parts)` |
+| quick fix id `fiber.fix.removeEmptyInit` | `fiber.fix.removeEmptyInitialize` |
+
+* `service_hook_signature` reads `Future<void> initialize()` of `ServiceImpl`: every form returns `Future<void>`. An arrow that returns a `Future` drops `async`, `Future<void> initialize() => loadVersion();`; an arrow or a block that awaits nothing takes `async`, `Future<void> initialize() async => listenToNetwork();`; a block that awaits several steps is `Future<void> initialize() async { ... }`. The quick fix writes these forms.
+* `service_initialize_only` writes the `@Initialize()` function as `void` when `initialize()` awaits nothing and returns no `Future`, and as `Future<void>` otherwise.
+* `service_impl_member_order`, `service_async_needs_await`, `service_stream_resubscribe`, `service_stream_subscription_field`, `service_constructor`, `service_overrides_call_extension` and the stream analysis name and read `initialize()`.
+* The quick fixes that move work out of an override name a setup of the tables `initializeDatabase`, as `await _database.initialize()` reads.
+* The convergence corpus case `init_only` is `initialize_only`, its service `OfflineFollowService`.
+
+### Dependencies
+
+* Raises `fiber_lint` to `^1.6.4`. The package turns on the rules of the naming guide in its own `analysis_options.yaml`, `no_watch_word`, `no_scoped_verb`, `root_selectors`, `initialized_flag` and `no_open_word`, with the other rules of fiber_lint, and follows them.
+
 ## 5.2.1
 
 ### Dependencies

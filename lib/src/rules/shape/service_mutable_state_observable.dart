@@ -162,8 +162,8 @@ final class _Visitor extends RuleVisitor<ServiceMutableStateObservable> {
       type is InvalidType ||
       ServiceTypes.isObservable(type) ||
       ServiceTypes.isPreference(type) ||
-      ServiceScope.isDartType(type, 'StreamSubscription') ||
-      ServiceScope.isDartType(type, 'Timer') ||
+      ServiceScope.isDartType(type: type, name: 'StreamSubscription') ||
+      ServiceScope.isDartType(type: type, name: 'Timer') ||
       ServiceTypes.isResource(type);
 }
 
@@ -198,7 +198,7 @@ final class _InPlaceChanges extends RecursiveAstVisitor<void> {
   }
 
   static bool _isCollection(DartType type) =>
-      ServiceScope.isDartType(type, 'List') ||
-      ServiceScope.isDartType(type, 'Set') ||
-      ServiceScope.isDartType(type, 'Map');
+      ServiceScope.isDartType(type: type, name: 'List') ||
+      ServiceScope.isDartType(type: type, name: 'Set') ||
+      ServiceScope.isDartType(type: type, name: 'Map');
 }

@@ -126,15 +126,15 @@ final class _Catches extends RecursiveAstVisitor<void> {
 final class _Handling extends RecursiveAstVisitor<void> {
   bool isHandled = false;
 
+  /// The names that write a log: the `log` of the service, and `Logan` or
+  /// the `Log` of fiber_log 1.
+  static const List<String> _loggers = <String>['log', 'Logan', 'Log'];
+
   @override
   void visitRethrowExpression(RethrowExpression node) => isHandled = true;
 
   @override
   void visitThrowExpression(ThrowExpression node) => isHandled = true;
-
-  /// The names that write a log: the `log` of the service, and `Logan` or
-  /// the `Log` of fiber_log 1.
-  static const List<String> _loggers = <String>['log', 'Logan', 'Log'];
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {

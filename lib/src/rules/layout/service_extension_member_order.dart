@@ -50,7 +50,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// @Service()
 /// final class SyncServiceImpl extends ServiceImpl implements SyncService {
 ///   @override
-///   void init() => listenToNetwork();
+///   Future<void> initialize() async => listenToNetwork();
 /// }
 ///
 /// extension on SyncServiceImpl {

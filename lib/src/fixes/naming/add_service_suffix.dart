@@ -49,9 +49,9 @@ final class AddServiceSuffix extends AutomaticFix with FileEdits {
   List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     if (declaration == null) return const <TextEdit>[];
-    return <TextEdit>[
-      for (final range in ClassNamesInFile.of(unit: unitResult.unit, declaration: declaration))
-        Insertion(offset: range.end, text: ServiceNames.suffix),
-    ];
+    return ClassNamesInFile.of(
+      unit: unitResult.unit,
+      declaration: declaration,
+    ).map<TextEdit>((range) => Insertion(offset: range.end, text: ServiceNames.suffix)).toList();
   }
 }

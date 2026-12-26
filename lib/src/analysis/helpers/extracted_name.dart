@@ -39,14 +39,31 @@ import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 
 /// The name of the method of the extension of a service that code moved
-/// out of a member takes: `openDatabase` for
-/// `_database = await ServicesTables.open()`.
+/// out of a member takes: `initializeDatabase` for
+/// `await _database.initialize()`.
 abstract final class ExtractedName {
+  /// The properties that say little on their own, named with what they
+  /// read: `readItemsLength` for `_items.length`, `readWinnerId` for
+  /// `winner.id`.
+  static const List<String> _vagueProperties = <String>[
+    'length',
+    'isEmpty',
+    'isNotEmpty',
+    'first',
+    'last',
+    'single',
+    'keys',
+    'values',
+    'entries',
+    'id',
+    'name',
+  ];
+
   /// The name of a method that does [node]: `listenTo` and the stream when
   /// it subscribes to one, `log` and the message when it logs, `enqueue`
   /// and the job when it adds one through `jobs`, the verb of
-  /// the call and what it acts on otherwise, as `openDatabase` for
-  /// `_database = await ServicesTables.open()` and `closeTasks` for
+  /// the call and what it acts on otherwise, as `initializeDatabase` for
+  /// `await _database.initialize()` and `closeTasks` for
   /// `_tasks.close()`.
   static String of(AstNode node) {
     final listen = _FirstListen.firstIn(node);
@@ -156,16 +173,16 @@ abstract final class ExtractedName {
         return inner == null ? verb : '$verb${LetterCase.capitalized(inner)}';
       }
       final owner = _bareNameOf(root);
-      if (!_overlaps(verb, owner)) return '$verb${LetterCase.capitalized(owner)}';
+      if (!_overlaps(first: verb, second: owner)) return '$verb${LetterCase.capitalized(owner)}';
       final type = _typeNameOf(_rootExpressionOf(target));
-      return type == null || _overlaps(verb, type) ? 'run${LetterCase.capitalized(verb)}' : '$verb$type';
+      return type == null || _overlaps(first: verb, second: type) ? 'run${LetterCase.capitalized(verb)}' : '$verb$type';
     }
     return _readNameOf(bare);
   }
 
   /// Whether one of [first] and [second] holds the other, as `sync` and
   /// `syncer`: a name made of both says the same word twice.
-  static bool _overlaps(String first, String second) {
+  static bool _overlaps({required String first, required String second}) {
     final a = first.toLowerCase();
     final b = second.toLowerCase();
     return a.contains(b) || b.contains(a);
@@ -202,23 +219,6 @@ abstract final class ExtractedName {
     final name = type.element.name?.replaceFirst(RegExp(r'(Service)?(Impl)?$'), '');
     return name == null || name.isEmpty ? null : name;
   }
-
-  /// The properties that say little on their own, named with what they
-  /// read: `readItemsLength` for `_items.length`, `readWinnerId` for
-  /// `winner.id`.
-  static const List<String> _vagueProperties = <String>[
-    'length',
-    'isEmpty',
-    'isNotEmpty',
-    'first',
-    'last',
-    'single',
-    'keys',
-    'values',
-    'entries',
-    'id',
-    'name',
-  ];
 
   /// `read` and the last property [expression] reads past `.value`, as
   /// `readQuantity` for `_items.value[index].quantity`, or `read` and what
@@ -258,9 +258,10 @@ abstract final class ExtractedName {
   };
 
   /// Whether [expression] calls a constructor or a static method, such as
-  /// `ServicesTables.open()`, rather than a member of a field, as
+  /// `Version.parse(text)`, rather than a member of a field, as
   /// `_clock.now()`: an assignment of the first is named after its verb,
-  /// `openDatabase`, and of the second `set` and its target.
+  /// `parseVersion` for `_version = Version.parse(text)`, and of the second
+  /// `set` and its target.
   static bool _isStaticCall(Expression expression) {
     final bare = Expressions.unwrapped(expression);
     if (bare is InstanceCreationExpression) return true;

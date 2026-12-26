@@ -58,7 +58,7 @@ abstract final class StreamTypes {
 
   /// Whether a property [name] of [type] is the stream of an observable,
   /// `.stream`.
-  static bool isStream(String name, DartType? type) => name == 'stream' && _isStreamType(type);
+  static bool isStream({required String name, required DartType? type}) => name == 'stream' && _isStreamType(type);
 
   /// Whether [node] subscribes to a stream: `listen` called on a `Stream`.
   static bool isListen(MethodInvocation node) =>

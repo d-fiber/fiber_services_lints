@@ -37,9 +37,7 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
 void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(PreferenceKeyTest);
-  });
+  defineReflectiveSuite(() => defineReflectiveTests(PreferenceKeyTest));
 
   group('PreferenceKeys.snakeCaseOf', () {
     test('writes words in snake_case', () {

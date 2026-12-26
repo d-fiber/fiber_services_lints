@@ -35,7 +35,7 @@ import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_scope.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
-/// A warning on an `init()` of a service that does nothing: `ServiceImpl`
+/// A warning on an `initialize()` of a service that does nothing: `ServiceImpl`
 /// already gives one, and an empty override makes a reader look for a
 /// start that is not there.
 ///
@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// @Service()
 /// final class CountdownServiceImpl extends ServiceImpl implements CountdownService {
 ///   @override
-///   Future<void> init() async {}
+///   Future<void> initialize() async {}
 /// }
 /// ```
 ///
@@ -57,43 +57,45 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The quick fix removes it.
-final class ServiceNoEmptyInit extends CodeRule {
+final class ServiceNoEmptyInitialize extends CodeRule {
   /// The diagnostic: `{0}` is the service.
   static const LintCode code = LintCode(
-    'service_no_empty_init',
-    "The 'init()' of '{0}' does nothing: 'ServiceImpl' already gives one.",
+    'service_no_empty_initialize',
+    "The 'initialize()' of '{0}' does nothing: 'ServiceImpl' already gives one.",
     correctionMessage: 'Remove it.',
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
-  ServiceNoEmptyInit() : super(code: code, description: 'A service overrides init() to do something.');
+  ServiceNoEmptyInitialize() : super(code: code, description: 'A service overrides initialize() to do something.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 
-  /// The empty `init()` of the services of [unit].
+  /// The empty `initialize()` of the services of [unit].
   static List<MethodDeclaration> inUnit(CompilationUnit unit) => <MethodDeclaration>[
     if (ServiceSource.of(unit) != null)
       for (final scope in ServiceScope.inUnit(unit))
         for (final member in scope.members.whereType<MethodDeclaration>())
-          if (member.name.lexeme == 'init' && member.parameters?.parameters.isEmpty == true && _isEmpty(member.body))
+          if (member.name.lexeme == 'initialize' &&
+              member.parameters?.parameters.isEmpty == true &&
+              _isEmpty(member.body))
             member,
   ];
 
   static bool _isEmpty(FunctionBody body) => body is BlockFunctionBody && body.block.statements.isEmpty;
 }
 
-/// Reports the hooks that break [ServiceNoEmptyInit].
-final class _Visitor extends RuleVisitor<ServiceNoEmptyInit> {
+/// Reports the hooks that break [ServiceNoEmptyInitialize].
+final class _Visitor extends RuleVisitor<ServiceNoEmptyInitialize> {
   _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    for (final init in ServiceNoEmptyInit.inUnit(node)) {
-      final declaration = init.thisOrAncestorOfType<ClassDeclaration>();
-      rule.reportAtToken(init.name, arguments: <Object>[declaration?.namePart.typeName.lexeme ?? 'the service']);
+    for (final initialize in ServiceNoEmptyInitialize.inUnit(node)) {
+      final declaration = initialize.thisOrAncestorOfType<ClassDeclaration>();
+      rule.reportAtToken(initialize.name, arguments: <Object>[declaration?.namePart.typeName.lexeme ?? 'the service']);
     }
   }
 }

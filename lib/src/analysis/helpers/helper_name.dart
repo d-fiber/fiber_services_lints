@@ -132,7 +132,7 @@ final class HelperName {
     final target = cancel.target;
     final isTimer =
         target is SimpleIdentifier &&
-        (ServiceScope.isDartType(target.staticType, 'Timer') || target.name.endsWith('Timer'));
+        (ServiceScope.isDartType(type: target.staticType, name: 'Timer') || target.name.endsWith('Timer'));
     if (target is! SimpleIdentifier || !_isField(target) || !isTimer) return null;
     if (second != null) {
       final reset = Expressions.unwrapped(second);
@@ -186,7 +186,7 @@ final class HelperName {
   static List<Expression>? _expressionsOf(FunctionBody body) => switch (body) {
     ExpressionFunctionBody(:final expression) => <Expression>[expression],
     BlockFunctionBody(:final block) when block.statements.every((statement) => statement is ExpressionStatement) =>
-      <Expression>[for (final statement in block.statements.cast<ExpressionStatement>()) statement.expression],
+      block.statements.cast<ExpressionStatement>().map((statement) => statement.expression).toList(),
     _ => null,
   };
 

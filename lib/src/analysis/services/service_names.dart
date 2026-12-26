@@ -83,9 +83,7 @@ abstract final class ServiceNames {
       if (declaration is ClassDeclaration && declaration.declaredFragment?.element == element) {
         return declaration.namePart.typeName;
       }
-      if (declaration is MixinDeclaration && declaration.declaredFragment?.element == element) {
-        return declaration.name;
-      }
+      if (declaration is MixinDeclaration && declaration.declaredFragment?.element == element) return declaration.name;
     }
     return null;
   }

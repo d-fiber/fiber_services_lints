@@ -39,7 +39,7 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 /// The members of the implementation of a service, in the order the class
 /// declares them: the fields its constructor sets, its constructors, its
 /// other fields, the members of its contract in the order of the contract,
-/// then the hooks of `ServiceImpl`, `init` first, its
+/// then the hooks of `ServiceImpl`, `initialize` first, its
 /// timers, and its subscriptions to streams at the very bottom. Its helpers live in the
 /// unnamed extension right below it.
 ///
@@ -50,13 +50,13 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 ///
 ///   TaskServiceImpl(this._clock); // ImplementationPart.constructor
 ///
-///   late final ServicesTables _database; // ImplementationPart.field
+///   final ServicesTables _database = ServicesTables(); // ImplementationPart.field
 ///
 ///   @override
 ///   Observable<List<Task>> get tasks => ...; // ImplementationPart.contract
 ///
 ///   @override
-///   Future<void> init() async { ... } // ImplementationPart.lifecycle
+///   Future<void> initialize() async { ... } // ImplementationPart.lifecycle
 ///
 ///   Timer? _reloadTimer; // ImplementationPart.timer
 ///
@@ -69,8 +69,8 @@ import 'package:fiber_services_lints/src/analysis/types/stream_types.dart';
 /// ```
 final class ImplementationMembers {
   /// The hooks of `ServiceImpl` a service overrides, in the order the class
-  /// declares them: `init` first, then what the service reads.
-  static const List<String> hooks = <String>['init', 'log', 'analytika', 'daemon', 'events'];
+  /// declares them: `initialize` first, then what the service reads.
+  static const List<String> hooks = <String>['initialize', 'log', 'analytika', 'daemon', 'events'];
 
   /// The members of the class, in the order of the file.
   final List<ClassMember> members;
@@ -148,7 +148,7 @@ final class ImplementationMembers {
       field.fields.variables.every(
         (variable) =>
             !dependencies.contains(variable.name.lexeme) &&
-            ServiceScope.isDartType(variable.declaredFragment?.element.type, 'Timer'),
+            ServiceScope.isDartType(type: variable.declaredFragment?.element.type, name: 'Timer'),
       );
 
   /// The methods, getters, setters and operators of the class that override

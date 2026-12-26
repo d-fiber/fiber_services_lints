@@ -33,16 +33,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(JobInServiceFileTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(JobInServiceFileTest));
 
 @reflectiveTest
 final class JobInServiceFileTest extends ServicesRuleTest {
   static const String _file = 'src/photos/photo_service.dart';
-
   static const String _service =
       '${ServicesRuleTest.import}'
       'abstract interface class PhotoService {}\n'
@@ -50,7 +45,6 @@ final class JobInServiceFileTest extends ServicesRuleTest {
       '@Service()\n'
       'final class PhotoServiceImpl extends ServiceImpl implements PhotoService {}\n'
       '\n';
-
   static const String _job = "@Job('upload_photo')\nfinal class UploadPhoto extends JobTask {}\n";
 
   @override

@@ -36,30 +36,22 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamResubscribeListenToTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamResubscribeListenToTest));
 
 /// The `listenTo` methods that can run again, and the ones that run once.
 @reflectiveTest
 final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
   static const String _members =
       '  @override\n'
-      '  Future<void> init() async => listenToNetwork();\n'
+      '  Future<void> initialize() async => listenToNetwork();\n'
       '\n'
       '  StreamSubscription<bool>? _networkSub;\n'
       '  StreamSubscription<bool>? _userSub;\n';
-
   static const String _listenToNetwork =
       '  void listenToNetwork() => _networkSub = _network.stream.listen(onNetwork);\n'
       '\n';
-
   static const String _cancel = '    _userSub?.cancel();\n    _userSub = null;\n';
-
   static const String _arrow = '  void listenToUser() => _userSub = _user.stream.listen(print);\n';
-
   static const String _block =
       '  void listenToUser() {\n'
       '$_cancel'
@@ -74,16 +66,16 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
   }
 
   static String _file({required String handler, required String listenToUser}) => StreamServiceFile.of(
-    _members,
+    members: _members,
     extension: '$_listenToNetwork  void onNetwork(bool isOnline) {\n$handler  }\n\n$listenToUser',
   );
 
-  static String _handler({required bool isCancelling}) =>
+  static String _handler(bool isCancelling) =>
       '${isCancelling ? _cancel : ''}    if (!isOnline) return;\n    listenToUser();\n';
 
   Future<void> test_calledAgainAndCancelling() async {
     // Arrange
-    final code = _file(handler: _handler(isCancelling: false), listenToUser: _block);
+    final code = _file(handler: _handler(false), listenToUser: _block);
 
     // Assert
     await assertInFile(file: StreamServiceFile.path, code: code);
@@ -91,7 +83,7 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
 
   Future<void> test_calledAgainWithoutCancel() async {
     // Arrange
-    final code = _file(handler: _handler(isCancelling: false), listenToUser: _arrow);
+    final code = _file(handler: _handler(false), listenToUser: _arrow);
 
     // Assert
     await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
@@ -99,7 +91,7 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
 
   Future<void> test_cancelledByTheCaller() async {
     // Arrange
-    final code = _file(handler: _handler(isCancelling: true), listenToUser: _arrow);
+    final code = _file(handler: _handler(true), listenToUser: _arrow);
 
     // Assert
     await assertInFile(
@@ -109,18 +101,18 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
     );
   }
 
-  Future<void> test_calledOnceFromInit() async {
+  Future<void> test_calledOnceFromInitialize() async {
     // Assert
     await assertInFile(
       file: StreamServiceFile.path,
-      code: StreamServiceFile.of(_members, extension: _listenToNetwork.replaceFirst('onNetwork', 'print')),
+      code: StreamServiceFile.of(members: _members, extension: _listenToNetwork.replaceFirst('onNetwork', 'print')),
     );
   }
 
-  Future<void> test_calledOnceFromInitWithACancel() async {
+  Future<void> test_calledOnceFromInitializeWithACancel() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub?.cancel();\n'
@@ -138,7 +130,7 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
     // Arrange
     final unit = await resolve(
       file: StreamServiceFile.path,
-      code: _file(handler: _handler(isCancelling: false), listenToUser: _arrow),
+      code: _file(handler: _handler(false), listenToUser: _arrow),
     );
 
     // Act
@@ -157,34 +149,34 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
     // Arrange
     final unit = await resolve(
       file: StreamServiceFile.path,
-      code: _file(handler: _handler(isCancelling: false), listenToUser: _arrow),
+      code: _file(handler: _handler(false), listenToUser: _arrow),
     );
 
     // Act
     final fixed = await FixRunner(unit).fix(MoveCancelIntoListenTo.new);
 
     // Assert
-    expect(fixed, _file(handler: _handler(isCancelling: false), listenToUser: _block));
+    expect(fixed, _file(handler: _handler(false), listenToUser: _block));
   }
 
   Future<void> test_fixMovesTheCancelOfTheCaller() async {
     // Arrange
     final unit = await resolve(
       file: StreamServiceFile.path,
-      code: _file(handler: _handler(isCancelling: true), listenToUser: _arrow),
+      code: _file(handler: _handler(true), listenToUser: _arrow),
     );
 
     // Act
     final fixed = await FixRunner(unit).fix(MoveCancelIntoListenTo.new);
 
     // Assert
-    expect(fixed, _file(handler: _handler(isCancelling: false), listenToUser: _block));
+    expect(fixed, _file(handler: _handler(false), listenToUser: _block));
   }
 
   Future<void> test_fixRemovesTheCancelOfAMethodThatRunsOnce() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() {\n'
           '    _networkSub?.cancel();\n'
@@ -202,7 +194,7 @@ final class ServiceStreamResubscribeListenToTest extends ServicesRuleTest {
     expect(
       fixed,
       StreamServiceFile.of(
-        _members,
+        members: _members,
         extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
       ),
     );

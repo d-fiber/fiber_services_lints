@@ -121,6 +121,9 @@ final class _AsyncNames extends RecursiveAstVisitor<void> {
   final AstNode removed;
   bool isFound = false;
 
+  /// The declarations of `dart:async` that `dart:core` exports too.
+  static const List<String> _fromCore = <String>['Future', 'Stream'];
+
   _AsyncNames(this.removed);
 
   @override
@@ -144,7 +147,4 @@ final class _AsyncNames extends RecursiveAstVisitor<void> {
       element?.enclosingElement is LibraryElement &&
       (element?.library?.isDartAsync ?? false) &&
       !_fromCore.contains(element?.name);
-
-  /// The declarations of `dart:async` that `dart:core` exports too.
-  static const List<String> _fromCore = <String>['Future', 'Stream'];
 }

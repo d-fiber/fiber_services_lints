@@ -36,11 +36,7 @@ import '../../../support/event_service_file.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(BarrelExportsContractsTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(BarrelExportsContractsTest));
 
 @reflectiveTest
 final class BarrelExportsContractsTest extends ServicesRuleTest {

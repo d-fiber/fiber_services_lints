@@ -35,11 +35,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceAsyncNeedsAwaitTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceAsyncNeedsAwaitTest));
 
 @reflectiveTest
 final class ServiceAsyncNeedsAwaitTest extends ServicesRuleTest {
@@ -108,7 +104,7 @@ final class ServiceAsyncNeedsAwaitTest extends ServicesRuleTest {
     // Arrange
     final code = _fileOf(
       '  @override\n'
-      '  Future<void> init() async {\n'
+      '  Future<void> initialize() async {\n'
       '    print(1);\n'
       '  }\n',
     );

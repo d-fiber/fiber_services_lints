@@ -79,7 +79,7 @@ final class FixTimerField extends AutomaticFix with FileEdits {
     final expected = ServiceTimerField.expectedNameOf(name: current, service: service.name.lexeme);
     final name = expected == current
         ? expected
-        : ServiceExtension(service: service, unit: unit, content: content).freeName(expected);
+        : ServiceExtension(service: service, unit: unit, content: content).freeName(base: expected);
     if (name == null || !ServiceTimerField.namePattern.hasMatch(name)) return const <TextEdit>[];
     final type = field.fields.type;
     final typeText = type == null ? element.type.getDisplayString() : type.toSource();

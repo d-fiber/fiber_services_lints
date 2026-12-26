@@ -35,21 +35,15 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(PeriodicJobUniqueTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(PeriodicJobUniqueTest));
 
 @reflectiveTest
 final class PeriodicJobUniqueTest extends ServicesRuleTest {
   static const String _file = 'src/backup/backup_service.dart';
-
   static const String _every = '\n  @override\n  Duration? get every => const Duration(days: 1);\n';
-
   static const String _unique = '\n  /// The key.\n  @override\n  JobKey? get unique => const JobKey(\'backup\');\n';
 
-  static String _jobOf({required String members}) =>
+  static String _jobOf(String members) =>
       '${ServicesRuleTest.import}'
       "@Job('daily_backup')\n"
       'final class DailyBackup extends JobTask {\n'
@@ -65,40 +59,27 @@ final class PeriodicJobUniqueTest extends ServicesRuleTest {
 
   Future<void> test_periodicWithoutUnique() async {
     // Assert
-    await assertInFile(
-      file: _file,
-      code: _jobOf(members: _every),
-    );
+    await assertInFile(file: _file, code: _jobOf(_every));
   }
 
   Future<void> test_periodicWithUnique() async {
     // Assert
-    await assertInFile(
-      file: _file,
-      code: _jobOf(members: '$_every$_unique'),
-      at: <String>['^unique^ =>'],
-    );
+    await assertInFile(file: _file, code: _jobOf('$_every$_unique'), at: <String>['^unique^ =>']);
   }
 
   Future<void> test_uniqueOfAJobAddedByAService() async {
     // Assert
-    await assertInFile(
-      file: _file,
-      code: _jobOf(members: _unique),
-    );
+    await assertInFile(file: _file, code: _jobOf(_unique));
   }
 
   Future<void> test_fixDeletesTheGetter() async {
     // Arrange
-    final unit = await resolve(
-      file: _file,
-      code: _jobOf(members: '$_every$_unique'),
-    );
+    final unit = await resolve(file: _file, code: _jobOf('$_every$_unique'));
 
     // Act
     final fixed = await FixRunner(unit).fix(DeleteUniqueGetter.new);
 
     // Assert
-    expect(fixed, _jobOf(members: _every));
+    expect(fixed, _jobOf(_every));
   }
 }

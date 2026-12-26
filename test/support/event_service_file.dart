@@ -55,6 +55,9 @@ abstract final class EventServiceFile {
       '  const PaymentSucceeded({required this.orderId});\n'
       '}\n';
 
+  /// Where [listener] is written.
+  static const String listenerPath = 'src/orders/order_service.dart';
+
   /// Writes, in [test], the folders of the events and the part of the file
   /// of the event, as the build does.
   static void writeGenerated(ServicesRuleTest test) => test
@@ -126,7 +129,4 @@ abstract final class EventServiceFile {
       'extension on OrderServiceImpl {\n'
       '$extension'
       '}\n';
-
-  /// Where [listener] is written.
-  static const String listenerPath = 'src/orders/order_service.dart';
 }

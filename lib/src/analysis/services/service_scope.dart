@@ -101,13 +101,13 @@ final class ServiceScope {
   /// The names [member] declares.
   static List<String> namesOf(ClassMember member) => switch (member) {
     MethodDeclaration(:final name) => <String>[name.lexeme],
-    FieldDeclaration(:final fields) => <String>[for (final variable in fields.variables) variable.name.lexeme],
+    FieldDeclaration(:final fields) => fields.variables.map((variable) => variable.name.lexeme).toList(),
     _ => const <String>[],
   };
 
   /// Whether [type] is, or extends, the class [name] of `dart:core` or
   /// `dart:async`.
-  static bool isDartType(DartType? type, String name) {
+  static bool isDartType({required DartType? type, required String name}) {
     if (type is! InterfaceType) return false;
     bool isNamed(InterfaceElement element) =>
         element.name == name && (element.library.isDartCore || element.library.isDartAsync);

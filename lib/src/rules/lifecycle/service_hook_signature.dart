@@ -36,26 +36,27 @@ import 'package:fiber_services_lints/src/analysis/hooks/hook_signature.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
-/// A warning on an `init()` of a service written in another form than the
-/// one its body asks for. `ServiceImpl` declares `FutureOr<void> init()`,
-/// and a service picks one of three forms, so the signature tells what it
-/// waits for:
+/// A warning on an `initialize()` of a service written in another form than
+/// the one its body asks for. `ServiceImpl` declares
+/// `Future<void> initialize()`, and a service picks one of three forms, so
+/// the signature tells what it waits for:
 ///
-/// - `void init() => listenToNetwork();` when nothing is awaited;
-/// - `Future<void> init() => loadVersion();` for one step that is;
-/// - `Future<void> init() async { ... }` for several.
+/// - `Future<void> initialize() async => listenToNetwork();` when nothing is
+///   awaited;
+/// - `Future<void> initialize() => loadVersion();` for one step that is;
+/// - `Future<void> initialize() async { ... }` for several.
 ///
 /// Bad:
 ///
 /// ```dart
 /// @override
-/// FutureOr<void> init() => listenToNetwork();
+/// FutureOr<void> initialize() => listenToNetwork();
 ///
 /// @override
-/// Future<void> init() async => await loadVersion();
+/// Future<void> initialize() async => await loadVersion();
 ///
 /// @override
-/// Future<void> init() async {
+/// Future<void> initialize() async {
 ///   await loadVersion();
 /// }
 /// ```
@@ -64,25 +65,26 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// @override
-/// void init() => listenToNetwork();
+/// Future<void> initialize() async => listenToNetwork();
 ///
 /// @override
-/// Future<void> init() => loadVersion();
+/// Future<void> initialize() => loadVersion();
 /// ```
 ///
-/// A `void init()` whose arrow returns a `Future` takes `Future<void>`, so
-/// the start waits for it. A block that awaits nothing is `void init()`, or
-/// `Future<void> init()` when it returns a `Future`. The quick fix writes
-/// the form, removing `async` and the `await` of a single step.
+/// An `async` arrow whose expression is a `Future` drops `async`, so the
+/// start waits for that `Future` itself. A block that awaits nothing is
+/// `Future<void> initialize() async { ... }`, or `Future<void> initialize()`
+/// without `async` when it returns a `Future`. The quick fix writes the
+/// form, removing `async` and the `await` of a single step.
 final class ServiceHookSignature extends CodeRule {
-  /// The diagnostic: `{0}` is `init` as written, `{1}` the form it takes,
+  /// The diagnostic: `{0}` is `initialize` as written, `{1}` the form it takes,
   /// `{2}` why.
   static const LintCode code = LintCode(
     'service_hook_signature',
     "'{0}' is written '{1}' when {2}.",
     correctionMessage:
-        "Write 'void init() => ...' when nothing is awaited, 'Future<void> init() => ...' for one step that is, "
-        "and 'Future<void> init() async { ... }' for several.",
+        "Write 'Future<void> initialize() async => ...' when nothing is awaited, 'Future<void> initialize() => ...' for one step that is, "
+        "and 'Future<void> initialize() async { ... }' for several.",
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -91,8 +93,8 @@ final class ServiceHookSignature extends CodeRule {
     : super(
         code: code,
         description:
-            "The 'init' of a service is 'void init() => ...' when nothing is awaited, 'Future<void> init() => ...' "
-            "for one step that is, and 'Future<void> init() async { ... }' for several.",
+            "The 'initialize' of a service is 'Future<void> initialize() async => ...' when nothing is awaited, 'Future<void> initialize() => ...' "
+            "for one step that is, and 'Future<void> initialize() async { ... }' for several.",
       );
 
   @override

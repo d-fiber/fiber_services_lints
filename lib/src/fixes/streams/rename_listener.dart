@@ -68,7 +68,7 @@ final class RenameListener extends SingleLocationFix with FileEdits {
       service: service,
       unit: unit,
       content: unitResult.content,
-    ).freeName(ListenerName.of(listen.node));
+    ).freeName(base: ListenerName.of(listen.node));
     if (name == null) return const <TextEdit>[];
     return Renaming.of(name: method.name, element: element, root: unit, to: name);
   }

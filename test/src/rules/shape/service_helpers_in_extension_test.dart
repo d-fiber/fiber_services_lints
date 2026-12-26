@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceHelpersInExtensionTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceHelpersInExtensionTest));
 
 @reflectiveTest
 final class ServiceHelpersInExtensionTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _contract = '''
 abstract interface class TaskService {
   int get count;
@@ -62,7 +57,7 @@ abstract interface class TaskService {
 
   /// The file of [members], the body of `TaskServiceImpl`, and of [below],
   /// what follows the class.
-  static String _fileOf(String members, {String below = ''}) =>
+  static String _fileOf({required String members, String below = ''}) =>
       '${ServicesRuleTest.import}$_contract'
       '@Service()\n'
       'final class TaskServiceImpl extends ServiceImpl implements TaskService {\n'
@@ -73,22 +68,23 @@ abstract interface class TaskService {
   Future<void> test_onlyOverrides() async {
     // Arrange
     final code = _fileOf(
-      '  static const int step = 1;\n'
-      '  int _count = 0;\n'
-      '\n'
-      '  TaskServiceImpl();\n'
-      '\n'
-      '  @override\n'
-      '  int get count => _count;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => _count += step;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {}\n'
-      '\n'
-      '  @override\n'
-      '  String toString() => "TaskServiceImpl";\n',
+      members:
+          '  static const int step = 1;\n'
+          '  int _count = 0;\n'
+          '\n'
+          '  TaskServiceImpl();\n'
+          '\n'
+          '  @override\n'
+          '  int get count => _count;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => _count += step;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {}\n'
+          '\n'
+          '  @override\n'
+          '  String toString() => "TaskServiceImpl";\n',
       below: '\nextension on TaskServiceImpl {\n  void reset() => _count = 0;\n}\n',
     );
 
@@ -98,7 +94,7 @@ abstract interface class TaskService {
 
   Future<void> test_overrideWithoutAnnotation() async {
     // Arrange
-    final code = _fileOf('  int get count => 0;\n\n  void add() {}\n');
+    final code = _fileOf(members: '  int get count => 0;\n\n  void add() {}\n');
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -107,19 +103,20 @@ abstract interface class TaskService {
   Future<void> test_helpers() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n'
-      '  int get count => _total;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => _reload();\n'
-      '\n'
-      '  int get _total => 0;\n'
-      '\n'
-      '  void _reload() {}\n'
-      '\n'
-      '  static int _twice(int value) => value * 2;\n'
-      '\n'
-      '  void clear() {}\n',
+      members:
+          '  @override\n'
+          '  int get count => _total;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => _reload();\n'
+          '\n'
+          '  int get _total => 0;\n'
+          '\n'
+          '  void _reload() {}\n'
+          '\n'
+          '  static int _twice(int value) => value * 2;\n'
+          '\n'
+          '  void clear() {}\n',
     );
 
     // Assert
@@ -154,13 +151,14 @@ abstract interface class TaskService {
   Future<void> test_fixCreatesTheExtension() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n'
-      '  int get count => 0;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => _reload();\n'
-      '\n'
-      '  void _reload() {}\n',
+      members:
+          '  @override\n'
+          '  int get count => 0;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => _reload();\n'
+          '\n'
+          '  void _reload() {}\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -171,11 +169,12 @@ abstract interface class TaskService {
     expect(
       fixed,
       _fileOf(
-        '  @override\n'
-        '  int get count => 0;\n'
-        '\n'
-        '  @override\n'
-        '  void add() => reload();\n',
+        members:
+            '  @override\n'
+            '  int get count => 0;\n'
+            '\n'
+            '  @override\n'
+            '  void add() => reload();\n',
       ).replaceFirst(RegExp(r'}\n$'), '}\n\nextension on TaskServiceImpl {\n  void reload() {}\n}\n'),
     );
   }
@@ -183,13 +182,14 @@ abstract interface class TaskService {
   Future<void> test_fixAddsToTheExtensionAndDropsStatic() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n'
-      '  int get count => _twice(1);\n'
-      '\n'
-      '  static int _twice(int value) => value * 2;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => print(TaskServiceImpl._twice(2));\n',
+      members:
+          '  @override\n'
+          '  int get count => _twice(1);\n'
+          '\n'
+          '  static int _twice(int value) => value * 2;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => print(TaskServiceImpl._twice(2));\n',
       below: '\nextension on TaskServiceImpl {\n  void reload() {}\n}\n',
     );
     final unit = await resolve(file: _file, code: code);
@@ -201,11 +201,12 @@ abstract interface class TaskService {
     expect(
       fixed,
       _fileOf(
-        '  @override\n'
-        '  int get count => twice(1);\n'
-        '\n'
-        '  @override\n'
-        '  void add() => print(twice(2));\n',
+        members:
+            '  @override\n'
+            '  int get count => twice(1);\n'
+            '\n'
+            '  @override\n'
+            '  void add() => print(twice(2));\n',
         below: '\nextension on TaskServiceImpl {\n  void reload() {}\n\n  int twice(int value) => value * 2;\n}\n',
       ),
     );
@@ -214,13 +215,14 @@ abstract interface class TaskService {
   Future<void> test_fixKeepsTheUnderscoreOfAUsedName() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n'
-      '  int get count => _add();\n'
-      '\n'
-      '  @override\n'
-      '  void add() {}\n'
-      '\n'
-      '  int _add() => 1;\n',
+      members:
+          '  @override\n'
+          '  int get count => _add();\n'
+          '\n'
+          '  @override\n'
+          '  void add() {}\n'
+          '\n'
+          '  int _add() => 1;\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -234,15 +236,16 @@ abstract interface class TaskService {
   Future<void> test_noFixForAUseWithoutInstance() async {
     // Arrange
     final code = _fileOf(
-      '  static final int start = _first();\n'
-      '\n'
-      '  @override\n'
-      '  int get count => 0;\n'
-      '\n'
-      '  @override\n'
-      '  void add() {}\n'
-      '\n'
-      '  static int _first() => 1;\n',
+      members:
+          '  static final int start = _first();\n'
+          '\n'
+          '  @override\n'
+          '  int get count => 0;\n'
+          '\n'
+          '  @override\n'
+          '  void add() {}\n'
+          '\n'
+          '  static int _first() => 1;\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -256,15 +259,16 @@ abstract interface class TaskService {
   Future<void> test_noFixForAStaticReadByItsBareName() async {
     // Arrange
     final code = _fileOf(
-      '  static const int _step = 1;\n'
-      '\n'
-      '  @override\n'
-      '  int get count => 0;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => _next();\n'
-      '\n'
-      '  int _next() => _step;\n',
+      members:
+          '  static const int _step = 1;\n'
+          '\n'
+          '  @override\n'
+          '  int get count => 0;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => _next();\n'
+          '\n'
+          '  int _next() => _step;\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -278,13 +282,14 @@ abstract interface class TaskService {
   Future<void> test_fixMovesAFirstHelperIntoAnEmptyExtension() async {
     // Arrange
     final code = _fileOf(
-      '  void _reload() {}\n'
-      '\n'
-      '  @override\n'
-      '  int get count => 0;\n'
-      '\n'
-      '  @override\n'
-      '  void add() => _reload();\n',
+      members:
+          '  void _reload() {}\n'
+          '\n'
+          '  @override\n'
+          '  int get count => 0;\n'
+          '\n'
+          '  @override\n'
+          '  void add() => _reload();\n',
       below: '\nextension on TaskServiceImpl {}\n',
     );
     final unit = await resolve(file: _file, code: code);
@@ -296,11 +301,12 @@ abstract interface class TaskService {
     expect(
       fixed,
       _fileOf(
-        '  @override\n'
-        '  int get count => 0;\n'
-        '\n'
-        '  @override\n'
-        '  void add() => reload();\n',
+        members:
+            '  @override\n'
+            '  int get count => 0;\n'
+            '\n'
+            '  @override\n'
+            '  void add() => reload();\n',
         below: '\nextension on TaskServiceImpl {\n  void reload() {}\n}\n',
       ),
     );
