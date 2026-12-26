@@ -29,8 +29,6 @@
 
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
-// `ExpectedDiagnostic` is not exported by the public library.
-// ignore: implementation_imports
 import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' show ExpectedDiagnostic;
 
 /// `@Service` and `ServiceImpl`, at the paths fiber_services declares them,
