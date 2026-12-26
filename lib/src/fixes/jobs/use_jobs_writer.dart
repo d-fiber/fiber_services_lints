@@ -35,7 +35,7 @@ import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart';
 
 /// The quick fix of `service_no_jobs_facade`: writes `jobs.cancel(id)` for
-/// `Jobs.cancel(id)`, and `jobs.backup.uploadBackup.add(UploadBackup(name))`
+/// `Jobs.cancel(id)`, and `jobs.backup.uploadBackup.add(task: UploadBackup(name))`
 /// for `Jobs.enqueue(task: UploadBackup(name))` of a job of the file.
 final class UseJobsWriter extends AutomaticFix with FileEdits {
   /// The fix kind.

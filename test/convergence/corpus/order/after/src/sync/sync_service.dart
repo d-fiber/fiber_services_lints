@@ -38,7 +38,7 @@ import '../tasks/task_service.dart';
 part '../../gen/jobs/sync/sync_service.g.dart';
 
 /// Adds a task each time the device comes back online.
-@Job('add_sync_task')
+@Job(name: 'add_sync_task')
 final class AddSyncTask extends JobTask {
   const AddSyncTask();
 

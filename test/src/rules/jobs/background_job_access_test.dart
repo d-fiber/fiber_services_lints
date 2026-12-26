@@ -41,7 +41,7 @@ final class BackgroundJobAccessTest extends ServicesRuleTest {
   static String _taskOf({required String body, bool isBackground = true}) =>
       '${ServicesRuleTest.import}'
       "${body.contains('Logan') ? "import 'package:fiber_log/fiber_log.dart';\n\n" : ''}"
-      "@Job('hash_file'${isBackground ? ', isBackground: true' : ''})\n"
+      "@Job(name: 'hash_file'${isBackground ? ', isBackground: true' : ''})\n"
       'final class HashFile extends JobTask {\n'
       '  const HashFile();\n\n'
       '  @override\n'

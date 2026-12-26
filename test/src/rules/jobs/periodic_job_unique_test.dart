@@ -45,7 +45,7 @@ final class PeriodicJobUniqueTest extends ServicesRuleTest {
 
   static String _jobOf(String members) =>
       '${ServicesRuleTest.import}'
-      "@Job('daily_backup')\n"
+      "@Job(name: 'daily_backup')\n"
       'final class DailyBackup extends JobTask {\n'
       '  const DailyBackup();\n'
       '$members'

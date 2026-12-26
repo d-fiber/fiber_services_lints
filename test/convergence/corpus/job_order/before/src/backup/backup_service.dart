@@ -31,7 +31,7 @@ import 'package:fiber_services/fiber_services.dart';
 
 part '../../gen/jobs/backup/backup_service.g.dart';
 
-final PreferenceDateTimeOrNull _lastBackupAt = PreferenceDateTimeOrNull(key: 'last_backup_at');
+final PreferenceDateTimeOrNull _lastBackupAt = PreferenceDateTimeOrNull('last_backup_at');
 
 /// Saves an archive of the app, and sends it to the server.
 abstract interface class BackupService {
@@ -56,7 +56,7 @@ extension on BackupServiceImpl {
 }
 
 /// Sends an archive to the server, once the device is online.
-@Job('upload_backup')
+@Job(name: 'upload_backup')
 final class UploadBackup extends JobTask {
   final String archiveName;
 
@@ -70,7 +70,7 @@ final class UploadBackup extends JobTask {
 }
 
 /// Removes the archives older than a week.
-@Job('clean_backups')
+@Job(name: 'clean_backups')
 final class CleanBackups extends JobTask {
   const CleanBackups();
 

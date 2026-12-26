@@ -40,7 +40,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';
 
 /// A warning on what a background task cannot reach: a task of
-/// `@Job('…', isBackground: true)` runs in a worker isolate, away from the
+/// `@Job(name: '…', isBackground: true)` runs in a worker isolate, away from the
 /// services, the logs, the analytics, the device and the screens of the
 /// app.
 ///
@@ -51,7 +51,7 @@ import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';
 /// Bad:
 ///
 /// ```dart
-/// @Job('hash_file', isBackground: true)
+/// @Job(name: 'hash_file', isBackground: true)
 /// final class HashFile extends JobTask {
 ///   @override
 ///   Future<JobOutcome> run(JobContext context) async {
@@ -64,7 +64,7 @@ import 'package:fiber_services_lints/src/rules/jobs/job_service_scope.dart';
 /// Good:
 ///
 /// ```dart
-/// @Job('hash_file', isBackground: true)
+/// @Job(name: 'hash_file', isBackground: true)
 /// final class HashFile extends JobTask {
 ///   @override
 ///   Future<JobOutcome> run(JobContext context) async {

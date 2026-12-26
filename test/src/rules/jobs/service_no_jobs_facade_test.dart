@@ -43,12 +43,12 @@ final class ServiceNoJobsFacadeTest extends ServicesRuleTest {
 
   static String _fileOf(String members) =>
       '${ServicesRuleTest.import}'
-      "@Job('upload_backup')\n"
+      "@Job(name: 'upload_backup')\n"
       'final class UploadBackup extends JobTask {\n'
       '  final String name;\n\n'
       '  const UploadBackup(this.name);\n'
       '}\n\n'
-      "@Job('daily_backup')\n"
+      "@Job(name: 'daily_backup')\n"
       'final class DailyBackup extends JobTask {\n'
       '  const DailyBackup();\n\n'
       '  @override\n'
@@ -107,7 +107,7 @@ final class ServiceNoJobsFacadeTest extends ServicesRuleTest {
     final fixed = await FixRunner(unit).fix(UseJobsWriter.new);
 
     // Assert
-    expect(fixed, contains("=> jobs.backup.uploadBackup.add(const UploadBackup('a'), after: before);"));
+    expect(fixed, contains("=> jobs.backup.uploadBackup.add(task: const UploadBackup('a'), after: before);"));
   }
 
   Future<void> test_fixCancels() async {

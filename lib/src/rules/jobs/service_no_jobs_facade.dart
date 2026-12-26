@@ -57,7 +57,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// extension on BackupServiceImpl {
-///   Future<JobId> upload(String name) => jobs.backup.uploadBackup.add(UploadBackup(name));
+///   Future<JobId> upload(String name) => jobs.backup.uploadBackup.add(task: UploadBackup(name));
 ///
 ///   Future<bool> stop(JobId id) => jobs.cancel(id);
 /// }
@@ -130,7 +130,7 @@ final class ServiceNoJobsFacade extends CodeRule {
     ].firstOrNull;
     if (job == null || declaration == null || declaration.isPeriodic) return null;
     final path = <String>['jobs', ...JobMembers.foldersOf(uri), JobMembers.memberOf(declaration.name)].join('.');
-    return '$path.add(${<String>[task.toSource(), ...others].join(', ')})';
+    return '$path.add(${<String>['task: ${task.toSource()}', ...others].join(', ')})';
   }
 
   /// Whether [node] is in an instance member of a service of [unit]: its

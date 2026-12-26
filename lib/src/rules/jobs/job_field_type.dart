@@ -49,7 +49,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Bad:
 ///
 /// ```dart
-/// @Job('upload_photos')
+/// @Job(name: 'upload_photos')
 /// final class UploadPhotos extends JobTask {
 ///   final List<String> paths;
 ///
@@ -60,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask {
 ///   final String path;
 ///

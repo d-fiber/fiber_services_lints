@@ -42,7 +42,7 @@ final class JobNameFormatTest extends ServicesRuleTest {
   static const String _file = 'src/photos/photo_service.dart';
 
   static String _jobOf({required String name, String className = 'UploadPhoto'}) =>
-      "@Job('$name')\nfinal class $className extends JobTask {}\n";
+      "@Job(name: '$name')\nfinal class $className extends JobTask {}\n";
 
   @override
   void setUp() {

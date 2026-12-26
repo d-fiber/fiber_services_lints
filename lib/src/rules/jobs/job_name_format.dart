@@ -43,14 +43,14 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Bad:
 ///
 /// ```dart
-/// @Job('UploadPhoto')
+/// @Job(name: 'UploadPhoto')
 /// final class UploadPhoto extends JobTask { ... }
 /// ```
 ///
 /// Good:
 ///
 /// ```dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask { ... }
 /// ```
 ///
@@ -72,6 +72,15 @@ final class JobNameFormat extends CodeRule {
   /// The rule, as the plugin registers it.
   JobNameFormat() : super(code: code, description: 'A job name is in snake_case and unique in the app.');
 
+  /// The name [annotation] gives its job: the `name:` of
+  /// `@Job(name: 'upload_photo')`, `null` without one.
+  static Expression? nameOf(Annotation? annotation) {
+    for (final argument in annotation?.arguments?.arguments ?? const <Expression>[]) {
+      if (argument is NamedArgument && argument.name.lexeme == 'name') return argument.argumentExpression;
+    }
+    return null;
+  }
+
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
@@ -86,7 +95,7 @@ final class _Visitor extends RuleVisitor<JobNameFormat> {
     if (ServiceSource.of(node) == null) return;
     final seen = <String>[];
     for (final job in JobDeclaration.inUnit(node)) {
-      final argument = job.annotation?.arguments?.arguments.firstOrNull;
+      final argument = JobNameFormat.nameOf(job.annotation);
       if (argument is! SimpleStringLiteral) continue;
       final name = argument.value;
       final fault = !JobNameFormat.format.hasMatch(name)

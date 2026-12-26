@@ -31,7 +31,7 @@ import 'package:fiber_services/fiber_services.dart';
 
 part '../../gen/jobs/photos/photo_service.g.dart';
 
-@Job('upload_photo')
+@Job(name: 'upload_photo')
 final class UploadPhoto extends JobTask {
   final String path;
 
@@ -54,5 +54,5 @@ final class PhotoServiceImpl extends ServiceImpl implements PhotoService {
 }
 
 extension on PhotoServiceImpl {
-  Future<JobId> enqueueUploadPhoto(String path) => jobs.photos.uploadPhoto.add(UploadPhoto(path));
+  Future<JobId> enqueueUploadPhoto(String path) => jobs.photos.uploadPhoto.add(task: UploadPhoto(path));
 }

@@ -48,11 +48,11 @@ import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 /// Good:
 ///
 /// ```dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask { ... }
 /// ```
 ///
-/// The quick fix writes `@Job('<the class in snake_case>')`. The name is
+/// The quick fix writes `@Job(name: '<the class in snake_case>')`. The name is
 /// what the jobs kept on the device are found by: keep it once a version
 /// is shipped.
 final class JobAnnotation extends CodeRule {
@@ -60,7 +60,7 @@ final class JobAnnotation extends CodeRule {
   static const LintCode code = LintCode(
     'job_annotation',
     "'{0}' extends 'JobTask' without '@Job', so the builder never registers it and no service can add it.",
-    correctionMessage: "Annotate it with '@Job('{1}')'.",
+    correctionMessage: "Annotate it with '@Job(name: '{1}')'.",
     severity: DiagnosticSeverity.WARNING,
   );
 

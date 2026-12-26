@@ -34,7 +34,7 @@ import 'package:fiber_lint/rule_kit.dart';
 import 'package:fiber_services_lints/src/analysis/jobs/job_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/text/letter_case.dart';
 
-/// The quick fix of `job_annotation`: writes `@Job('<the class in
+/// The quick fix of `job_annotation`: writes `@Job(name: '<the class in
 /// snake_case>')` above the job, below its comment and its other
 /// annotations.
 final class AddJobAnnotation extends AutomaticFix with FileEdits {
@@ -50,6 +50,6 @@ final class AddJobAnnotation extends AutomaticFix with FileEdits {
     final job = declaration == null ? null : JobDeclaration.of(declaration);
     if (declaration == null || job == null || job.annotation != null) return const <TextEdit>[];
     final offset = declaration.firstTokenAfterCommentAndMetadata.offset;
-    return <TextEdit>[Insertion(offset: offset, text: "@Job('${LetterCase.snakeCaseOf(job.name)}')\n")];
+    return <TextEdit>[Insertion(offset: offset, text: "@Job(name: '${LetterCase.snakeCaseOf(job.name)}')\n")];
   }
 }

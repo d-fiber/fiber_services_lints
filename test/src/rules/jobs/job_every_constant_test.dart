@@ -43,7 +43,7 @@ final class JobEveryConstantTest extends ServicesRuleTest {
       '${ServicesRuleTest.import}'
       'const int _hours = 6;\n\n'
       'int hoursNow() => _hours;\n\n'
-      "@Job('sync')\n"
+      "@Job(name: 'sync')\n"
       'final class Sync extends JobTask {\n'
       '  const Sync();\n\n'
       '  @override\n'

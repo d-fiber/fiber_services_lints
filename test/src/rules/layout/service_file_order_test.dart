@@ -58,12 +58,12 @@ abstract final class SyncAnalytics {
 }''';
   static const String _upload = '''
 /// Sends the tasks.
-@Job('upload_tasks')
+@Job(name: 'upload_tasks')
 final class UploadTasks extends JobTask {
   const UploadTasks();
 }''';
   static const String _clean = '''
-@Job('clean_tasks')
+@Job(name: 'clean_tasks')
 final class CleanTasks extends JobTask {
   const CleanTasks();
 }''';

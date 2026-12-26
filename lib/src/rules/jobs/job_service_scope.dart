@@ -51,7 +51,7 @@ import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart'
 ///
 /// ```dart
 /// // lib/src/backup/backup_service.dart
-/// @Job('daily_backup')
+/// @Job(name: 'daily_backup')
 /// final class DailyBackup extends JobTask {
 ///   @override
 ///   Future<JobOutcome> run(JobContext context) async {
@@ -65,7 +65,7 @@ import 'package:fiber_services_lints/src/rules/jobs/service_no_jobs_facade.dart'
 ///
 /// ```dart
 /// // lib/src/backup/backup_service.dart
-/// @Job('daily_backup')
+/// @Job(name: 'daily_backup')
 /// final class DailyBackup extends JobTask {
 ///   @override
 ///   Future<JobOutcome> run(JobContext context) async {

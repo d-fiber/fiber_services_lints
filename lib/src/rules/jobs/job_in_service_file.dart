@@ -52,7 +52,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// // lib/src/jobs/upload_photo.dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask { ... }
 /// ```
 ///
@@ -60,7 +60,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// ```dart
 /// // lib/src/photos/photo_service.dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask { ... }
 ///
 /// abstract interface class PhotoService { ... }
@@ -69,7 +69,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class PhotoServiceImpl extends ServiceImpl implements PhotoService { ... }
 ///
 /// extension on PhotoServiceImpl {
-///   Future<JobId> enqueueUploadPhoto(PhotoId photo) => jobs.photos.uploadPhoto.add(UploadPhoto(photo));
+///   Future<JobId> enqueueUploadPhoto(PhotoId photo) => jobs.photos.uploadPhoto.add(task: UploadPhoto(photo));
 /// }
 /// ```
 ///

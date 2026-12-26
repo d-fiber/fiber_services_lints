@@ -31,7 +31,7 @@ import 'dart:async';
 
 import 'package:fiber_services/fiber_services.dart';
 
-final PreferenceStringOrNull _token = PreferenceStringOrNull(key: 'session_token');
+final PreferenceStringOrNull _token = PreferenceStringOrNull('session_token');
 
 /// Keeps the session of the user until it expires.
 abstract interface class SessionService {

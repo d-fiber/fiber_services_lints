@@ -42,7 +42,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Bad:
 ///
 /// ```dart
-/// @Job('daily_backup')
+/// @Job(name: 'daily_backup')
 /// final class DailyBackup extends JobTask {
 ///   DailyBackup();
 ///
@@ -54,7 +54,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// Good:
 ///
 /// ```dart
-/// @Job('daily_backup')
+/// @Job(name: 'daily_backup')
 /// final class DailyBackup extends JobTask {
 ///   const DailyBackup();
 ///
