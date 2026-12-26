@@ -37,6 +37,25 @@ abstract final class LogMessageName {
   /// The words a method is never named after.
   static const List<String> _articles = <String>['a', 'an', 'the'];
 
+  /// The most words a message is named after.
+  static const int _wordsInAName = 3;
+
+  /// The words a name does not end with.
+  static const List<String> _linkWords = <String>[
+    'and',
+    'at',
+    'by',
+    'for',
+    'from',
+    'in',
+    'into',
+    'of',
+    'on',
+    'or',
+    'to',
+    'with',
+  ];
+
   /// The name of a message: its words up to its first value or its first
   /// punctuation, at most [_wordsInAName], `paymentCancelled` for
   /// 'Payment cancelled.', without a last word such as `for`, then the
@@ -64,25 +83,6 @@ abstract final class LogMessageName {
     }
     return _numbered(base: nameOf(count), taken: taken);
   }
-
-  /// The most words a message is named after.
-  static const int _wordsInAName = 3;
-
-  /// The words a name does not end with.
-  static const List<String> _linkWords = <String>[
-    'and',
-    'at',
-    'by',
-    'for',
-    'from',
-    'in',
-    'into',
-    'of',
-    'on',
-    'or',
-    'to',
-    'with',
-  ];
 
   static String _numbered({required String base, required List<String> taken}) {
     if (!taken.contains(base)) return base;

@@ -54,6 +54,9 @@ final class RawLogMessage {
   /// The arguments of its call.
   final String arguments;
 
+  /// The getters named with what they are read on, `winnerId`.
+  static const List<String> _ownedProperties = <String>['id', 'name', 'key', 'code'];
+
   const RawLogMessage._({
     required this.template,
     required this.words,
@@ -201,9 +204,6 @@ final class RawLogMessage {
     final bare = name.replaceFirst(RegExp('^_+'), '');
     return bare.isEmpty ? 'value' : '${bare[0].toLowerCase()}${bare.substring(1)}';
   }
-
-  /// The getters named with what they are read on, `winnerId`.
-  static const List<String> _ownedProperties = <String>['id', 'name', 'key', 'code'];
 
   static String _singularOf(String name) =>
       name.length > 1 && name.endsWith('s') && !name.endsWith('ss') ? name.substring(0, name.length - 1) : name;

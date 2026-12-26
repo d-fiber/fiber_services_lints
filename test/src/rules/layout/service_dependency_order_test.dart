@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceDependencyOrderTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceDependencyOrderTest));
 
 @reflectiveTest
 final class ServiceDependencyOrderTest extends ServicesRuleTest {
   static const String _file = 'src/sync/sync_service.dart';
-
   static const String _contracts =
       'abstract interface class TaskService {}\n\n'
       'abstract interface class AuthService {}\n\n'

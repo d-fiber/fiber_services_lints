@@ -177,7 +177,7 @@ final class _Visitor extends RuleVisitor<ContractObservableState> {
 
   static bool _isFollowed(DartType type) =>
       ServiceTypes.isObservable(type) ||
-      ServiceScope.isDartType(type, 'Stream') ||
+      ServiceScope.isDartType(type: type, name: 'Stream') ||
       type.isDartAsyncFuture ||
       type.isDartAsyncFutureOr;
 }

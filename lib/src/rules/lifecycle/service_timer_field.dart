@@ -61,7 +61,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class SessionServiceImpl extends ServiceImpl implements SessionService {
 ///   ...
 ///   @override
-///   void init() => scheduleExpiry();
+///   Future<void> initialize() async => scheduleExpiry();
 ///
 ///   Timer? _expiryTimer;
 /// }

@@ -33,11 +33,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/event_service_file.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(TypedEventsOnlyTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(TypedEventsOnlyTest));
 
 @reflectiveTest
 final class TypedEventsOnlyTest extends ServicesRuleTest {
@@ -56,7 +52,7 @@ final class TypedEventsOnlyTest extends ServicesRuleTest {
   Future<void> test_events() async {
     // Arrange
     final code = EventServiceFile.listener(
-      members: '  @override\n  void init() => listenToPaymentSucceeded();\n',
+      members: '  @override\n  Future<void> initialize() async => listenToPaymentSucceeded();\n',
       extension: '  void listenToPaymentSucceeded() => events.payments.paymentSucceeded.listen(print);\n',
     );
 

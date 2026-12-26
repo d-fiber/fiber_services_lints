@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(AnalyticsGroupNameTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(AnalyticsGroupNameTest));
 
 @reflectiveTest
 final class AnalyticsGroupNameTest extends ServicesRuleTest {
   static const String _file = 'src/payments/payment_service.dart';
-
   static const String _service = '''
 abstract interface class PaymentService {
   void pay();

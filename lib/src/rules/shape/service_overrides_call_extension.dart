@@ -47,8 +47,8 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class TaskServiceImpl extends ServiceImpl implements TaskService {
 ///   ...
 ///   @override
-///   Future<void> init() async {
-///     _database = await ServicesTables.open();
+///   Future<void> initialize() async {
+///     await _database.initialize();
 ///     reload();
 ///     log.task.loaded(count: _tasks.value.length);
 ///   }
@@ -62,15 +62,15 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// final class TaskServiceImpl extends ServiceImpl implements TaskService {
 ///   ...
 ///   @override
-///   Future<void> init() async {
-///     await openDatabase();
+///   Future<void> initialize() async {
+///     await initializeDatabase();
 ///     reload();
 ///     logLoaded();
 ///   }
 /// }
 ///
 /// extension on TaskServiceImpl {
-///   Future<void> openDatabase() async => _database = await ServicesTables.open();
+///   Future<void> initializeDatabase() async => await _database.initialize();
 ///
 ///   void reload() { ... }
 ///
@@ -78,7 +78,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// }
 /// ```
 ///
-/// An override, `init` included, calls the members of the
+/// An override, `initialize` included, calls the members of the
 /// extension, and uses its parameters, its local variables, `if`, `return`,
 /// `throw` and literals. It reports a field of the class, `log`,
 /// `analytika`, `daemon` and `events` included, a preference, a top-level variable or
@@ -99,7 +99,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 ///
 /// One diagnostic is reported per statement, on the first work it holds.
 /// The quick fix moves the statement into a new method of the extension,
-/// named after what it does, `openDatabase`, `logLoaded`, `closeTasks`, or
+/// named after what it does, `initializeDatabase`, `logLoaded`, `closeTasks`, or
 /// `listenToNetwork` for a subscription, and calls it in its place.
 final class ServiceOverridesCallExtension extends CodeRule {
   /// The diagnostic: `{0}` is the override, `{1}` what it uses, such as

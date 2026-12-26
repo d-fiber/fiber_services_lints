@@ -114,9 +114,8 @@ abstract final class TrackField {
         final fieldType = field.type.extensionTypeErasure;
         if (fieldType.isDartCoreString) {
           kind = TrackFieldKind.text;
-        } else if (!_isScalar(fieldType)) {
+        } else if (!_isScalar(fieldType))
           return TrackFieldKind.refused;
-        }
       }
       return kind;
     }

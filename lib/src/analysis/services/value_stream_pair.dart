@@ -34,9 +34,9 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// next to it that gives the same state as a stream: what one
 /// `Observable<T>` gives at once, with `value` and `stream`.
 ///
-/// The stream is found by its name: `isSyncingStream`, `isSyncingChanges`,
-/// `onIsSyncingChanged` or `watchIsSyncing()`, of type `Stream<T>` where
-/// the value is a `T`.
+/// The stream is a getter found by its name: `isSyncingStream`,
+/// `isSyncingChanges` or `onIsSyncingChanged`, of type `Stream<T>` where the
+/// value is a `T`.
 ///
 /// ```dart
 /// abstract interface class SyncService {
@@ -48,7 +48,7 @@ final class ValueStreamPair {
   /// The getter that gives the value.
   final MethodDeclaration value;
 
-  /// The getter or method that gives the stream.
+  /// The getter that gives the stream.
   final MethodDeclaration stream;
 
   /// The type of the value, as written, such as `bool`.
@@ -88,15 +88,11 @@ final class ValueStreamPair {
     final capitalized = name.isEmpty ? name : '${name[0].toUpperCase()}${name.substring(1)}';
     final getters = <String>['${name}Stream', '${name}Changes', 'on${capitalized}Changed'];
     for (final member in members) {
-      final memberName = member.name.lexeme;
-      final isStreamGetter = member.isGetter && getters.contains(memberName);
-      final isWatch =
-          !member.isGetter &&
-          !member.isSetter &&
-          memberName == 'watch$capitalized' &&
-          (member.parameters?.parameters.isEmpty ?? false);
       final argument = member.returnType == null ? null : _streamArgumentOf(member.returnType!);
-      if ((isStreamGetter || isWatch) && argument != null && argument.toSource() == type.toSource()) {
+      if (member.isGetter &&
+          getters.contains(member.name.lexeme) &&
+          argument != null &&
+          argument.toSource() == type.toSource()) {
         return ValueStreamPair._(value: value, stream: member, type: type.toSource());
       }
     }

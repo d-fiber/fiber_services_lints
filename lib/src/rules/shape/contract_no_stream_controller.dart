@@ -96,7 +96,7 @@ final class _Visitor extends RuleVisitor<ContractNoStreamController> {
         final names = ContractDeclaration.namesOf(member);
         if (names.isEmpty) continue;
         for (final type in ContractDeclaration.typesOf(member)) {
-          if (!ServiceScope.isDartType(type.type, 'Sink')) continue;
+          if (!ServiceScope.isDartType(type: type.type, name: 'Sink')) continue;
           rule.reportAtNode(type, arguments: <Object>[names.first.lexeme, contract.name.lexeme, type.name.lexeme]);
         }
       }

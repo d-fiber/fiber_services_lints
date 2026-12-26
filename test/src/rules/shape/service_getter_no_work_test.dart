@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceGetterNoWorkTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceGetterNoWorkTest));
 
 @reflectiveTest
 final class ServiceGetterNoWorkTest extends ServicesRuleTest {
@@ -48,7 +44,7 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  static String _fileOf(String members, {String extension = ''}) =>
+  static String _fileOf({required String members, String extension = ''}) =>
       '${ServicesRuleTest.import}'
       'abstract interface class ImageCacheService {\n'
       '  int get usedBytes;\n'
@@ -68,7 +64,9 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
 
   Future<void> test_fold() async {
     // Arrange
-    final code = _fileOf('  @override\n  int get usedBytes => _sizes.fold(0, (total, size) => total + size);\n');
+    final code = _fileOf(
+      members: '  @override\n  int get usedBytes => _sizes.fold(0, (total, size) => total + size);\n',
+    );
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^usedBytes^ =>']);
@@ -77,14 +75,15 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
   Future<void> test_loop() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n'
-      '  int get usedBytes {\n'
-      '    var total = 0;\n'
-      '    for (final size in _sizes) {\n'
-      '      total += size;\n'
-      '    }\n'
-      '    return total;\n'
-      '  }\n',
+      members:
+          '  @override\n'
+          '  int get usedBytes {\n'
+          '    var total = 0;\n'
+          '    for (final size in _sizes) {\n'
+          '      total += size;\n'
+          '    }\n'
+          '    return total;\n'
+          '  }\n',
     );
 
     // Assert
@@ -94,7 +93,7 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
   Future<void> test_methodThatWorks() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n  int get usedBytes => sumSizes();\n',
+      members: '  @override\n  int get usedBytes => sumSizes();\n',
       extension: '  int sumSizes() => _sizes.where((size) => size > 0).length;\n',
     );
 
@@ -105,7 +104,7 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
   Future<void> test_readsAField() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n  int get usedBytes => _sizes.length;\n\n  Observable<bool> get isFull => _isFull.observable();\n',
+      members: '  @override\n  int get usedBytes => _sizes.length;\n\n  Observable<bool> get isFull => _isFull.observable();\n',
     );
 
     // Assert
@@ -115,7 +114,7 @@ final class ServiceGetterNoWorkTest extends ServicesRuleTest {
   Future<void> test_getterOfTheExtension() async {
     // Arrange
     final code = _fileOf(
-      '  @override\n  int get usedBytes => _sizes.length;\n',
+      members: '  @override\n  int get usedBytes => _sizes.length;\n',
       extension: '  bool get hasLarge => _sizes.where((size) => size > 9).isNotEmpty;\n',
     );
 

@@ -35,11 +35,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceHookSignatureTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceHookSignatureTest));
 
 @reflectiveTest
 final class ServiceHookSignatureTest extends ServicesRuleTest {
@@ -51,70 +47,52 @@ final class ServiceHookSignatureTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  /// The file whose `SyncServiceImpl` overrides `init` as [init], with the
+  /// The file whose `SyncServiceImpl` overrides `initialize` as [initialize], with the
   /// helpers `listen`, which returns nothing, and `load`, which returns a
   /// `Future`.
-  static String _fileOf(String init) =>
+  static String _fileOf(String initialize) =>
       "import 'dart:async';\n\n"
       '${ServicesRuleTest.import}'
       'abstract interface class SyncService {}\n\n'
       '@Service()\n'
       'final class SyncServiceImpl extends ServiceImpl implements SyncService {\n'
       '  @override\n'
-      '  $init\n'
+      '  $initialize\n'
       '}\n\n'
       'extension on SyncServiceImpl {\n'
       '  void listen() {}\n\n'
       '  Future<void> load() async => listen();\n'
       '}\n';
 
-  Future<void> test_voidArrow() async {
+  Future<void> test_asyncArrowThatAwaitsNothing() async {
     // Assert
-    await assertInFile(file: _file, code: _fileOf('void init() => listen();'));
+    await assertInFile(file: _file, code: _fileOf('Future<void> initialize() async => listen();'));
   }
 
   Future<void> test_futureArrow() async {
     // Assert
-    await assertInFile(file: _file, code: _fileOf('Future<void> init() => load();'));
+    await assertInFile(file: _file, code: _fileOf('Future<void> initialize() => load();'));
   }
 
   Future<void> test_asyncBlockOfSeveralSteps() async {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf('Future<void> init() async {\n    await load();\n    await load();\n  }'),
+      code: _fileOf('Future<void> initialize() async {\n    await load();\n    await load();\n  }'),
     );
   }
 
-  Future<void> test_voidBlock() async {
+  Future<void> test_asyncBlockThatAwaitsNothing() async {
     // Assert
-    await assertInFile(file: _file, code: _fileOf('void init() {\n    listen();\n    listen();\n  }'));
+    await assertInFile(
+      file: _file,
+      code: _fileOf('Future<void> initialize() async {\n    listen();\n    listen();\n  }'),
+    );
   }
 
   Future<void> test_futureOr() async {
     // Arrange
-    final code = _fileOf('FutureOr<void> init() => listen();');
-
-    // Act
-    final unit = await resolve(file: _file, code: code);
-
-    // Assert
-    expect(
-      unit.diagnostics
-          .where((diagnostic) => diagnostic.diagnosticCode.type.name == 'LINT')
-          .map((diagnostic) => diagnostic.message),
-      <String>["'FutureOr<void> init()' is written 'void init() => listen();' when it awaits nothing."],
-    );
-  }
-
-  Future<void> test_voidArrowThatReturnsAFuture() async {
-    // Assert
-    await assertInFile(file: _file, code: _fileOf('void init() => load();'), at: <String>['^init^()']);
-  }
-
-  Future<void> test_asyncArrow() async {
-    // Arrange
-    final code = _fileOf('Future<void> init() async => await load();');
+    final code = _fileOf('FutureOr<void> initialize() => listen();');
 
     // Act
     final unit = await resolve(file: _file, code: code);
@@ -125,7 +103,50 @@ final class ServiceHookSignatureTest extends ServicesRuleTest {
           .where((diagnostic) => diagnostic.diagnosticCode.type.name == 'LINT')
           .map((diagnostic) => diagnostic.message),
       <String>[
-        "'Future<void> init() async' is written 'Future<void> init() => load();' when it returns the Future of one "
+        "'FutureOr<void> initialize()' is written 'Future<void> initialize() async => listen();' when it awaits nothing.",
+      ],
+    );
+  }
+
+  Future<void> test_voidArrow() async {
+    // Arrange
+    final code = _fileOf('void initialize() => listen();');
+
+    // Act
+    final unit = await resolve(file: _file, code: code);
+
+    // Assert
+    expect(
+      unit.diagnostics
+          .where((diagnostic) => diagnostic.diagnosticCode.type.name == 'LINT')
+          .map((diagnostic) => diagnostic.message),
+      <String>["'void initialize()' is written 'Future<void> initialize() async => listen();' when it awaits nothing."],
+    );
+  }
+
+  Future<void> test_asyncArrowThatReturnsAFuture() async {
+    // Assert
+    await assertInFile(
+      file: _file,
+      code: _fileOf('Future<void> initialize() async => load();'),
+      at: <String>['^initialize^()'],
+    );
+  }
+
+  Future<void> test_asyncArrow() async {
+    // Arrange
+    final code = _fileOf('Future<void> initialize() async => await load();');
+
+    // Act
+    final unit = await resolve(file: _file, code: code);
+
+    // Assert
+    expect(
+      unit.diagnostics
+          .where((diagnostic) => diagnostic.diagnosticCode.type.name == 'LINT')
+          .map((diagnostic) => diagnostic.message),
+      <String>[
+        "'Future<void> initialize() async' is written 'Future<void> initialize() => load();' when it returns the Future of one "
             'step.',
       ],
     );
@@ -135,15 +156,15 @@ final class ServiceHookSignatureTest extends ServicesRuleTest {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf('Future<void> init() async {\n    await load();\n  }'),
-      at: <String>['^init^()'],
+      code: _fileOf('Future<void> initialize() async {\n    await load();\n  }'),
+      at: <String>['^initialize^()'],
     );
   }
 
-  Future<void> test_initOfTheContractIsLeftAlone() async {
+  Future<void> test_initializeOfTheContractIsLeftAlone() async {
     // Arrange
-    final code = _fileOf('Future<void> init() async => await load();')
-        .replaceFirst('class SyncService {}', 'class SyncService {\n  Future<void> init();\n}');
+    final code = _fileOf('Future<void> initialize() async => await load();')
+        .replaceFirst('class SyncService {}', 'class SyncService {\n  Future<void> initialize();\n}');
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -151,14 +172,19 @@ final class ServiceHookSignatureTest extends ServicesRuleTest {
 
   Future<void> test_blockThatReturnsAFuture() async {
     // Assert
-    await assertInFile(file: _file, code: _fileOf('Future<void> init() {\n    listen();\n    return load();\n  }'));
+    await assertInFile(
+      file: _file,
+      code: _fileOf('Future<void> initialize() {\n    listen();\n    return load();\n  }'),
+    );
   }
 
-  Future<void> test_voidBlockWithAnAsyncClosure() async {
+  Future<void> test_asyncBlockWithAnAsyncClosure() async {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf('void init() {\n    listen();\n    unawaited(Future<void>(() async => await load()));\n  }'),
+      code: _fileOf(
+        'Future<void> initialize() async {\n    listen();\n    unawaited(Future<void>(() async => await load()));\n  }',
+      ),
     );
   }
 
@@ -167,49 +193,49 @@ final class ServiceHookSignatureTest extends ServicesRuleTest {
     await assertInFile(
       file: _file,
       code: _fileOf(
-        'Future<void> init() async {\n    listen();\n    await for (final _ in Stream<int>.fromIterable(<int>[])) {}\n  }',
+        'Future<void> initialize() async {\n    listen();\n    await for (final _ in Stream<int>.fromIterable(<int>[])) {}\n  }',
       ),
     );
   }
 
-  Future<void> test_initOfAnotherSignatureIsLeftAlone() async {
+  Future<void> test_initializeOfAnotherSignatureIsLeftAlone() async {
     // Assert
     await assertInFile(file: _file, code: _fileOf('void listenTwice() {}').replaceFirst('  @override\n', ''));
   }
 
   Future<void> test_fixWritesTheArrowOfOneStep() async {
     // Arrange
-    final unit = await resolve(file: _file, code: _fileOf('Future<void> init() async {\n    await load();\n  }'));
+    final unit = await resolve(file: _file, code: _fileOf('Future<void> initialize() async {\n    await load();\n  }'));
 
     // Act
     final fixed = await FixRunner(unit).fix(WriteHookSignature.new);
 
     // Assert
-    expect(fixed, _fileOf('Future<void> init() => load();'));
+    expect(fixed, _fileOf('Future<void> initialize() => load();'));
   }
 
-  Future<void> test_fixWritesVoid() async {
+  Future<void> test_fixWritesAnAsyncBlock() async {
     // Arrange
-    final unit = await resolve(file: _file, code: _fileOf('FutureOr<void> init() {\n    listen();\n  }'));
+    final unit = await resolve(file: _file, code: _fileOf('FutureOr<void> initialize() {\n    listen();\n  }'));
 
     // Act
     final fixed = await FixRunner(unit).fix(WriteHookSignature.new);
 
     // Assert
-    expect(fixed, _fileOf('void init() {\n    listen();\n  }'));
+    expect(fixed, _fileOf('Future<void> initialize() async {\n    listen();\n  }'));
   }
 
   Future<void> test_fixWritesAsyncForSeveralSteps() async {
     // Arrange
     final unit = await resolve(
       file: _file,
-      code: _fileOf('FutureOr<void> init() async {\n    await load();\n    listen();\n  }'),
+      code: _fileOf('FutureOr<void> initialize() async {\n    await load();\n    listen();\n  }'),
     );
 
     // Act
     final fixed = await FixRunner(unit).fix(WriteHookSignature.new);
 
     // Assert
-    expect(fixed, _fileOf('Future<void> init() async {\n    await load();\n    listen();\n  }'));
+    expect(fixed, _fileOf('Future<void> initialize() async {\n    await load();\n    listen();\n  }'));
   }
 }

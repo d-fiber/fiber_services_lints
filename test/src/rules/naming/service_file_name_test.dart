@@ -34,11 +34,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceFileNameTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceFileNameTest));
 
 @reflectiveTest
 final class ServiceFileNameTest extends ServicesRuleTest {
@@ -160,7 +156,7 @@ final class ServiceFileNameTest extends ServicesRuleTest {
     const names = <String>['ClockService', 'LaunchCounterService', 'HTTPClientService', 'Analytics', 'Http2Service'];
 
     // Act
-    final fileNames = <String>[for (final name in names) ServiceNames.fileNameOf(name)];
+    final fileNames = names.map(ServiceNames.fileNameOf).toList();
 
     // Assert
     expect(fileNames, <String>[

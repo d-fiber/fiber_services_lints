@@ -242,7 +242,7 @@ import '../permissions/permissions.dart';
 abstract base class ServiceImpl {
   const ServiceImpl();
 
-  FutureOr<void> init() {}
+  Future<void> initialize() async {}
 
   JobsWriter get jobs => const JobsWriter();
 
@@ -268,7 +268,7 @@ final class Permissions {
 
   PermissionPart get camera => const PermissionPart();
 
-  Future<List<PermissionStatus>> requestAll(List<PermissionPart> parts) async => const [];
+  Future<List<PermissionStatus>> request(List<PermissionPart> parts) async => const [];
 }
 ''';
 
@@ -408,9 +408,7 @@ abstract base class ServicesRuleTest extends AnalysisRuleTest {
   /// `tasks` of the first `final TaskService tasks;`.
   Future<void> assertInFile({required String file, required String code, List<String> at = const <String>[]}) {
     final written = newFile('$testPackageLibPath/$file', code);
-    return assertDiagnosticsInFile(written.path, <ExpectedDiagnostic>[
-      for (final snippet in at) _inside(code: code, snippet: snippet),
-    ]);
+    return assertDiagnosticsInFile(written.path, at.map((snippet) => _inside(code: code, snippet: snippet)).toList());
   }
 
   ExpectedDiagnostic _inside({required String code, required String snippet}) {

@@ -32,16 +32,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(OneServicePerFileTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(OneServicePerFileTest));
 
 @reflectiveTest
 final class OneServicePerFileTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _task =
       'abstract interface class TaskService {}\n'
       '\n'

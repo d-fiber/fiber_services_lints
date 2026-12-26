@@ -95,7 +95,7 @@ final class _Visitor extends RuleVisitor<ServiceReservedNames> {
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
     final services = ServiceDeclaration.inUnit(node);
-    final contracts = <Object?>[for (final service in services) service.contract];
+    final contracts = services.map<Object?>((service) => service.contract).toList();
     for (final declaration in node.declarations) {
       if (declaration is! ClassDeclaration) continue;
       final element = declaration.declaredFragment?.element;

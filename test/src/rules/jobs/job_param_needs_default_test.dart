@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(JobParamNeedsDefaultTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(JobParamNeedsDefaultTest));
 
 @reflectiveTest
 final class JobParamNeedsDefaultTest extends ServicesRuleTest {
@@ -59,7 +55,7 @@ final class JobParamNeedsDefaultTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  void _writePart({required bool isJobBuilt}) => write(
+  void _writePart(bool isJobBuilt) => write(
     file: 'gen/jobs/photos/photo_service.g.dart',
     code:
         "part of '../../../src/photos/photo_service.dart';\n\n"
@@ -68,7 +64,7 @@ final class JobParamNeedsDefaultTest extends ServicesRuleTest {
 
   Future<void> test_parameterAlreadyBuilt() async {
     // Arrange
-    _writePart(isJobBuilt: true);
+    _writePart(true);
 
     // Assert
     await assertInFile(file: _file, code: _jobOf('this.path, {this.retries = 3, this.note}'));
@@ -76,7 +72,7 @@ final class JobParamNeedsDefaultTest extends ServicesRuleTest {
 
   Future<void> test_newParameterWithoutDefault() async {
     // Arrange
-    _writePart(isJobBuilt: true);
+    _writePart(true);
 
     // Assert
     await assertInFile(
@@ -88,7 +84,7 @@ final class JobParamNeedsDefaultTest extends ServicesRuleTest {
 
   Future<void> test_newJob() async {
     // Arrange
-    _writePart(isJobBuilt: false);
+    _writePart(false);
 
     // Assert
     await assertInFile(file: _file, code: _jobOf('this.path, {required this.retries, this.note}'));

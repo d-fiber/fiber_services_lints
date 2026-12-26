@@ -99,9 +99,7 @@ final class ServiceContractTypes extends CodeRule {
   static String? issueOf({required Element element, required ServiceSource source}) {
     if (element is TypeParameterElement) return null;
     final uri = element.library?.uri;
-    if (uri == null || !uri.isScheme('package') || uri.pathSegments.first != source.uri.pathSegments.first) {
-      return null;
-    }
+    if (uri == null || !uri.isScheme('package') || uri.pathSegments.first != source.uri.pathSegments.first) return null;
     if (ServiceTypes.isWritable(_typeOf(element))) return null;
     final name = element.name ?? '';
     if (name.startsWith('_')) return 'a private type';

@@ -36,16 +36,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ExtractionTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ExtractionTest));
 
 @reflectiveTest
 final class ExtractionTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   late String _content;
 
   @override
@@ -56,7 +51,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   /// The statements of `run` in a file whose class has [members] and whose
   /// `run` has [body].
-  Future<List<Statement>> _statementsOf(String body, {String members = ''}) async {
+  Future<List<Statement>> _statementsOf({required String body, String members = ''}) async {
     _content =
         '${ServicesRuleTest.import}'
         'final class Store {\n'
@@ -124,7 +119,7 @@ final class ExtractionTest extends ServicesRuleTest {
   }
 
   Future<Extraction?> _ofStatement(String body) async {
-    final statements = await _statementsOf(body);
+    final statements = await _statementsOf(body: body);
     final statement = statements.single as ExpressionStatement;
     return Extraction.ofStatement(statement: statement, name: 'work', content: _content);
   }
@@ -148,7 +143,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_nullableFutureReadAsAValue() async {
     // Arrange
-    final statements = await _statementsOf('    await _spare?.close();\n');
+    final statements = await _statementsOf(body: '    await _spare?.close();\n');
     final awaited = ((statements.single as ExpressionStatement).expression as AwaitExpression).expression;
 
     // Act
@@ -175,7 +170,7 @@ final class ExtractionTest extends ServicesRuleTest {
     expect(extraction?.method, '  Future<void> work() => _store.close();');
     expect(extraction?.call, 'await work();');
     expect(extraction?.isAwaited, isTrue);
-    expect(extraction?.hasArguments, isFalse);
+    expect(extraction?.isCapturing, isFalse);
   }
 
   Future<void> test_statementThatAwaitsInside() async {
@@ -206,7 +201,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_valueThatAwaitsInside() async {
     // Arrange
-    final statements = await _statementsOf('    print((await _store.count()) + count);\n');
+    final statements = await _statementsOf(body: '    print((await _store.count()) + count);\n');
     final call = (statements.single as ExpressionStatement).expression as MethodInvocation;
     final value = call.argumentList.arguments.single as Expression;
 
@@ -216,7 +211,7 @@ final class ExtractionTest extends ServicesRuleTest {
     // Assert
     expect(extraction?.method, '  Future<int> work(int count) async => (await _store.count()) + count;');
     expect(extraction?.call, 'await work(count)');
-    expect(extraction?.hasArguments, isTrue);
+    expect(extraction?.isCapturing, isTrue);
   }
 
   Future<void> test_twoCapturesAreNamed() async {
@@ -234,7 +229,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_promotedCaptureKeepsItsType() async {
     // Arrange
-    final statements = await _statementsOf('    if (title == null) return;\n    print(title.length);\n');
+    final statements = await _statementsOf(body: '    if (title == null) return;\n    print(title.length);\n');
 
     // Act
     final extraction = Extraction.ofStatement(
@@ -257,7 +252,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_statements() async {
     // Arrange
-    final statements = await _statementsOf('    final size = _store.size();\n    print(size + count);\n');
+    final statements = await _statementsOf(body: '    final size = _store.size();\n    print(size + count);\n');
 
     // Act
     final extraction = Extraction.ofStatements(statements: statements, name: 'work', content: _content);
@@ -272,7 +267,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_statementsThatAwait() async {
     // Arrange
-    final statements = await _statementsOf('    await _store.close();\n    print(count);\n');
+    final statements = await _statementsOf(body: '    await _store.close();\n    print(count);\n');
 
     // Act
     final extraction = Extraction.ofStatements(statements: statements, name: 'work', content: _content);
@@ -293,7 +288,7 @@ final class ExtractionTest extends ServicesRuleTest {
       '    count += 1;\n',
     ];
     for (final body in bodies) {
-      final statements = await _statementsOf(body);
+      final statements = await _statementsOf(body: body);
       final inner = statements.single;
       final target = inner is ForStatement
           ? ((inner.body as Block).statements.single as IfStatement).thenStatement
@@ -309,7 +304,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_localFunctionFromOutside() async {
     // Arrange
-    final statements = await _statementsOf('    void say() {}\n    say();\n');
+    final statements = await _statementsOf(body: '    void say() {}\n    say();\n');
 
     // Act
     final extraction = Extraction.ofStatements(
@@ -358,7 +353,7 @@ final class ExtractionTest extends ServicesRuleTest {
       '    _sync.sync();\n': 'syncTasks',
     };
     for (final MapEntry(key: body, value: expected) in names.entries) {
-      final statements = await _statementsOf(body);
+      final statements = await _statementsOf(body: body);
 
       // Act
       final name = Extraction.nameOf(statements.single);
@@ -370,7 +365,7 @@ final class ExtractionTest extends ServicesRuleTest {
 
   Future<void> test_nameOfAReturnAndAnExpression() async {
     // Arrange
-    final statements = await _statementsOf('    return _store.close();\n');
+    final statements = await _statementsOf(body: '    return _store.close();\n');
     final returned = statements.single as ReturnStatement;
 
     // Act
@@ -395,7 +390,7 @@ final class ExtractionTest extends ServicesRuleTest {
   Future<void> test_typeParameterOfTheMethod() async {
     // Arrange
     _content = '';
-    final statements = await _statementsOf('    void keep<T>(List<T> items) {\n      print(items);\n    }\n');
+    final statements = await _statementsOf(body: '    void keep<T>(List<T> items) {\n      print(items);\n    }\n');
     final keep = (statements.single as FunctionDeclarationStatement).functionDeclaration;
     final print = (keep.functionExpression.body as BlockFunctionBody).block.statements.single;
 

@@ -32,16 +32,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(AnalyticsNoPersonalDataTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(AnalyticsNoPersonalDataTest));
 
 @reflectiveTest
 final class AnalyticsNoPersonalDataTest extends ServicesRuleTest {
   static const String _file = 'src/polls/poll_service.dart';
-
   static const String _types = '''
 extension type const PollKey(String value) {}
 

@@ -172,7 +172,7 @@ final class BarrelExportsContracts extends CodeRule {
     if (events.isNotEmpty) {
       return BarrelExportIssue(
         directive: directive,
-        reason: <String>[for (final event in events) "the event '$event'"].join(', '),
+        reason: events.map((event) => "the event '$event'").toList().join(', '),
         advice:
             "Write 'show ${contracts.join(', ')}': the app neither sends nor listens to the events of the services.",
         contracts: contracts,

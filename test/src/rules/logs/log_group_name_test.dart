@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(LogGroupNameTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(LogGroupNameTest));
 
 @reflectiveTest
 final class LogGroupNameTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _service = '''
 abstract interface class TaskService {
   void add();

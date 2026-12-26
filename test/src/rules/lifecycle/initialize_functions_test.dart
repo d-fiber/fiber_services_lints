@@ -35,11 +35,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(InitializeFunctionsTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(InitializeFunctionsTest));
 
 @reflectiveTest
 final class InitializeFunctionsTest extends ServicesRuleTest {
@@ -54,7 +50,7 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
     const code =
         '${ServicesRuleTest.import}'
         '@Initialize()\n'
-        'Future<void> openDatabase() async {}\n'
+        'Future<void> initializeDatabase() async {}\n'
         '\n'
         '@Initialize()\n'
         'void readFlags() => print(_lastLaunch);\n'
@@ -120,7 +116,7 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
         '\n'
         "final PreferenceBoolean lastLaunch = PreferenceBoolean(key: 'init.last_launch');\n"
         '\n'
-        'void openDatabase() {}\n';
+        'void initializeDatabase() {}\n';
 
     // Assert
     await assertInFile(
@@ -130,14 +126,14 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
         "^export 'dart:async';^",
         '^const int retries = 3;^',
         "^final PreferenceBoolean lastLaunch = PreferenceBoolean(key: 'init.last_launch');^",
-        '^void openDatabase() {}^',
+        '^void initializeDatabase() {}^',
       ],
     );
   }
 
   Future<void> test_initializeElsewhere() async {
     // Arrange
-    const code = '${ServicesRuleTest.import}@Initialize()\nvoid openDatabase() {}\n';
+    const code = '${ServicesRuleTest.import}@Initialize()\nvoid initializeDatabase() {}\n';
 
     // Assert
     await assertInFile(file: 'src/database/database_service.dart', code: code, at: <String>['^@Initialize()^']);
@@ -148,7 +144,7 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
     const code =
         '${ServicesRuleTest.import}'
         '@Initialize()\n'
-        'Future<void> openDatabase() async {\n'
+        'Future<void> initializeDatabase() async {\n'
         "  print('open');\n"
         '  await _migrate();\n'
         '}\n'
@@ -167,7 +163,7 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
       fixed,
       '${ServicesRuleTest.import}'
       '@Initialize()\n'
-      'Future<void> openDatabase() async {\n'
+      'Future<void> initializeDatabase() async {\n'
       "  print('open');\n"
       '  await Future<void>.value();\n'
       "  print('migrated');\n"
@@ -180,7 +176,7 @@ final class InitializeFunctionsTest extends ServicesRuleTest {
     const code =
         '${ServicesRuleTest.import}'
         '@Initialize()\n'
-        'void openDatabase() {\n'
+        'void initializeDatabase() {\n'
         '  _migrate();\n'
         '  _migrate();\n'
         '}\n'

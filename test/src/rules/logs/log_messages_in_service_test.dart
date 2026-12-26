@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(LogMessagesInServiceTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(LogMessagesInServiceTest));
 
 @reflectiveTest
 final class LogMessagesInServiceTest extends ServicesRuleTest {
@@ -46,12 +42,10 @@ abstract final class SyncLogs {
   @InfoLog('Tasks synced.')
   void synced();
 }''';
-
   static const String _contract = '''
 abstract interface class SyncService {
   void sync();
 }''';
-
   static const String _service = '''
 @Service()
 final class SyncServiceImpl extends ServiceImpl implements SyncService {

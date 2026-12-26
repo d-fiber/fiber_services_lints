@@ -27,22 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/rules/permissions/permission_request_in_init.dart';
+import 'package:fiber_services_lints/src/rules/permissions/permission_request_in_initialize.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(PermissionRequestInInitTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(PermissionRequestInInitializeTest));
 
 @reflectiveTest
-final class PermissionRequestInInitTest extends ServicesRuleTest {
+final class PermissionRequestInInitializeTest extends ServicesRuleTest {
   static const String _file = 'src/scan/scan_service.dart';
 
-  static String _fileOf({required String init, String helpers = ''}) =>
+  static String _fileOf({required String initialize, String helpers = ''}) =>
       '${ServicesRuleTest.import}'
       'abstract interface class ScanService {\n'
       '  Future<PermissionStatus> allowCamera();\n'
@@ -50,8 +46,8 @@ final class PermissionRequestInInitTest extends ServicesRuleTest {
       '@Service()\n'
       'final class ScanServiceImpl extends ServiceImpl implements ScanService {\n'
       '  @override\n'
-      '  Future<void> init() async {\n'
-      '$init'
+      '  Future<void> initialize() async {\n'
+      '$initialize'
       '  }\n\n'
       '  @override\n'
       '  Future<PermissionStatus> allowCamera() => requestCamera();\n'
@@ -63,7 +59,7 @@ final class PermissionRequestInInitTest extends ServicesRuleTest {
 
   @override
   void setUp() {
-    rule = PermissionRequestInInit();
+    rule = PermissionRequestInInitialize();
     super.setUp();
   }
 
@@ -71,31 +67,31 @@ final class PermissionRequestInInitTest extends ServicesRuleTest {
     // Assert
     await assertInFile(
       file: _file,
-      code: _fileOf(init: '    await Future<void>.value();\n'),
+      code: _fileOf(initialize: '    await Future<void>.value();\n'),
     );
   }
 
-  Future<void> test_askedInInit() async {
+  Future<void> test_askedInInitialize() async {
     // Arrange
-    final code = _fileOf(init: '    await permissions.camera.request();\n');
+    final code = _fileOf(initialize: '    await permissions.camera.request();\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['permissions.camera.request()']);
   }
 
-  Future<void> test_askedInAHelperOfInit() async {
+  Future<void> test_askedInAHelperOfInitialize() async {
     // Arrange
-    final code = _fileOf(init: '    await requestCamera();\n');
+    final code = _fileOf(initialize: '    await requestCamera();\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['requestCamera()']);
   }
 
-  Future<void> test_allAskedInInit() async {
+  Future<void> test_allAskedInInitialize() async {
     // Arrange
-    final code = _fileOf(init: '    await permissions.requestAll([permissions.camera]);\n');
+    final code = _fileOf(initialize: '    await permissions.request([permissions.camera]);\n');
 
     // Assert
-    await assertInFile(file: _file, code: code, at: <String>['permissions.requestAll([permissions.camera])']);
+    await assertInFile(file: _file, code: code, at: <String>['permissions.request([permissions.camera])']);
   }
 }

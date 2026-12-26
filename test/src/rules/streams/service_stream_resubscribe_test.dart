@@ -37,11 +37,7 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamResubscribeTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamResubscribeTest));
 
 @reflectiveTest
 final class ServiceStreamResubscribeTest extends ServicesRuleTest {
@@ -65,7 +61,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
   Future<void> test_cancelledThenReset() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension: _extensionOf('    _userSub?.cancel();\n    _userSub = null;\n'),
     );
 
@@ -75,7 +71,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
 
   Future<void> test_notCancelled() async {
     // Arrange
-    final code = StreamServiceFile.of(_members, extension: _extensionOf(''));
+    final code = StreamServiceFile.of(members: _members, extension: _extensionOf(''));
 
     // Assert
     await assertInFile(file: StreamServiceFile.path, code: code, at: <String>['_user.stream.^listen^']);
@@ -84,7 +80,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
   Future<void> test_resetOfAnotherField() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension: _extensionOf('    _networkSub?.cancel();\n    _networkSub = null;\n'),
     );
 
@@ -95,7 +91,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
   Future<void> test_notNested() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension: '  void listenToUser() => _userSub = _user.stream.listen(print);\n',
     );
 
@@ -105,7 +101,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
 
   Future<void> test_fixWritesTheTwoStatements() async {
     // Arrange
-    final code = StreamServiceFile.of(_members, extension: _extensionOf(''));
+    final code = StreamServiceFile.of(members: _members, extension: _extensionOf(''));
     final unit = await resolve(file: StreamServiceFile.path, code: code);
 
     // Act
@@ -114,14 +110,17 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
     // Assert
     expect(
       fixed,
-      StreamServiceFile.of(_members, extension: _extensionOf('    _userSub?.cancel();\n    _userSub = null;\n')),
+      StreamServiceFile.of(
+        members: _members,
+        extension: _extensionOf('    _userSub?.cancel();\n    _userSub = null;\n'),
+      ),
     );
   }
 
   Future<void> test_fixTurnsAnArrowHandlerIntoABlock() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void listenToNetwork() =>\n'
           '      _networkSub = _network.stream.listen((isOnline) => _userSub = _user.stream.listen(print));\n',
@@ -147,7 +146,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
   Future<void> test_cancelledAboveAGuard() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension: _extensionOf('    _userSub?.cancel();\n    _userSub = null;\n    if (!isOnline) return;\n'),
     );
 
@@ -164,7 +163,7 @@ final class ServiceStreamResubscribeTest extends ServicesRuleTest {
         '${EventServiceFile.listener(members: '  final ObservableBoolean _network = ObservableBoolean();\n'
             '\n'
             '  @override\n'
-            '  void init() => _network.stream.listen(onNetwork);\n'
+            '  Future<void> initialize() async => _network.stream.listen(onNetwork);\n'
             '\n'
             '  StreamSubscription<PaymentSucceeded>? _paymentSucceededSub;\n', extension: '  void onNetwork(bool isOnline) => listenToPaymentSucceeded();\n'
             '\n'

@@ -108,9 +108,9 @@ final class ExtractHandler extends SingleLocationFix with FileEdits {
     final content = unitResult.content;
     final extension = ServiceExtension(service: service, unit: unit, content: content);
     final what = ListenerName.of(misplaced.listen.node).substring(ListenerName.prefix.length);
-    final name = extension.freeName('on$what');
+    final name = extension.freeName(base: 'on$what');
     if (name == null) return const <TextEdit>[];
-    final declared = <String>[for (final parameter in parameters.parameters) _declared(parameter)];
+    final declared = parameters.parameters.map(_declared).toList();
     final body = function.body;
     final isAsync = body.isAsynchronous;
     final from = Indentation.of(content: content, offset: function.offset).length;
@@ -118,7 +118,7 @@ final class ExtractHandler extends SingleLocationFix with FileEdits {
     final listeners = <String>[];
     var text = content.substring(body.offset, body.end);
     for (final nested in _nestedSubscriptions(function).reversed) {
-      final listener = extension.freeName(ListenerName.of(nested.listen), taken: taken);
+      final listener = extension.freeName(base: ListenerName.of(nested.listen), taken: taken);
       if (listener == null) return const <TextEdit>[];
       taken.add(listener);
       final indent = Indentation.of(content: content, offset: nested.statement.offset).length;

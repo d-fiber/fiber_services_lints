@@ -33,21 +33,15 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceNoServicesFacadeTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceNoServicesFacadeTest));
 
 @reflectiveTest
 final class ServiceNoServicesFacadeTest extends ServicesRuleTest {
   static const String _file = 'src/cart/cart_service.dart';
-
   static const String _imports =
       "import 'package:fiber_services/fiber_services.dart';\n\n"
       "import '../../gen/services.g.dart';\n"
       "import '../payments/payment_service.dart';\n\n";
-
   static const String _contract = 'abstract interface class CartService {\n  Future<void> pay();\n}\n\n';
 
   @override

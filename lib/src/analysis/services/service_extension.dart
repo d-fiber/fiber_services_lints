@@ -108,7 +108,7 @@ final class ServiceExtension {
   ///
   /// A name never ends with a number: `setVolume` taken by the contract
   /// gives `runSetVolume` to the helper, never `setVolume2`.
-  String? freeName(String base, {List<String> taken = const <String>[]}) {
+  String? freeName({required String base, List<String> taken = const <String>[]}) {
     final candidates = <String>[
       base,
       if (!base.startsWith('run')) 'run${base.isEmpty ? '' : base[0].toUpperCase() + base.substring(1)}',

@@ -104,9 +104,7 @@ final class _Visitor extends RuleVisitor<ServiceHelperName> {
     if (ServiceSource.of(node) == null || content == null) return;
     for (final service in ServiceDeclaration.inUnit(node)) {
       final extension = ServiceExtension(service: service, unit: node, content: content);
-      final inlined = <MethodDeclaration>{
-        for (final inline in InlineHelper.of(service: service, unit: node)) inline.helper,
-      };
+      final inlined = InlineHelper.of(service: service, unit: node).map((inline) => inline.helper).toSet();
       for (final method in extension.methods) {
         if (inlined.contains(method)) continue;
         final helper = HelperName.of(method);

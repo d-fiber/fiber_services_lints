@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(AnalyticsInServiceTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(AnalyticsInServiceTest));
 
 @reflectiveTest
 final class AnalyticsInServiceTest extends ServicesRuleTest {
@@ -44,7 +40,6 @@ final class AnalyticsInServiceTest extends ServicesRuleTest {
 @Analytics(tag: 'payment')
 abstract final class PaymentAnalytics {}
 ''';
-
   static const String _service = '''
 abstract interface class PaymentService {}
 

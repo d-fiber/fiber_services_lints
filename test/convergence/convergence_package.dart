@@ -69,14 +69,11 @@ final class ConvergencePackage {
 
   /// The root of the package.
   final Directory directory;
-
   final Map<String, List<FixFactory>> _fixes = <String, List<FixFactory>>{
     for (final lint in lints)
       if (lint.fixes.isNotEmpty) lint.rule.name: lint.fixes,
   };
-
   final DartFormatter _formatter = DartFormatter(languageVersion: DartFormatter.latestLanguageVersion, pageWidth: 120);
-
   AnalysisContextCollection? _collection;
 
   ConvergencePackage._(this.directory);
@@ -86,9 +83,8 @@ final class ConvergencePackage {
   static Future<ConvergencePackage> create() async {
     final directory = Directory.systemTemp.createTempSync('convergence_');
     File(p.join('test', 'convergence', 'package', 'pubspec.yaml')).copySync(p.join(directory.path, 'pubspec.yaml'));
-    File(
-      p.join(directory.path, 'analysis_options.yaml'),
-    ).writeAsStringSync('linter:\n  rules:\n${<String>[for (final lint in lints) '    - ${lint.rule.name}\n'].join()}');
+    File(p.join(directory.path, 'analysis_options.yaml'))
+        .writeAsStringSync('linter:\n  rules:\n${lints.map((lint) => '    - ${lint.rule.name}\n').toList().join()}');
     final get = await Process.run(Platform.resolvedExecutable, <String>[
       'pub',
       'get',

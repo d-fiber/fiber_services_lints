@@ -35,22 +35,23 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(TypedLogMessagesOnlyTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(TypedLogMessagesOnlyTest));
 
 @reflectiveTest
 final class TypedLogMessagesOnlyTest extends ServicesRuleTest {
   static const String _file = 'src/payments/payment_service.dart';
-
   static const String _imports =
       "import 'package:fiber_log/fiber_log.dart';\n"
       "import 'package:fiber_services/fiber_services.dart';\n"
       '\n';
-
   static const String _contract = 'abstract interface class PaymentService {\n  void pay(int amountCents);\n}\n';
+  static const String _group =
+      "@Log(tag: 'payment')\n"
+      'abstract final class PaymentLogs {\n'
+      "  @InfoLog('Paid.')\n"
+      '  void paid();\n'
+      '}\n'
+      '\n';
 
   @override
   String get serviceImpl => '''
@@ -63,7 +64,7 @@ abstract base class ServiceImpl {
 
   LogWriter get log => const LogWriter();
 
-  FutureOr<void> init() {}
+  Future<void> initialize() async {}
 
 }
 ''';
@@ -75,7 +76,7 @@ abstract base class ServiceImpl {
   }
 
   /// The file of a service whose `pay` runs [body], below [above].
-  static String _fileOf(String body, {String above = ''}) =>
+  static String _fileOf({required String body, String above = ''}) =>
       '$_imports'
       '$above'
       '$_contract'
@@ -90,18 +91,10 @@ abstract base class ServiceImpl {
       '  }\n'
       '}\n';
 
-  static const String _group =
-      "@Log(tag: 'payment')\n"
-      'abstract final class PaymentLogs {\n'
-      "  @InfoLog('Paid.')\n"
-      '  void paid();\n'
-      '}\n'
-      '\n';
-
   Future<void> test_typedMessage() async {
     // Arrange
     final code = _fileOf(
-      '    print(log);\n',
+      body: '    print(log);\n',
       above: _group,
     ).replaceFirst("import 'package:fiber_log/fiber_log.dart';\n", '');
 
@@ -111,7 +104,7 @@ abstract base class ServiceImpl {
 
   Future<void> test_freeTextOfTheWriterAndOfLog() async {
     // Arrange
-    final code = _fileOf("    log.info(message: 'Paying.');\n    Logan.info(message: 'Paid.');\n");
+    final code = _fileOf(body: "    log.info(message: 'Paying.');\n    Logan.info(message: 'Paid.');\n");
 
     // Assert
     await assertInFile(
@@ -132,8 +125,9 @@ abstract base class ServiceImpl {
   Future<void> test_fixAddsToTheGroup() async {
     // Arrange
     final code = _fileOf(
-      r"    log.info(message: 'Paying $amountCents cents for ${_lines.length} lines.', tag: 'pay');"
-      '\n',
+      body:
+          r"    log.info(message: 'Paying $amountCents cents for ${_lines.length} lines.', tag: 'pay');"
+          '\n',
       above: _group,
     );
     final unit = await resolve(file: _file, code: code);
@@ -154,7 +148,9 @@ abstract base class ServiceImpl {
 
   Future<void> test_fixCreatesTheGroupAndItsPart() async {
     // Arrange
-    final code = _fileOf("    Logan.info(message: 'Paid.');\n    log.error(message: 'Paid.', error: amountCents);\n");
+    final code = _fileOf(
+      body: "    Logan.info(message: 'Paid.');\n    log.error(message: 'Paid.', error: amountCents);\n",
+    );
     final unit = await resolve(file: _file, code: code);
 
     // Act
@@ -180,8 +176,9 @@ abstract base class ServiceImpl {
   Future<void> test_fixKeepsTheErrorAndNamesWithTheNextWord() async {
     // Arrange
     final code = _fileOf(
-      r"    log.error(message: 'Paid $amountCents twice.', error: amountCents);"
-      '\n',
+      body:
+          r"    log.error(message: 'Paid $amountCents twice.', error: amountCents);"
+          '\n',
       above: _group,
     );
     final unit = await resolve(file: _file, code: code);
@@ -197,7 +194,7 @@ abstract base class ServiceImpl {
 
   Future<void> test_noFixForData() async {
     // Arrange
-    final code = _fileOf("    log.info(message: 'Paid.', data: <String, Object?>{});\n", above: _group);
+    final code = _fileOf(body: "    log.info(message: 'Paid.', data: <String, Object?>{});\n", above: _group);
     final unit = await resolve(file: _file, code: code);
 
     // Act
@@ -210,8 +207,9 @@ abstract base class ServiceImpl {
   Future<void> test_fixTakesAListOfLoggableValues() async {
     // Arrange
     final code = _fileOf(
-      r"    log.info(message: 'Paid $_lines${_lines.first}.');"
-      '\n',
+      body:
+          r"    log.info(message: 'Paid $_lines${_lines.first}.');"
+          '\n',
       above: _group,
     );
     final unit = await resolve(file: _file, code: code);
@@ -226,8 +224,9 @@ abstract base class ServiceImpl {
   Future<void> test_fixGivesAnotherValueAsText() async {
     // Arrange
     final code = _fileOf(
-      r"    log.info(message: 'The cart ${_lines.toSet()} paid ${_lines.isEmpty ? null : Object()}.');"
-      '\n',
+      body:
+          r"    log.info(message: 'The cart ${_lines.toSet()} paid ${_lines.isEmpty ? null : Object()}.');"
+          '\n',
       above: _group,
     );
     final unit = await resolve(file: _file, code: code);
@@ -253,8 +252,9 @@ abstract base class ServiceImpl {
   Future<void> test_fixNamesTheMessageAfterItsFirstWords() async {
     // Arrange
     final code = _fileOf(
-      r"    log.info(message: 'Payment cancelled for $amountCents cents.');"
-      '\n',
+      body:
+          r"    log.info(message: 'Payment cancelled for $amountCents cents.');"
+          '\n',
       above: _group,
     );
     final unit = await resolve(file: _file, code: code);
@@ -269,9 +269,10 @@ abstract base class ServiceImpl {
   Future<void> test_fixTakesTheEnumAndRemovesTheUnusedTag() async {
     // Arrange
     final code = _fileOf(
-      '    final reason = Reason.late;\n'
-      r"    log.info(message: 'Refused: ${reason.name}.', tag: _payTag);"
-      '\n',
+      body:
+          '    final reason = Reason.late;\n'
+          r"    log.info(message: 'Refused: ${reason.name}.', tag: _payTag);"
+          '\n',
       above: "const String _payTag = 'pay';\n\nenum Reason { late }\n\n$_group",
     );
     final unit = await resolve(file: _file, code: code);

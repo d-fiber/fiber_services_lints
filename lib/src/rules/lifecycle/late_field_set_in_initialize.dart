@@ -37,8 +37,8 @@ import 'package:fiber_services_lints/src/analysis/members/implementation_members
 import 'package:fiber_services_lints/src/analysis/services/service_declaration.dart';
 import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 
-/// A warning on a `late` field of an implementation that its `init()` does
-/// not set: the services read a service once its `init()` completed, so a
+/// A warning on a `late` field of an implementation that its `initialize()` does
+/// not set: the services read a service once its `initialize()` completed, so a
 /// `late` field set there is always ready, and one set anywhere else may be
 /// read before it is, which throws a `LateInitializationError`.
 ///
@@ -47,11 +47,11 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// @Service()
 /// final class TaskServiceImpl extends ServiceImpl implements TaskService {
-///   late final ServicesTables _database;
+///   late final String _version;
 ///
 ///   @override
 ///   Future<void> add(String title) async {
-///     _database = await ServicesTables.open();
+///     _version = await _info.loadVersion();
 ///   }
 /// }
 /// ```
@@ -61,41 +61,41 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// @Service()
 /// final class TaskServiceImpl extends ServiceImpl implements TaskService {
-///   late final ServicesTables _database;
+///   late final String _version;
 ///
 ///   @override
-///   Future<void> init() async {
-///     _database = await ServicesTables.open();
+///   Future<void> initialize() async {
+///     _version = await _info.loadVersion();
 ///   }
 /// }
 /// ```
 ///
-/// The field may be set in `init()` itself, or in a helper of the extension
-/// of the service that `init()` calls. A `late` field given a value where it
+/// The field may be set in `initialize()` itself, or in a helper of the extension
+/// of the service that `initialize()` calls. A `late` field given a value where it
 /// is declared, `late final x = ...`, is set on its first read and is not
 /// reported.
-final class LateFieldSetInInit extends CodeRule {
+final class LateFieldSetInInitialize extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` the service.
   static const LintCode code = LintCode(
-    'late_field_set_in_init',
-    "'{0}' is late, but the 'init()' of '{1}' does not set it: a late field of a service is set in 'init()', "
+    'late_field_set_in_initialize',
+    "'{0}' is late, but the 'initialize()' of '{1}' does not set it: a late field of a service is set in 'initialize()', "
         'which completes before anything reads the service.',
     correctionMessage:
-        "Set '{0}' in 'init()', or in a helper of the extension that 'init()' calls, or give it a value where it is "
+        "Set '{0}' in 'initialize()', or in a helper of the extension that 'initialize()' calls, or give it a value where it is "
         'declared.',
     severity: DiagnosticSeverity.WARNING,
   );
 
   /// The rule, as the plugin registers it.
-  LateFieldSetInInit() : super(code: code, description: 'A late field of a service is set in its init().');
+  LateFieldSetInInitialize() : super(code: code, description: 'A late field of a service is set in its initialize().');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
       registry.addCompilationUnit(this, _Visitor(rule: this, context: context));
 }
 
-/// Reports the fields that break [LateFieldSetInInit].
-final class _Visitor extends RuleVisitor<LateFieldSetInInit> {
+/// Reports the fields that break [LateFieldSetInInitialize].
+final class _Visitor extends RuleVisitor<LateFieldSetInInitialize> {
   _Visitor({required super.rule, required super.context});
 
   @override
@@ -104,13 +104,13 @@ final class _Visitor extends RuleVisitor<LateFieldSetInInit> {
     for (final service in ServiceDeclaration.inUnit(node)) {
       final members = ImplementationMembers.of(service: service, unit: node);
       if (members == null) continue;
-      final init = HookBody.of(service: service, unit: node, name: 'init');
+      final initialize = HookBody.of(service: service, unit: node, name: 'initialize');
       for (final member in members.members) {
         if (member is! FieldDeclaration || member.isStatic || member.fields.lateKeyword == null) continue;
         for (final variable in member.fields.variables) {
           final name = variable.name.lexeme;
           if (variable.initializer != null || members.dependencies.contains(name)) continue;
-          if (init.contains((node) => _isAssignmentOf(node: node, name: name))) continue;
+          if (initialize.contains((node) => _isAssignmentOf(node: node, name: name))) continue;
           rule.reportAtToken(variable.name, arguments: <Object>[name, service.name.lexeme]);
         }
       }

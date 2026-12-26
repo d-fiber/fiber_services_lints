@@ -32,11 +32,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceNoShadowingTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceNoShadowingTest));
 
 @reflectiveTest
 final class ServiceNoShadowingTest extends ServicesRuleTest {
@@ -48,7 +44,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
     super.setUp();
   }
 
-  static String _fileOf(String members, {String extension = ''}) =>
+  static String _fileOf({required String members, String extension = ''}) =>
       '${ServicesRuleTest.import}'
       'abstract interface class CountdownService {\n'
       '  Observable<int> get remaining;\n'
@@ -75,7 +71,10 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
 
   Future<void> test_localNamedAsAGetterOfTheContract() async {
     // Arrange
-    final code = _fileOf('', extension: '\n  void tick() {\n    final remaining = 1;\n    print(remaining);\n  }\n');
+    final code = _fileOf(
+      members: '',
+      extension: '\n  void tick() {\n    final remaining = 1;\n    print(remaining);\n  }\n',
+    );
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^remaining^ = 1']);
@@ -83,7 +82,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
 
   Future<void> test_parameterOfAHelper() async {
     // Arrange
-    final code = _fileOf('', extension: '\n  void tick(int remaining) {}\n');
+    final code = _fileOf(members: '', extension: '\n  void tick(int remaining) {}\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['void tick(int ^remaining^)']);
@@ -91,7 +90,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
 
   Future<void> test_parameterOfAHandler() async {
     // Arrange
-    final code = _fileOf('', extension: '\n  void watch() => _remaining.stream.listen((remaining) {});\n');
+    final code = _fileOf(members: '', extension: '\n  void watch() => _remaining.stream.listen((remaining) {});\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['(^remaining^) {}']);
@@ -99,7 +98,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
 
   Future<void> test_overridesAndSettersKeepTheirNames() async {
     // Arrange
-    final code = _fileOf('');
+    final code = _fileOf(members: '');
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -108,7 +107,7 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
   Future<void> test_otherName() async {
     // Arrange
     final code = _fileOf(
-      '',
+      members: '',
       extension: '\n  void tick() {\n    final nextRemaining = 1;\n    print(nextRemaining);\n  }\n',
     );
 
@@ -118,7 +117,10 @@ final class ServiceNoShadowingTest extends ServicesRuleTest {
 
   Future<void> test_localNamedAsATool() async {
     // Arrange
-    final code = _fileOf('', extension: '\n  void tick() {\n    final events = <int>[1];\n    print(events);\n  }\n');
+    final code = _fileOf(
+      members: '',
+      extension: '\n  void tick() {\n    final events = <int>[1];\n    print(events);\n  }\n',
+    );
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['final ^events^ =']);

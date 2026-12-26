@@ -33,11 +33,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/event_service_file.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(EventServiceScopeTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(EventServiceScopeTest));
 
 @reflectiveTest
 final class EventServiceScopeTest extends ServicesRuleTest {

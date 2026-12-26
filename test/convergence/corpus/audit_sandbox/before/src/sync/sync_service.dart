@@ -69,7 +69,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   }
 
   @override
-  Future<void> init() async {
+  Future<void> initialize() async {
     _timer = Timer.periodic(const Duration(minutes: 5), (_) => sync());
     final network = await daemon.network.read();
     if (network?.isOnline ?? false) {

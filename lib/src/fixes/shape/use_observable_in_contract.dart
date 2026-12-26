@@ -40,8 +40,8 @@ import 'package:fiber_services_lints/src/analysis/services/value_stream_pair.dar
 /// one diagnostic at a time.
 ///
 /// ```dart
-/// bool get isInit;                 // becomes Observable<bool> get isInit;
-/// Stream<bool> get isInitStream;   // removed
+/// bool get isSyncing;              // becomes Observable<bool> get isSyncing;
+/// Stream<bool> get isSyncingStream; // removed
 /// ```
 final class UseObservableInContract extends SingleLocationFix with FileEdits {
   /// The fix kind.

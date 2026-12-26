@@ -35,26 +35,16 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ContractMemberOrderTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ContractMemberOrderTest));
 
 @reflectiveTest
 final class ContractMemberOrderTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _tasks = '  /// The tasks.\n  Observable<List<String>> get tasks;\n';
-
   static const String _limit = '  int get limit;\n';
-
   static const String _find = '  String? find(int id);\n';
-
   static const String _count = '  Future<int> count();\n';
-
   static const String _add = '  /// Adds a task.\n  Future<void> add(String title);\n';
-
   static const String _clear = '  void clear();\n';
 
   @override

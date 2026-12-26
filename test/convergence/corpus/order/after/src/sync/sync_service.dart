@@ -83,7 +83,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   }
 
   @override
-  Future<void> init() => uploadTasks();
+  Future<void> initialize() => uploadTasks();
 }
 
 extension on SyncServiceImpl {

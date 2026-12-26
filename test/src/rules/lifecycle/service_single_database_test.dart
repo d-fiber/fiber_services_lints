@@ -27,65 +27,55 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/fixes/lifecycle/remove_empty_init.dart';
-import 'package:fiber_services_lints/src/rules/lifecycle/service_no_empty_init.dart';
-import 'package:test/test.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_single_database.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
-import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceNoEmptyInitTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceSingleDatabaseTest));
 
 @reflectiveTest
-final class ServiceNoEmptyInitTest extends ServicesRuleTest {
-  static const String _file = 'src/timer/countdown_service.dart';
+final class ServiceSingleDatabaseTest extends ServicesRuleTest {
+  static const String _file = 'src/tasks/task_service.dart';
+  static const String _tables =
+      'final class ServicesTables {\n'
+      '  Future<void> initialize() async {}\n'
+      '}\n';
 
   @override
   void setUp() {
-    rule = ServiceNoEmptyInit();
+    rule = ServiceSingleDatabase();
     super.setUp();
+    write(
+      file: 'gen/database/tables.g.dart',
+      code: '${_tables}Future<void> again() => ServicesTables().initialize();\n',
+    );
   }
 
-  static String _fileOf(String members) =>
+  static String _serviceOf(String name) =>
       '${ServicesRuleTest.import}'
-      'abstract interface class CountdownService {}\n'
+      "import 'package:test/gen/database/tables.g.dart';\n"
+      '\n'
+      'abstract interface class ${name}Service {}\n'
       '\n'
       '@Service()\n'
-      'final class CountdownServiceImpl extends ServiceImpl implements CountdownService {\n'
-      '  final ObservableBoolean _isRunning = ObservableBoolean();\n'
-      '$members'
+      'final class ${name}ServiceImpl extends ServiceImpl implements ${name}Service {\n'
+      '  final ServicesTables _database = ServicesTables();\n'
+      '\n'
+      '  @override\n'
+      '  Future<void> initialize() => _database.initialize();\n'
       '}\n';
 
-  Future<void> test_emptyInit() async {
-    // Arrange
-    final code = _fileOf('\n  @override\n  Future<void> init() async {}\n');
-
+  Future<void> test_oneInitialization() async {
     // Assert
-    await assertInFile(file: _file, code: code, at: <String>['^init^']);
+    await assertInFile(file: _file, code: _serviceOf('Task'));
   }
 
-  Future<void> test_initThatDoesSomething() async {
+  Future<void> test_initializedInAnotherFile() async {
     // Arrange
-    final code = _fileOf('\n  @override\n  Future<void> init() async {\n    _isRunning.value = false;\n  }\n');
+    write(file: 'src/drafts/draft_service.dart', code: _serviceOf('Draft'));
 
     // Assert
-    await assertInFile(file: _file, code: code);
-  }
-
-  Future<void> test_fixRemovesIt() async {
-    // Arrange
-    final code = _fileOf('\n  @override\n  Future<void> init() async {}\n');
-    final unit = await resolve(file: _file, code: code);
-
-    // Act
-    final fixed = await FixRunner(unit).fix(RemoveEmptyInit.new);
-
-    // Assert
-    expect(fixed, _fileOf(''));
+    await assertInFile(file: _file, code: _serviceOf('Task'), at: <String>['= ^ServicesTables()^;']);
   }
 }

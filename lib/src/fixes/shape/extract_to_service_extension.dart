@@ -47,13 +47,13 @@ import 'package:fiber_services_lints/src/analysis/types/service_types.dart';
 /// extension when there is none, and calls it in its place.
 ///
 /// ```dart
-/// _database = await ServicesTables.open();
+/// await _database.initialize();
 /// final now = _clock.now();
 /// return _budget.value;
 ///
 /// // become
 ///
-/// await openDatabase();
+/// await initializeDatabase();
 /// final now = readNow();
 /// return readBudget();
 /// ```
@@ -118,7 +118,7 @@ final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
     final same = extension.methods
         .where((method) => _extract(replaced: target, name: method.name.lexeme)?.method == _textOf(method))
         .firstOrNull;
-    final name = same?.name.lexeme ?? extension.freeName(Extraction.nameOf(named ?? target));
+    final name = same?.name.lexeme ?? extension.freeName(base: Extraction.nameOf(named ?? target));
     if (name == null) return const <TextEdit>[];
     final extraction = _extract(replaced: target, name: name);
     if (extraction == null) return const <TextEdit>[];
@@ -192,7 +192,7 @@ final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
         ? '  $returnedText $method() => ${bodyOf(targetSource, 'null')};'
         : '  $returnedText $method(${type!.getDisplayString()} $parameter) => ${bodyOf(targetSource, parameter)};';
     final same = extension.methods.where((method) => methodOf(method.name.lexeme) == _textOf(method)).firstOrNull;
-    final chosen = same?.name.lexeme ?? extension.freeName(base);
+    final chosen = same?.name.lexeme ?? extension.freeName(base: base);
     if (chosen == null) return null;
     final argument = isCleared ? '' : content.substring(value.offset, value.end);
     return _Setter(
@@ -285,7 +285,7 @@ final class ExtractToServiceExtension extends SingleLocationFix with FileEdits {
   };
 
   /// Whether [expression] is the arrow body of a function that returns
-  /// nothing, such as `init() async => _xSub = ...listen(...)`, so it runs
+  /// nothing, such as `initialize() async => _xSub = ...listen(...)`, so it runs
   /// for what it does.
   static bool _isEffect(Expression expression) {
     final body = expression.parent;

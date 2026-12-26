@@ -84,7 +84,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   Observable<bool> get isSyncing => _isSyncing.observable();
 
   @override
-  FutureOr<void> init() async {
+  FutureOr<void> initialize() async {
     await uploadTasks();
   }
 }

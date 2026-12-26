@@ -96,7 +96,7 @@ final class _Visitor extends RuleVisitor<ServiceExtensionLayout> {
   @override
   void visitCompilationUnit(CompilationUnit node) {
     if (ServiceSource.of(node) == null) return;
-    final services = <Element>[for (final service in ServiceDeclaration.inUnit(node)) service.element];
+    final services = ServiceDeclaration.inUnit(node).map<Element>((service) => service.element).toList();
     if (services.isEmpty) return;
     final extended = <Element>[];
     final declarations = node.declarations;

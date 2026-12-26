@@ -27,35 +27,31 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/rules/events/event_listen_in_init.dart';
+import 'package:fiber_services_lints/src/rules/events/event_listen_in_initialize.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/event_service_file.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(EventListenInInitTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(EventListenInInitializeTest));
 
 @reflectiveTest
-final class EventListenInInitTest extends ServicesRuleTest {
+final class EventListenInInitializeTest extends ServicesRuleTest {
   static const String _listenTo =
       '  void listenToPaymentSucceeded() => events.payments.paymentSucceeded.listen(print);\n';
 
   @override
   void setUp() {
-    rule = EventListenInInit();
+    rule = EventListenInInitialize();
     super.setUp();
     EventServiceFile.writeGenerated(this);
     write(file: EventServiceFile.path, code: EventServiceFile.emitter());
   }
 
-  Future<void> test_onceFromInit() async {
+  Future<void> test_onceFromInitialize() async {
     // Arrange
     final code = EventServiceFile.listener(
-      members: '  @override\n  void init() => listenToPaymentSucceeded();\n',
+      members: '  @override\n  Future<void> initialize() async => listenToPaymentSucceeded();\n',
       extension: _listenTo,
     );
 
@@ -70,7 +66,7 @@ final class EventListenInInitTest extends ServicesRuleTest {
           '  final ObservableBoolean _network = ObservableBoolean();\n'
           '\n'
           '  @override\n'
-          '  void init() => _network.stream.listen(onNetwork);\n',
+          '  Future<void> initialize() async => _network.stream.listen(onNetwork);\n',
       extension: '  void onNetwork(bool isOnline) => listenToPaymentSucceeded();\n\n$_listenTo',
     );
 

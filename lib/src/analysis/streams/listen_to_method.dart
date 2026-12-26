@@ -41,7 +41,7 @@ import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 /// field, with where it is called and whether it can run again while the
 /// field is still subscribed.
 ///
-/// A `listenTo` called once, from `init()`, subscribes once, and stays an
+/// A `listenTo` called once, from `initialize()`, subscribes once, and stays an
 /// arrow. One called from a handler or from any other method can run again,
 /// so it cancels the previous subscription first, itself:
 ///
@@ -55,7 +55,7 @@ import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 /// ```
 final class ListenToMethod {
   /// The names of the methods that start a service, which run once.
-  static const List<String> startMethods = <String>['init', 'start'];
+  static const List<String> startMethods = <String>['initialize', 'start'];
 
   /// The method and its subscription.
   final ListenerMethod listener;
@@ -118,7 +118,7 @@ final class ListenToMethod {
   /// can run again is kept in `_<what>Sub`, so that it cancels the previous
   /// one first.
   ///
-  /// A member of the class other than `init()` and `start()` runs each time
+  /// A member of the class other than `initialize()` and `start()` runs each time
   /// the app calls it, and a method of the extension called nowhere is
   /// taken to run once.
   static bool runsOnce({
@@ -162,7 +162,7 @@ final class ListenToMethod {
   Statement? get reset => _statements.where((statement) => isReset(statement)).firstOrNull;
 
   /// Whether the method cancels and resets its field before it subscribes.
-  bool get hasCancel => cancel != null && reset != null;
+  bool get isCancelling => cancel != null && reset != null;
 
   /// Whether [statement] cancels the field, `_xSub?.cancel();`.
   bool isCancel(Statement statement) => Resubscription.isCancel(statement: statement, field: field);
@@ -210,7 +210,7 @@ final class ListenToMethod {
   }
 
   /// Whether [method] runs at most once, from the start of the service: it
-  /// is `init()` or `start()`, or it is called once, outside any function
+  /// is `initialize()` or `start()`, or it is called once, outside any function
   /// written in another one, by a method that runs at most once. A method
   /// given as a handler runs for each value, and a `listenTo` called
   /// nowhere is left alone.

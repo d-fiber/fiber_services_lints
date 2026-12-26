@@ -113,10 +113,9 @@ final class _Visitor extends RuleVisitor<JobServiceScope> {
   void visitCompilationUnit(CompilationUnit node) {
     final source = ServiceSource.of(node);
     if (source == null) return;
-    final contracts = <InterfaceElement>[
-      for (final service in ServiceDeclaration.inUnit(node))
-        ServiceDeclaration.contractOf(service.element) ?? service.element,
-    ];
+    final contracts = ServiceDeclaration.inUnit(node)
+        .map((service) => ServiceDeclaration.contractOf(service.element) ?? service.element)
+        .toList();
     node.accept(_Uses(rule: rule, contracts: contracts, source: source));
   }
 }
@@ -136,7 +135,7 @@ final class _Uses extends RecursiveAstVisitor<void> {
     if (!JobServiceScope.isServiceRead(node) || JobDeclaration.enclosing(node) == null) return;
     final read = node.typeArgumentTypes?.firstOrNull?.element;
     if (read == null || contracts.contains(read)) return;
-    final names = <String>[for (final contract in contracts) contract.name ?? ''];
+    final names = contracts.map((contract) => contract.name ?? '').toList();
     rule.reportAtNode(
       node,
       arguments: <Object>[

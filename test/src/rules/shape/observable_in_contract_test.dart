@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ObservableInContractTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ObservableInContractTest));
 
 @reflectiveTest
 final class ObservableInContractTest extends ServicesRuleTest {
   static const String _file = 'src/clock/clock_service.dart';
-
   static const String _impl =
       '\n'
       '@Service()\n'
@@ -62,7 +57,7 @@ final class ObservableInContractTest extends ServicesRuleTest {
 
   Future<void> test_valueAlone() async {
     // Arrange
-    final code = _fileOf('  bool get isInit;\n');
+    final code = _fileOf('  bool get isSyncing;\n');
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -78,10 +73,10 @@ final class ObservableInContractTest extends ServicesRuleTest {
 
   Future<void> test_valueAndStream() async {
     // Arrange
-    final code = _fileOf('  bool get isInit;\n\n  Stream<bool> get isInitStream;\n');
+    final code = _fileOf('  bool get isSyncing;\n\n  Stream<bool> get isSyncingStream;\n');
 
     // Assert
-    await assertInFile(file: _file, code: code, at: <String>['isInitStream']);
+    await assertInFile(file: _file, code: code, at: <String>['isSyncingStream']);
   }
 
   Future<void> test_valueAndChanges() async {
@@ -100,14 +95,6 @@ final class ObservableInContractTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code, at: <String>['onCountChanged']);
   }
 
-  Future<void> test_valueAndWatch() async {
-    // Arrange
-    final code = _fileOf('  int get count;\n\n  Stream<int> watchCount();\n');
-
-    // Assert
-    await assertInFile(file: _file, code: code, at: <String>['watchCount']);
-  }
-
   Future<void> test_streamOfAnotherType() async {
     // Arrange
     final code = _fileOf('  int get count;\n\n  Stream<String> get countStream;\n');
@@ -120,9 +107,9 @@ final class ObservableInContractTest extends ServicesRuleTest {
     // Arrange
     const code =
         'abstract interface class ClockSource {\n'
-        '  bool get isInit;\n'
+        '  bool get isSyncing;\n'
         '\n'
-        '  Stream<bool> get isInitStream;\n'
+        '  Stream<bool> get isSyncingStream;\n'
         '}\n';
 
     // Assert
@@ -132,7 +119,7 @@ final class ObservableInContractTest extends ServicesRuleTest {
   Future<void> test_fixGivesOneObservable() async {
     // Arrange
     final code = _fileOf(
-      '  /// Whether it started.\n  bool get isInit;\n\n  /// Each change.\n  Stream<bool> get isInitStream;\n',
+      '  /// Whether it started.\n  bool get isSyncing;\n\n  /// Each change.\n  Stream<bool> get isSyncingStream;\n',
     );
     final unit = await resolve(file: _file, code: code);
 

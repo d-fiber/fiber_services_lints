@@ -27,29 +27,25 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_init.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/late_field_set_in_initialize.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(LateFieldSetInInitTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(LateFieldSetInInitializeTest));
 
 @reflectiveTest
-final class LateFieldSetInInitTest extends ServicesRuleTest {
+final class LateFieldSetInInitializeTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
 
   @override
   void setUp() {
-    rule = LateFieldSetInInit();
+    rule = LateFieldSetInInitialize();
     super.setUp();
   }
 
   /// A file whose implementation has [members], then [below].
-  static String _fileOf(String members, {String below = ''}) =>
+  static String _fileOf({required String members, String below = ''}) =>
       '${ServicesRuleTest.import}'
       'abstract interface class TaskService {}\n'
       '\n'
@@ -59,15 +55,16 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
       '}\n'
       '$below';
 
-  Future<void> test_setInInit() async {
+  Future<void> test_setInInitialize() async {
     // Arrange
     final code = _fileOf(
-      '  late final int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {\n'
-      '    _count = 1;\n'
-      '  }\n',
+      members:
+          '  late final int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {\n'
+          '    _count = 1;\n'
+          '  }\n',
     );
 
     // Assert
@@ -77,27 +74,29 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
   Future<void> test_setThroughThis() async {
     // Arrange
     final code = _fileOf(
-      '  late int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {\n'
-      '    this._count = 1;\n'
-      '  }\n',
+      members:
+          '  late int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {\n'
+          '    this._count = 1;\n'
+          '  }\n',
     );
 
     // Assert
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_setInHelperCalledByInit() async {
+  Future<void> test_setInHelperCalledByInitialize() async {
     // Arrange
     final code = _fileOf(
-      '  late final int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {\n'
-      '    load();\n'
-      '  }\n',
+      members:
+          '  late final int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {\n'
+          '    load();\n'
+          '  }\n',
       below:
           '\n'
           'extension on TaskServiceImpl {\n'
@@ -111,13 +110,14 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_setInHelperOfAHelperCalledByInit() async {
+  Future<void> test_setInHelperOfAHelperCalledByInitialize() async {
     // Arrange
     final code = _fileOf(
-      '  late final int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async => load();\n',
+      members:
+          '  late final int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async => load();\n',
       below:
           '\n'
           'extension on TaskServiceImpl {\n'
@@ -133,15 +133,15 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
 
   Future<void> test_lateWithValue() async {
     // Arrange
-    final code = _fileOf('  late final List<int> _items = <int>[];\n');
+    final code = _fileOf(members: '  late final List<int> _items = <int>[];\n');
 
     // Assert
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_noInit() async {
+  Future<void> test_noInitialize() async {
     // Arrange
-    final code = _fileOf('  late final int _count;\n');
+    final code = _fileOf(members: '  late final int _count;\n');
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^_count^;']);
@@ -150,27 +150,29 @@ final class LateFieldSetInInitTest extends ServicesRuleTest {
   Future<void> test_setInAnotherMember() async {
     // Arrange
     final code = _fileOf(
-      '  late int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {}\n'
-      '\n'
-      '  void reset() {\n'
-      '    _count = 0;\n'
-      '  }\n',
+      members:
+          '  late int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {}\n'
+          '\n'
+          '  void reset() {\n'
+          '    _count = 0;\n'
+          '  }\n',
     );
 
     // Assert
     await assertInFile(file: _file, code: code, at: <String>['^_count^;']);
   }
 
-  Future<void> test_setInHelperNotCalledByInit() async {
+  Future<void> test_setInHelperNotCalledByInitialize() async {
     // Arrange
     final code = _fileOf(
-      '  late final int _count;\n'
-      '\n'
-      '  @override\n'
-      '  Future<void> init() async {}\n',
+      members:
+          '  late final int _count;\n'
+          '\n'
+          '  @override\n'
+          '  Future<void> initialize() async {}\n',
       below:
           '\n'
           'extension on TaskServiceImpl {\n'

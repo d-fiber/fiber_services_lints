@@ -27,22 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services_lints/src/rules/lifecycle/service_init_only.dart';
+import 'package:fiber_services_lints/src/rules/lifecycle/service_initialize_only.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceInitOnlyTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceInitializeOnlyTest));
 
 @reflectiveTest
-final class ServiceInitOnlyTest extends ServicesRuleTest {
+final class ServiceInitializeOnlyTest extends ServicesRuleTest {
   static const String _file = 'src/analytics/analytics_service.dart';
-
   static const String _analytika =
       'abstract final class Analytika {\n'
       '  static Future<void> initialize() async {}\n'
@@ -55,7 +50,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
         '  const AnalyticsServiceImpl();\n'
         '\n'
         '  @override\n'
-        '  Future<void> init() => initializeAnalytika();\n',
+        '  Future<void> initialize() => initializeAnalytika();\n',
     String helpers = '  Future<void> initializeAnalytika() => Analytika.initialize();\n',
     String more = '',
   }) =>
@@ -82,24 +77,24 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
       '\n'
       '  Object get log => Object();\n'
       '\n'
-      '  FutureOr<void> init() {}\n'
+      '  Future<void> initialize() async {}\n'
       '}\n';
 
   @override
   void setUp() {
-    rule = ServiceInitOnly();
+    rule = ServiceInitializeOnly();
     super.setUp();
   }
 
-  Future<void> test_serviceThatOnlyRunsInit() async {
+  Future<void> test_serviceThatOnlyRunsInitialize() async {
     // Assert
     await assertInFile(file: _file, code: _service(), at: <String>['class ^AnalyticsService^ {}']);
   }
 
-  Future<void> test_initWithABlock() async {
+  Future<void> test_initializeWithABlock() async {
     // Arrange
     final code = _service(
-      members: '  @override\n  Future<void> init() async {\n    await Analytika.initialize();\n  }\n',
+      members: '  @override\n  Future<void> initialize() async {\n    await Analytika.initialize();\n  }\n',
       helpers: '',
     );
 
@@ -125,7 +120,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
           '  final ObservableBoolean _isReady = ObservableBoolean();\n'
           '\n'
           '  @override\n'
-          '  Future<void> init() => initializeAnalytika();\n',
+          '  Future<void> initialize() => initializeAnalytika();\n',
     );
 
     // Assert
@@ -150,7 +145,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
           '  AnalyticsServiceImpl(this._task);\n'
           '\n'
           '  @override\n'
-          '  Future<void> init() => initializeAnalytika();\n',
+          '  Future<void> initialize() => initializeAnalytika();\n',
     ).replaceFirst('\n\nabstract final', "\nimport '../tasks/task_service.dart';\n\nabstract final");
 
     // Assert
@@ -162,7 +157,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     final code = _service(
       members:
           '  @override\n'
-          '  Future<void> init() => initializeAnalytika();\n'
+          '  Future<void> initialize() => initializeAnalytika();\n'
           '\n'
           '  @override\n'
           '  Object get log => Object();\n',
@@ -188,10 +183,10 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_initThatCallsSuper() async {
+  Future<void> test_initializeThatCallsSuper() async {
     // Arrange
     final code = _service(
-      members: '  @override\n  Future<void> init() async {\n    await super.init();\n  }\n',
+      members: '  @override\n  Future<void> initialize() async {\n    await super.initialize();\n  }\n',
       helpers: '',
     );
 
@@ -201,7 +196,9 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
 
   Future<void> test_messageNamesTheHelperReturnedByABlock() async {
     // Arrange
-    final code = _service(members: '  @override\n  Future<void> init() {\n    return initializeAnalytika();\n  }\n');
+    final code = _service(
+      members: '  @override\n  Future<void> initialize() {\n    return initializeAnalytika();\n  }\n',
+    );
     final unit = await resolve(file: _file, code: code);
 
     // Act
@@ -226,7 +223,7 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     await assertInFile(file: _file, code: code);
   }
 
-  Future<void> test_serviceWithoutInit() async {
+  Future<void> test_serviceWithoutInitialize() async {
     // Arrange
     final code = _service(members: '', helpers: '');
 
@@ -244,19 +241,22 @@ final class ServiceInitOnlyTest extends ServicesRuleTest {
     // Assert
     expect(
       diagnostic.message,
-      "'AnalyticsService' has no member and 'AnalyticsServiceImpl' only runs 'init()': work done once at start is an "
+      "'AnalyticsService' has no member and 'AnalyticsServiceImpl' only runs 'initialize()': work done once at start is an "
       "'@Initialize()' function.",
     );
     expect(
       diagnostic.correctionMessage,
-      "Write '@Initialize() Future<void> initializeAnalytika()' in 'lib/init.dart' with the work of 'init()', remove "
+      "Write '@Initialize() Future<void> initializeAnalytika()' in 'lib/init.dart' with the work of 'initialize()', remove "
       "'AnalyticsService', 'AnalyticsServiceImpl' and its extension, then run the build.",
     );
   }
 
   Future<void> test_messageNamesTheFunctionAfterTheContract() async {
     // Arrange
-    final code = _service(members: '  @override\n  void init() {\n    Analytika.initialize();\n  }\n', helpers: '');
+    final code = _service(
+      members: '  @override\n  Future<void> initialize() async {\n    Analytika.initialize();\n  }\n',
+      helpers: '',
+    );
     final unit = await resolve(file: _file, code: code);
 
     // Act

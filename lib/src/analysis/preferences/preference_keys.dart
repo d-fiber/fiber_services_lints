@@ -52,7 +52,6 @@ final class PreferenceKeys {
 
   /// The prefix of the keys of the preferences of `lib/init.dart`.
   static const String initPrefix = 'init.';
-
   static final Map<String, _FileKeys> _cache = <String, _FileKeys>{};
 
   /// The keys found, in the order of the files and of the text.

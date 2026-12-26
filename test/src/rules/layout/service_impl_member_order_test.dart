@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceImplMemberOrderTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceImplMemberOrderTest));
 
 @reflectiveTest
 final class ServiceImplMemberOrderTest extends ServicesRuleTest {
   static const String _file = 'src/tasks/task_service.dart';
-
   static const String _contract = '''
 abstract interface class TaskService {
   int get count;
@@ -55,23 +50,14 @@ abstract interface class TaskService {
 }
 
 ''';
-
   static const String _dependency = '  final int _step;\n';
-
   static const String _constructor = '  TaskServiceImpl(this._step);\n';
-
   static const String _field = '  int _count = 0;\n';
-
   static const String _count = '  @override\n  int get count => _count;\n';
-
   static const String _add = '  @override\n  void add() => _count += _step;\n';
-
   static const String _remove = '  @override\n  void remove() => _count -= _step;\n';
-
-  static const String _init = '  @override\n  Future<void> init() async {}\n';
-
+  static const String _initialize = '  @override\n  Future<void> initialize() async {}\n';
   static const String _timer = '  Timer? _syncTimer;\n';
-
   static const String _subscription = '  StreamSubscription<int>? _countSub;\n';
 
   @override
@@ -92,7 +78,7 @@ abstract interface class TaskService {
 
   Future<void> test_inOrder() async {
     // Arrange
-    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _init, _timer]);
+    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _initialize, _timer]);
 
     // Assert
     await assertInFile(file: _file, code: code);
@@ -109,7 +95,7 @@ abstract interface class TaskService {
       _add,
       _remove,
       '  @override\n  String toString() => "tasks";\n',
-      _init,
+      _initialize,
       _timer,
     ]);
 
@@ -142,7 +128,7 @@ abstract interface class TaskService {
       _count,
       _add,
       _remove,
-      _init,
+      _initialize,
       _timer,
       _subscription,
     ]);
@@ -161,7 +147,7 @@ abstract interface class TaskService {
       _count,
       _add,
       _remove,
-      _init,
+      _initialize,
       _timer,
     ]);
 
@@ -185,9 +171,9 @@ abstract interface class TaskService {
     await assertInFile(file: _file, code: code, at: <String>['^add^() => _count +=']);
   }
 
-  Future<void> test_initAboveTheContract() async {
+  Future<void> test_initializeAboveTheContract() async {
     // Arrange
-    final code = _fileOf(<String>[_dependency, _constructor, _field, _init, _count, _add, _remove]);
+    final code = _fileOf(<String>[_dependency, _constructor, _field, _initialize, _count, _add, _remove]);
 
     // Assert
     await assertInFile(
@@ -197,12 +183,12 @@ abstract interface class TaskService {
     );
   }
 
-  Future<void> test_timerAboveInit() async {
+  Future<void> test_timerAboveInitialize() async {
     // Arrange
-    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _timer, _init]);
+    final code = _fileOf(<String>[_dependency, _constructor, _field, _count, _add, _remove, _timer, _initialize]);
 
     // Assert
-    await assertInFile(file: _file, code: code, at: <String>['^init^()']);
+    await assertInFile(file: _file, code: code, at: <String>['^initialize^()']);
   }
 
   Future<void> test_helpersLeftAlone() async {
@@ -236,7 +222,7 @@ abstract interface class TaskService {
       _timer,
       _constructor,
       _remove,
-      _init,
+      _initialize,
       '  /// What each add counts.\n  final int _step;\n',
       _add,
       _count,
@@ -256,7 +242,7 @@ abstract interface class TaskService {
         _count,
         _add,
         _remove,
-        _init,
+        _initialize,
         _timer,
       ]),
     );
@@ -264,13 +250,25 @@ abstract interface class TaskService {
 
   Future<void> test_fixKeepsTheSubscriptionsLast() async {
     // Arrange
-    final code = _fileOf(<String>[_subscription, _dependency, _constructor, _count, _add, _remove, _timer, _init]);
+    final code = _fileOf(<String>[
+      _subscription,
+      _dependency,
+      _constructor,
+      _count,
+      _add,
+      _remove,
+      _timer,
+      _initialize,
+    ]);
     final unit = await resolve(file: _file, code: code);
 
     // Act
     final fixed = await FixRunner(unit).fix(OrderServiceImplMembers.new);
 
     // Assert
-    expect(fixed, _fileOf(<String>[_dependency, _constructor, _count, _add, _remove, _init, _timer, _subscription]));
+    expect(
+      fixed,
+      _fileOf(<String>[_dependency, _constructor, _count, _add, _remove, _initialize, _timer, _subscription]),
+    );
   }
 }

@@ -42,7 +42,7 @@ import 'package:fiber_services_lints/src/analysis/uses/element_references.dart';
 ///
 /// ```dart
 /// @Initialize()
-/// Future<void> openDatabase() async {
+/// Future<void> initializeDatabase() async {
 ///   await _migrate();
 /// }
 ///
@@ -53,7 +53,7 @@ import 'package:fiber_services_lints/src/analysis/uses/element_references.dart';
 /// // becomes
 ///
 /// @Initialize()
-/// Future<void> openDatabase() async {
+/// Future<void> initializeDatabase() async {
 ///   await Database.migrate();
 /// }
 /// ```
@@ -78,8 +78,8 @@ final class InlineIntoInitialize extends SingleLocationFix with FileEdits {
     if (function == null || element == null || function.parent is! CompilationUnit) return const <TextEdit>[];
     final expression = function.functionExpression;
     final body = expression.body;
-    final hasParameters = (expression.parameters?.parameters ?? const <FormalParameter>[]).isNotEmpty;
-    if (!function.name.lexeme.startsWith('_') || hasParameters || expression.typeParameters != null) {
+    final isTakingParameters = (expression.parameters?.parameters ?? const <FormalParameter>[]).isNotEmpty;
+    if (!function.name.lexeme.startsWith('_') || isTakingParameters || expression.typeParameters != null) {
       return const <TextEdit>[];
     }
     if (body.isGenerator || _hasReturn(body)) return const <TextEdit>[];

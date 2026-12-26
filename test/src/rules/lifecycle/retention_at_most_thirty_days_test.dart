@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(RetentionAtMostThirtyDaysTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(RetentionAtMostThirtyDaysTest));
 
 @reflectiveTest
 final class RetentionAtMostThirtyDaysTest extends ServicesRuleTest {
   static const String _file = 'init.dart';
-
   static const String _logOptions = '''
 final class LogOptions {
   final Duration keepFor;
@@ -56,7 +51,6 @@ abstract final class Logan {
   static Future<void> initialize({Duration keepFor = const Duration(days: 30)}) async {}
 }
 ''';
-
   static const String _analytika = '''
 final class AnalytikaOptions {
   final int retentionDays;
@@ -68,7 +62,6 @@ abstract final class Analytika {
   static Future<void> initialize({int retentionDays = 30, Object? sender}) async {}
 }
 ''';
-
   static const Map<String, String> _libraries = <String, String>{
     'Log': 'package:fiber_log/src/log_options.dart',
     'Analytika': 'package:fiber_services_analytika/fiber_services_analytika.dart',

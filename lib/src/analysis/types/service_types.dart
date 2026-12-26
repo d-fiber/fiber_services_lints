@@ -74,7 +74,7 @@ abstract final class ServiceTypes {
     final orNull = isNullable ? 'OrNull' : '';
     final arguments = type is InterfaceType ? type.typeArguments : const <DartType>[];
     final written = type is InterfaceType
-        ? <String>[for (final argument in arguments) argument.getDisplayString()].join(', ')
+        ? arguments.map((argument) => argument.getDisplayString()).toList().join(', ')
         : '';
     final element = type.element;
     final name = element?.name;

@@ -121,10 +121,10 @@ final class MoveOutOfListener extends SingleLocationFix with FileEdits {
           ];
     final content = unitResult.content;
     final extension = ServiceExtension(service: owner, unit: unit, content: content);
-    final name = extension.freeName(Extraction.nameOf(moved.first));
+    final name = extension.freeName(base: Extraction.nameOf(moved.first));
     if (name == null) return const <TextEdit>[];
     final extraction = Extraction.ofStatements(statements: moved, name: name, content: content);
-    if (extraction == null || extraction.hasArguments) return const <TextEdit>[];
+    if (extraction == null || extraction.isCapturing) return const <TextEdit>[];
     final caller = call.thisOrAncestorOfType<FunctionBody>();
     if (extraction.isAwaited && (caller == null || !caller.isAsynchronous)) return const <TextEdit>[];
     final indent = Indentation.of(content: content, offset: call.offset);

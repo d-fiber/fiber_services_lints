@@ -52,7 +52,7 @@ final class ChatServiceImpl extends ServiceImpl implements ChatService {
   void open(String room) => listenToCounts();
 
   @override
-  void init() => listenToNetwork();
+  Future<void> initialize() async => listenToNetwork();
 
   StreamSubscription<int>? _countsSub;
 }

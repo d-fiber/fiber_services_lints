@@ -35,16 +35,11 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceHelperInlineTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceHelperInlineTest));
 
 @reflectiveTest
 final class ServiceHelperInlineTest extends ServicesRuleTest {
   static const String _file = 'src/drafts/draft_service.dart';
-
   static const String _top = '''
 final class DraftId {
   final int value;
@@ -87,7 +82,6 @@ abstract interface class DraftService {
 }
 
 ''';
-
   static const String _members = '''
   final ClockService _clock;
 
@@ -118,7 +112,6 @@ abstract interface class DraftService {
     logDiscarded(id);
   }
 ''';
-
   static const String _helpers = '''
   Draft createDraft(String text) {
     _lastId.value++;
@@ -165,7 +158,7 @@ final class LogWriter {
 abstract base class ServiceImpl {
   const ServiceImpl();
 
-  FutureOr<void> init() {}
+  Future<void> initialize() async {}
 
   LogWriter get log => const LogWriter();
 }

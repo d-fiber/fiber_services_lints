@@ -37,17 +37,13 @@ import '../../../support/fix_runner.dart';
 import '../../../support/services_rule_test_base.dart';
 import '../../../support/stream_service_file.dart';
 
-void main() {
-  defineReflectiveSuite(() {
-    defineReflectiveTests(ServiceStreamListenerNameTest);
-  });
-}
+void main() => defineReflectiveSuite(() => defineReflectiveTests(ServiceStreamListenerNameTest));
 
 @reflectiveTest
 final class ServiceStreamListenerNameTest extends ServicesRuleTest {
   static const String _members =
       '  @override\n'
-      '  Future<void> init() async => follow();\n'
+      '  Future<void> initialize() async => follow();\n'
       '\n'
       '  StreamSubscription<bool>? _networkSub;\n';
 
@@ -60,7 +56,7 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
   Future<void> test_namedListenTo() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '  StreamSubscription<bool>? _networkSub;\n',
+      members: '  StreamSubscription<bool>? _networkSub;\n',
       extension: '  void listenToNetwork() => _networkSub = _network.stream.listen(print);\n',
     );
 
@@ -71,7 +67,7 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
   Future<void> test_namedOtherwise() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension:
           '  void follow() => _networkSub = _network.stream.listen(print);\n'
           '\n'
@@ -85,8 +81,9 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
   Future<void> test_nestedSubscriptionBelongsToTheOuterMethod() async {
     // Arrange
     final code = StreamServiceFile.of(
-      '  StreamSubscription<bool>? _networkSub;\n'
-      '  StreamSubscription<bool>? _userSub;\n',
+      members:
+          '  StreamSubscription<bool>? _networkSub;\n'
+          '  StreamSubscription<bool>? _userSub;\n',
       extension:
           '  void listenToNetwork() => _networkSub = _network.stream.listen((isOnline) {\n'
           '    _userSub?.cancel();\n'
@@ -102,7 +99,7 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
   Future<void> test_fixRenamesTheMethodAndItsCalls() async {
     // Arrange
     final code = StreamServiceFile.of(
-      _members,
+      members: _members,
       extension: '  void follow() => _networkSub = _network.stream.listen(print);\n',
     );
     final unit = await resolve(file: StreamServiceFile.path, code: code);
@@ -119,7 +116,7 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
     EventServiceFile.writeGenerated(this);
     write(file: EventServiceFile.path, code: EventServiceFile.emitter());
     final code = EventServiceFile.listener(
-      members: '  @override\n  void init() => listenToPaymentSucceeded();\n',
+      members: '  @override\n  Future<void> initialize() async => listenToPaymentSucceeded();\n',
       extension:
           '  void listenToPaymentSucceeded() => events.payments.paymentSucceeded\n'
           '      .cast<PaymentSucceeded>()\n'
@@ -135,7 +132,7 @@ final class ServiceStreamListenerNameTest extends ServicesRuleTest {
     EventServiceFile.writeGenerated(this);
     write(file: EventServiceFile.path, code: EventServiceFile.emitter());
     final code = EventServiceFile.listener(
-      members: '  @override\n  void init() => follow();\n',
+      members: '  @override\n  Future<void> initialize() async => follow();\n',
       extension: '  void follow() => events.payments.paymentSucceeded.cast<PaymentSucceeded>().listen(print);\n',
     );
     final unit = await resolve(file: EventServiceFile.listenerPath, code: code);

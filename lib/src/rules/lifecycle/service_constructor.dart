@@ -59,13 +59,13 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```
 ///
 /// The quick fix deletes the constructor, with its comment. A constructor
-/// that does some work keeps it until the work moves into `init()`.
+/// that does some work keeps it until the work moves into `initialize()`.
 final class ServiceConstructor extends CodeRule {
   /// The diagnostic: `{0}` is the constructor.
   static const LintCode code = LintCode(
     'service_constructor',
     "'{0}' receives no service: a service without dependency declares no constructor.",
-    correctionMessage: "Delete '{0}', and move any work it does into 'init()'.",
+    correctionMessage: "Delete '{0}', and move any work it does into 'initialize()'.",
     severity: DiagnosticSeverity.WARNING,
   );
 

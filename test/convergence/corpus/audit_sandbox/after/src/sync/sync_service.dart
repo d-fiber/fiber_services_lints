@@ -66,7 +66,7 @@ final class SyncServiceImpl extends ServiceImpl implements SyncService {
   }
 
   @override
-  Future<void> init() async {
+  Future<void> initialize() async {
     createSyncTimer();
     final network = await readNetwork();
     if (network?.isOnline ?? false) {

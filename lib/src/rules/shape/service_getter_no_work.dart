@@ -179,7 +179,8 @@ final class _Work extends RecursiveAstVisitor<void> {
     final name = node.methodName.name;
     final target = node.realTarget?.staticType;
     if (ServiceGetterNoWork.collectionWork.contains(name) &&
-        (ServiceScope.isDartType(target, 'Iterable') || ServiceScope.isDartType(target, 'Map'))) {
+        (ServiceScope.isDartType(type: target, name: 'Iterable') ||
+            ServiceScope.isDartType(type: target, name: 'Map'))) {
       found ??= "'$name'";
     }
     if (node.realTarget == null || node.realTarget is ThisExpression) calls.add(node);

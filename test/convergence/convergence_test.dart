@@ -71,9 +71,9 @@ void main() {
       expect(<String, List<String>>{
         for (final entry in left.entries)
           if (entry.value.isNotEmpty)
-            entry.key: <String>[
-              for (final diagnostic in entry.value) '${diagnostic.diagnosticCode.lowerCaseName}: ${diagnostic.message}',
-            ],
+            entry.key: entry.value
+                .map((diagnostic) => '${diagnostic.diagnosticCode.lowerCaseName}: ${diagnostic.message}')
+                .toList(),
       }, isEmpty);
       expect(fixed, after);
     });

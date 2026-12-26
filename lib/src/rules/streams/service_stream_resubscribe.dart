@@ -69,7 +69,7 @@ import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 /// them.
 ///
 /// A `listenTo` method that can run again, called from a handler or from
-/// any other method than `init()`, cancels the previous subscription
+/// any other method than `initialize()`, cancels the previous subscription
 /// itself, above a blank line; its caller never does:
 ///
 /// ```dart
@@ -86,7 +86,7 @@ import 'package:fiber_services_lints/src/analysis/streams/service_listen.dart';
 /// }
 /// ```
 ///
-/// A `listenTo` called once, from `init()`, has nothing to cancel and stays
+/// A `listenTo` called once, from `initialize()`, has nothing to cancel and stays
 /// an arrow. The quick fix moves the two statements from the caller into
 /// the `listenTo`, writes them there when they are missing, or removes them
 /// from a `listenTo` that runs once.
@@ -125,7 +125,7 @@ final class ServiceStreamResubscribe extends CodeRule {
   /// The message and the correction of [method], which runs once and
   /// cancels [field] all the same.
   static List<Object> needless({required String method, required String field}) => <Object>[
-    "'$method' runs once, from 'init()': '$field' has no previous subscription to cancel.",
+    "'$method' runs once, from 'initialize()': '$field' has no previous subscription to cancel.",
     "Remove '$field?.cancel();' and '$field = null;', and write '$method' as an arrow.",
   ];
 
@@ -167,7 +167,7 @@ final class _Visitor extends RuleVisitor<ServiceStreamResubscribe> {
           }
           continue;
         }
-        if (!listenTo.hasCancel && !EventDeclaration.isEventListen(listenTo.listener.listen.node)) {
+        if (!listenTo.isCancelling && !EventDeclaration.isEventListen(listenTo.listener.listen.node)) {
           rule.reportAtNode(
             listenTo.listener.listen.node.methodName,
             arguments: ServiceStreamResubscribe.missing(method: method, field: field),
