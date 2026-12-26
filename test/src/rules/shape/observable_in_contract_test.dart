@@ -119,7 +119,7 @@ final class ObservableInContractTest extends ServicesRuleTest {
   Future<void> test_fixGivesOneObservable() async {
     // Arrange
     final code = _fileOf(
-      '  /// Whether it started.\n  bool get isSyncing;\n\n  /// Each change.\n  Stream<bool> get isSyncingStream;\n',
+      '  /// Whether it syncs.\n  bool get isSyncing;\n\n  /// Each change.\n  Stream<bool> get isSyncingStream;\n',
     );
     final unit = await resolve(file: _file, code: code);
 
@@ -127,6 +127,6 @@ final class ObservableInContractTest extends ServicesRuleTest {
     final fixed = await FixRunner(unit).fix(UseObservableInContract.new);
 
     // Assert
-    expect(fixed, _fileOf('  /// Whether it started.\n  Observable<bool> get isInit;\n'));
+    expect(fixed, _fileOf('  /// Whether it syncs.\n  Observable<bool> get isSyncing;\n'));
   }
 }
