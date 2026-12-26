@@ -36,7 +36,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// its `@Job` annotation.
 ///
 /// ```dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask { ... }
 /// ```
 final class JobDeclaration {

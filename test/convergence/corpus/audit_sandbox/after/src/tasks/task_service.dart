@@ -32,7 +32,7 @@ import 'package:services/src/sync/sync_service.dart';
 
 part '../../gen/jobs/tasks/task_service.g.dart';
 
-@Job('upload_task')
+@Job(name: 'upload_task')
 final class UploadTask extends JobTask {
   final String title;
 
@@ -62,5 +62,5 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
 }
 
 extension on TaskServiceImpl {
-  Future<JobId> enqueueUploadTask(String title) => jobs.tasks.uploadTask.add(UploadTask(title));
+  Future<JobId> enqueueUploadTask(String title) => jobs.tasks.uploadTask.add(task: UploadTask(title));
 }

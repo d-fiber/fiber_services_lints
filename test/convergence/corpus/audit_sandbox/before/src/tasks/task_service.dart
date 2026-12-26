@@ -51,7 +51,7 @@ final class TaskServiceImpl extends ServiceImpl implements TaskService {
   }
 }
 
-@Job('upload_task')
+@Job(name: 'upload_task')
 final class UploadTask extends JobTask {
   final String title;
 

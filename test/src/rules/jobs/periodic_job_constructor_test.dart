@@ -43,7 +43,7 @@ final class PeriodicJobConstructorTest extends ServicesRuleTest {
 
   static String _jobOf({required String constructor, String fields = '', bool isPeriodic = true}) =>
       '${ServicesRuleTest.import}'
-      "@Job('daily_backup')\n"
+      "@Job(name: 'daily_backup')\n"
       'final class DailyBackup extends JobTask {\n'
       '$fields'
       '  $constructor\n'
@@ -98,7 +98,7 @@ final class PeriodicJobConstructorTest extends ServicesRuleTest {
         '  @override\n'
         '  Duration? get every => const Duration(days: 1);\n'
         '}\n\n'
-        "@Job('daily_backup')\n"
+        "@Job(name: 'daily_backup')\n"
         'final class DailyBackup extends Daily {\n'
         '  DailyBackup();\n'
         '}\n';

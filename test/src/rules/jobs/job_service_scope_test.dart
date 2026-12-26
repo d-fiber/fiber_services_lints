@@ -42,7 +42,7 @@ final class JobServiceScopeTest extends ServicesRuleTest {
   static String _fileOf({required String read, String members = ''}) =>
       '${ServicesRuleTest.import}'
       "${read.startsWith('Upload') || members.contains('Send') ? "import '../upload/upload_service.dart';\n\n" : ''}"
-      "@Job('daily_backup')\n"
+      "@Job(name: 'daily_backup')\n"
       'final class DailyBackup extends JobTask {\n'
       '  const DailyBackup();\n\n'
       '  @override\n'
@@ -66,7 +66,7 @@ final class JobServiceScopeTest extends ServicesRuleTest {
       file: 'src/upload/upload_service.dart',
       code:
           '${ServicesRuleTest.import}'
-          "@Job('send_upload')\n"
+          "@Job(name: 'send_upload')\n"
           'final class SendUpload extends JobTask {\n'
           '  const SendUpload();\n'
           '}\n\n'

@@ -45,7 +45,7 @@ final class JobInServiceFileTest extends ServicesRuleTest {
       '@Service()\n'
       'final class PhotoServiceImpl extends ServiceImpl implements PhotoService {}\n'
       '\n';
-  static const String _job = "@Job('upload_photo')\nfinal class UploadPhoto extends JobTask {}\n";
+  static const String _job = "@Job(name: 'upload_photo')\nfinal class UploadPhoto extends JobTask {}\n";
 
   @override
   void setUp() {
@@ -64,7 +64,7 @@ final class JobInServiceFileTest extends ServicesRuleTest {
   Future<void> test_periodicReadingItsService() async {
     // Arrange
     const code =
-        "${_service}@Job('clean_photos')\nfinal class CleanPhotos extends JobTask {\n  const CleanPhotos();\n\n"
+        "${_service}@Job(name: 'clean_photos')\nfinal class CleanPhotos extends JobTask {\n  const CleanPhotos();\n\n"
         '  @override\n  Duration? get every => const Duration(days: 1);\n\n'
         '  @override\n  Future<JobOutcome> run(JobContext context) async {\n'
         '    context.service<PhotoService>();\n    return const JobOutcome.done();\n  }\n}\n';

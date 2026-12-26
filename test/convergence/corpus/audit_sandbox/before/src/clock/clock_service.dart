@@ -37,7 +37,7 @@ abstract interface class ClockService {
 
 @Service(isInternal: true)
 final class ClockServiceImpl extends ServiceImpl implements ClockService {
-  const ClockServiceImpl();
+  ClockServiceImpl();
 
   @override
   DateTime now() => DateTime.now().toUtc();

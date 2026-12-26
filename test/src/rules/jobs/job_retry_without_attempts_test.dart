@@ -40,7 +40,7 @@ final class JobRetryWithoutAttemptsTest extends ServicesRuleTest {
 
   static String _jobOf({required String policy, required String outcome}) =>
       '${ServicesRuleTest.import}'
-      "@Job('sync')\n"
+      "@Job(name: 'sync')\n"
       'final class Sync extends JobTask {\n'
       '  const Sync();\n\n'
       '  @override\n'

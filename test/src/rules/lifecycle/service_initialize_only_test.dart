@@ -213,7 +213,7 @@ final class ServiceInitializeOnlyTest extends ServicesRuleTest {
     final code = _service(
       more:
           '\n'
-          "@Job('send')\n"
+          "@Job(name: 'send')\n"
           'final class SendTask extends JobTask {\n'
           '  const SendTask();\n'
           '}\n',

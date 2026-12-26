@@ -41,7 +41,7 @@ final class JobParamNeedsDefaultTest extends ServicesRuleTest {
   static String _jobOf(String parameters) =>
       '${ServicesRuleTest.import}'
       "part '../../gen/jobs/photos/photo_service.g.dart';\n\n"
-      "@Job('upload_photo')\n"
+      "@Job(name: 'upload_photo')\n"
       'final class UploadPhoto extends JobTask {\n'
       '  final String path;\n'
       '  final int retries;\n'

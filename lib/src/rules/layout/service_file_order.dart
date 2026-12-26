@@ -45,7 +45,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// ```dart
 /// abstract interface class SyncService { ... }
 ///
-/// @Job('upload_tasks')
+/// @Job(name: 'upload_tasks')
 /// final class UploadTasks extends JobTask { ... }
 ///
 /// @Event('tasks_synced')
@@ -68,7 +68,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// @Analytics(tag: 'sync')
 /// abstract final class SyncAnalytics { ... }
 ///
-/// @Job('upload_tasks')
+/// @Job(name: 'upload_tasks')
 /// final class UploadTasks extends JobTask { ... }
 ///
 /// @Event('tasks_synced')

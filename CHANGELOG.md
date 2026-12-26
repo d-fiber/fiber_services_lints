@@ -1,3 +1,13 @@
+## 6.0.1
+
+6.0.0 targeted fiber_services 11 but its fixes still wrote 10's forms; they now write 11's.
+
+* The quick fix of `job_annotation` and its message write `@Job(name: 'x')`, the shape fiber_services 11 takes.
+* `job_name_format` reads the name of `@Job(name: 'x')`, so it reports a bad job name on fiber_services 11 again.
+* The fix of `service_no_jobs_facade` writes `add(task: ...)`, and it moves the `key`, `latest` and `state` reads of `Jobs` to `jobs`, after the renames of fiber_services 11.
+* The fix convergence corpus runs on fiber_services 11.
+* Requires `fiber_lint` 1.6.8 or later.
+
 ## 6.0.0
 
 The rules follow the setup hook of fiber_services 11.0.0, `Future<void> initialize()`, which every service overrides in place of `init()`, and the database tables of fiber_database 3, built with `ServicesTables()` and set up with `initialize()`. A code written in `analysis_options.yaml` under its former name is no longer read: write the new one.

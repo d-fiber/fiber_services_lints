@@ -146,13 +146,13 @@ final class Job {
 
   final bool isBackground;
 
-  const Job(this.name, {this.isBackground = false});
+  const Job({required this.name, this.isBackground = false});
 }
 
 final class JobQueue<T extends JobTask> {
   const JobQueue.internal();
 
-  Future<JobId> add(T task, {List<JobId> after = const [], DateTime? runAt}) async => const JobId(1);
+  Future<JobId> add({required T task, List<JobId> after = const [], DateTime? runAt}) async => const JobId(1);
 }
 
 final class JobsWriter {

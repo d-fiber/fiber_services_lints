@@ -38,19 +38,19 @@ abstract final class JobMembers {
   /// as `Jobs.<member>` before fiber_services 4.
   static const List<String> writerMembers = <String>[
     'attempts',
-    'byId',
-    'byKey',
     'cancel',
     'cancelled',
     'done',
     'failed',
     'isPaused',
-    'ofState',
+    'key',
+    'latest',
     'pause',
     'pending',
     'resume',
     'retry',
     'running',
+    'state',
   ];
 
   /// The getters under `jobs` that lead from a service of the file [uri]

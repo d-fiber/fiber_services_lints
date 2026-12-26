@@ -50,7 +50,7 @@ final class JobAnnotationTest extends ServicesRuleTest {
 
   Future<void> test_annotated() async {
     // Assert
-    await assertInFile(file: _file, code: "${ServicesRuleTest.import}@Job('upload_photo')\n$_job");
+    await assertInFile(file: _file, code: "${ServicesRuleTest.import}@Job(name: 'upload_photo')\n$_job");
   }
 
   Future<void> test_notAnnotated() async {
@@ -71,7 +71,7 @@ final class JobAnnotationTest extends ServicesRuleTest {
     final correction = unit.diagnostics.single.correctionMessage;
 
     // Assert
-    expect(correction, "Annotate it with '@Job('upload_photo')'.");
+    expect(correction, "Annotate it with '@Job(name: 'upload_photo')'.");
   }
 
   Future<void> test_fixWritesTheAnnotationBelowTheComment() async {
@@ -83,6 +83,6 @@ final class JobAnnotationTest extends ServicesRuleTest {
     final fixed = await FixRunner(unit).fix(AddJobAnnotation.new);
 
     // Assert
-    expect(fixed, code.replaceFirst('final class', "@Job('upload_photo')\nfinal class"));
+    expect(fixed, code.replaceFirst('final class', "@Job(name: 'upload_photo')\nfinal class"));
   }
 }

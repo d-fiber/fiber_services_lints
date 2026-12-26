@@ -72,7 +72,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_source.dart';
 /// the work through `Services`:
 ///
 /// ```dart
-/// @Job('upload_photo')
+/// @Job(name: 'upload_photo')
 /// final class UploadPhoto extends JobTask {
 ///   @override
 ///   Future<JobOutcome> run(JobContext context) => Services.photos.upload.send(id);

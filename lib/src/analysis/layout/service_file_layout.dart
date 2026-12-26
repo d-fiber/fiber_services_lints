@@ -51,7 +51,7 @@ import 'package:fiber_services_lints/src/analysis/services/service_declaration.d
 /// @Log(tag: 'sync')
 /// abstract final class SyncLogs { ... }
 ///
-/// @Job('upload_tasks')
+/// @Job(name: 'upload_tasks')
 /// final class UploadTasks extends JobTask { ... }
 ///
 /// @Event('tasks_synced')

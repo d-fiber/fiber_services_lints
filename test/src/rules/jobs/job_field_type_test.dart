@@ -45,7 +45,7 @@ final class JobFieldTypeTest extends ServicesRuleTest {
       'enum Size { small, large }\n\n'
       'extension type const PhotoId(String value) {}\n\n'
       'extension type const MaybeId(String? value) {}\n\n'
-      "@Job('upload_photo')\n"
+      "@Job(name: 'upload_photo')\n"
       'final class UploadPhoto extends JobTask {\n'
       '$fields'
       '\n  UploadPhoto(${[for (final match in RegExp(r'(\w+);').allMatches(fields))

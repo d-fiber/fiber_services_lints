@@ -145,7 +145,7 @@ final class ServiceNoServicesFacadeTest extends ServicesRuleTest {
       pay: '_payment.charge(1)',
       more:
           '\n'
-          "@Job('charge_cart')\n"
+          "@Job(name: 'charge_cart')\n"
           'final class ChargeCart extends JobTask {\n'
           '  const ChargeCart();\n\n'
           '  @override\n'
@@ -166,7 +166,7 @@ final class ServiceNoServicesFacadeTest extends ServicesRuleTest {
       pay: '_payment.charge(1)',
       more:
           '\n'
-          "@Job('charge_cart')\n"
+          "@Job(name: 'charge_cart')\n"
           'final class ChargeCart extends JobTask {\n'
           '  const ChargeCart();\n\n'
           '  Future<void> charge() => Services.payments.payment.charge(1);\n'
